@@ -1,0 +1,38 @@
+title: Metabase Exposed Admin Panel Exploitation Attempt (BabidiGhost Pattern)
+id: 8c1f5a92-4d7b-4e3a-ae2f-9b0d6c3e1a72
+status: experimental
+description: |
+    Detects HTTP requests consistent with the Metabase super-admin
+    takeover technique used by BabidiGhost, who compromised 1,093 of
+    19,979 internet-exposed Metabase servers it targeted. SOCRadar's
+    source material (the actor's own files) references Metabase CVE
+    IDs CVE-2026-72898 and CVE-2026-59827 but SOCRadar has not
+    independently validated those identifiers — this rule targets the
+    generic Metabase setup/admin-API request pattern reported, not a
+    confirmed single CVE, and should be tuned against the deployed
+    Metabase version's actual API surface before enabling in production.
+references:
+    - https://socradar.io/blog/babidighost-metabase-takeovers/
+    - https://socradar.io/blog/babidighost-ai-augmented-cybercrime/
+author: MILO
+date: 2026-11-29
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection_path:
+        cs-uri-stem|contains:
+            - '/api/setup'
+            - '/api/session'
+            - '/api/database'
+    selection_admin:
+        cs-uri-stem|contains: '/admin'
+    condition: selection_path and selection_admin
+falsepositives:
+    - Legitimate Metabase administration traffic from authorized admins.
+      This rule is coarse (pattern-only, CVE unconfirmed by SOCRadar) —
+      correlate with the network_connection rule in this folder and with
+      unexpected source IPs before treating a hit as confirmed intrusion.
+level: low

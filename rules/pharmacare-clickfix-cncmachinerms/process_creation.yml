@@ -1,0 +1,41 @@
+title: ClickFix Windows Run Clipboard-Paste Execution (PharmaCare Lure)
+id: 2b7f4a88-3c1e-4d6a-9b5f-7e0a8c2d1f34
+status: experimental
+description: |
+    Detects the ClickFix execution pattern used by the fake PharmaCare
+    Coverage Guide campaign: a victim is tricked by a fake Cloudflare
+    verification page into opening the Windows Run dialog and pasting a
+    clipboard command, which launches PowerShell/mshta/cmd to fetch and
+    run the CNCMachineRMS loader. This rule targets the generic ClickFix
+    parent-process + hidden-window pattern, not the family-specific
+    payload hashes (none were published for this campaign yet).
+references:
+    - https://www.privacyaffairs.com/fake-pharmacare-guide-malware/
+    - https://cyber.hendryadrian.com/article/20339/researcher-says-fake-pharmacare-guide-emails-used-hijacked-b-c-benefits-accounts-to-deliver-malware
+author: MILO
+date: 2026-11-29
+tags:
+    - attack.execution
+    - attack.t1204.004
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith: '\explorer.exe'
+    selection_run_dialog:
+        CommandLine|contains:
+            - 'powershell'
+            - 'mshta'
+    selection_hidden:
+        CommandLine|contains:
+            - '-windowstyle hidden'
+            - '-w hidden'
+            - '-enc '
+    condition: selection_parent and selection_run_dialog and selection_hidden
+falsepositives:
+    - Legitimate hidden/encoded PowerShell usage by admin tooling or
+      deployment scripts. Scope to endpoints flagged by the DNS/proxy
+      rules in this folder for higher confidence.
+level: medium

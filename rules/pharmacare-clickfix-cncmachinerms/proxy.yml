@@ -1,0 +1,41 @@
+title: PharmaCare ClickFix CNCMachineRMS Proxy/HTTP Requests
+id: 9d1c3e52-6b8a-4f1d-8e7a-2c5f9b0d4a61
+status: experimental
+description: |
+    Detects outbound HTTP/HTTPS requests to C2, installer, and lure-hosting
+    infrastructure used in the fake PharmaCare Coverage Guide ClickFix
+    campaign delivering CNCMachineRMS. The lure chain starts with a fake
+    document preview, a fake Cloudflare check, then a clipboard-paste
+    (ClickFix, T1204.004) that installs the RAT.
+references:
+    - https://www.privacyaffairs.com/fake-pharmacare-guide-malware/
+    - https://cyber.hendryadrian.com/article/20339/researcher-says-fake-pharmacare-guide-emails-used-hijacked-b-c-benefits-accounts-to-deliver-malware
+author: MILO
+date: 2026-11-29
+tags:
+    - attack.initial-access
+    - attack.t1204.004
+    - attack.command-and-control
+logsource:
+    category: proxy
+detection:
+    # Regex anchors the host on both sides: scheme+optional subdomain on the
+    # left, and '/', ':' (port) or end-of-string on the right - so this
+    # never matches a longer domain this one happens to be a prefix/suffix
+    # of (e.g. filemanager-gdrive.us.com.evil.example), unlike a bare
+    # |contains on the domain string.
+    selection1:
+        c-uri|re: '^https?://([a-zA-Z0-9-]+\.)?filemanager-gdrive\.us\.com(/|:|$)'
+    selection2:
+        c-uri|re: '^https?://([a-zA-Z0-9-]+\.)?indexgatecdn\.us\.com(/|:|$)'
+    selection3:
+        c-uri|re: '^https?://([a-zA-Z0-9-]+\.)?rest-api-tokensanitaized\.us\.com(/|:|$)'
+    selection4:
+        c-uri|re: '^https?://([a-zA-Z0-9-]+\.)?secureapi-token\.us\.com(/|:|$)'
+    selection5:
+        c-uri|re: '^https?://([a-zA-Z0-9-]+\.)?speed-rankeer-east\.com(/|:|$)'
+    condition: 1 of selection*
+falsepositives:
+    - None expected. These are attacker-registered domains with no known
+      legitimate use.
+level: high

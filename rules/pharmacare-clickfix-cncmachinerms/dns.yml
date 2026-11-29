@@ -1,0 +1,42 @@
+title: PharmaCare ClickFix CNCMachineRMS DNS Queries
+id: 4e6a2f0a-7f3b-4a5e-9c2d-1a8e5b6c7d90
+status: experimental
+description: |
+    Detects DNS queries to domains used in the fake PharmaCare Coverage Guide
+    ClickFix campaign that delivers the CNCMachineRMS RAT. Attackers hijacked
+    genuine email accounts at Healthcare Benefit Trust and Pacific Blue Cross
+    (B.C., Canada) to send the lure, which imitates a document preview and a
+    fake Cloudflare check before prompting the victim to paste a hidden
+    command into Windows Run.
+references:
+    - https://www.privacyaffairs.com/fake-pharmacare-guide-malware/
+    - https://cyber.hendryadrian.com/article/20339/researcher-says-fake-pharmacare-guide-emails-used-hijacked-b-c-benefits-accounts-to-deliver-malware
+author: MILO
+date: 2026-11-29
+tags:
+    - attack.initial-access
+    - attack.t1204.004
+    - attack.command-and-control
+logsource:
+    category: dns_query
+    product: windows
+detection:
+    selection_exact:
+        query|cased:
+            - 'filemanager-gdrive.us.com'
+            - 'indexgatecdn.us.com'
+            - 'rest-api-tokensanitaized.us.com'
+            - 'secureapi-token.us.com'
+            - 'speed-rankeer-east.com'
+    selection_subdomains:
+        query|endswith|cased:
+            - '.filemanager-gdrive.us.com'
+            - '.indexgatecdn.us.com'
+            - '.rest-api-tokensanitaized.us.com'
+            - '.secureapi-token.us.com'
+            - '.speed-rankeer-east.com'
+    condition: selection_exact or selection_subdomains
+falsepositives:
+    - None expected. These are attacker-registered domains with no known
+      legitimate use.
+level: high

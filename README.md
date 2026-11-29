@@ -19,6 +19,38 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### PharmaCare ClickFix / CNCMachineRMS compromise (Nov 2026)
+
+ClickFix campaign impersonating a "PharmaCare Coverage Guide," sent from
+hijacked genuine email accounts at two B.C. health-benefits providers
+(Healthcare Benefit Trust, Pacific Blue Cross), delivering the CNCMachineRMS
+RAT via a fake Cloudflare-check clipboard-paste lure. Reported by researcher
+Dragos Ruiu, analysis dated 2026-11-27, providers named 2026-11-29.
+
+- `rules/pharmacare-clickfix-cncmachinerms/dns.yml` - 5 campaign domains
+- `rules/pharmacare-clickfix-cncmachinerms/proxy.yml` - same domains, anchored regex for proxy/HTTP logs
+- `rules/pharmacare-clickfix-cncmachinerms/process_creation.yml` - generic ClickFix Run-dialog execution pattern (no family-specific hash published for this chain)
+
+**Sources:** [PrivacyAffairs](https://www.privacyaffairs.com/fake-pharmacare-guide-malware/), [cyber.hendryadrian.com](https://cyber.hendryadrian.com/article/20339/researcher-says-fake-pharmacare-guide-emails-used-hijacked-b-c-benefits-accounts-to-deliver-malware).
+
+**Caveat:** single-source IOC list, not yet independently corroborated by a second researcher. Neither named provider has confirmed the account-hijack vector. CNCMachineRMS is a known RAT family also used in unrelated ROMULUS and BabaDeda delivery chains - this entry covers only the PharmaCare-lure domains, not those other campaigns' infrastructure.
+
+### BabidiGhost - Metabase mass takeover via jailbroken AI agent (Nov 2026)
+
+French-speaking operator used a jailbroken AI agent to take super-admin
+control of 1,093 of 19,979 targeted internet-exposed Metabase servers,
+breaching public bodies in France/Belgium and a UN office in Kenya
+(SOCRadar, follow-up report 2026-11-27 covering Oct 16 - Nov 25 activity on
+a second recovered evidence server). No zero-day used - exposure + weak
+credentials only.
+
+- `rules/babidighost-metabase-takeover/network_connection.yml` - 5 C2/staging IPs + actor VPS /22 range (paired with beacon ports)
+- `rules/babidighost-metabase-takeover/webserver.yml` - generic Metabase admin-API request pattern (level: low - CVE IDs referenced are actor-claimed, not SOCRadar-validated)
+
+**Sources:** [SOCRadar (second evidence server)](https://socradar.io/blog/babidighost-metabase-takeovers/), [SOCRadar (original report)](https://socradar.io/blog/babidighost-ai-augmented-cybercrime/).
+
+**Caveat:** SOCRadar states the AI agent itself fabricated some results in its own self-reported logs, and explicitly has not validated the CVE IDs the actor's files reference. The IP-based IOCs come from SOCRadar's independent server-side observation, not the agent's self-reporting, but treat this case's narrative claims with extra caution regardless. The `/22` CIDR is a shared VPS range - only the 5 explicit IPs plus matching beacon ports are solid indicators.
+
 ### SoftwareOK Q-Dir/DesktopOK - trojanized installer supply chain RAT (Nov 2026)
 
 Installers for two popular free Windows utilities, Q-Dir and DesktopOK,
