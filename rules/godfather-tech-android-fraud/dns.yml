@@ -1,0 +1,54 @@
+title: Godfather Tech Android Fraud Toolkit - C2/Panel Domain DNS Query
+id: 130e3ff6-452b-4037-889d-e2af72959946
+status: experimental
+description: |
+    Detects DNS queries to command-and-control, panel, and lure/download domains
+    associated with the "Godfather Tech" (教父科技) commercial Android RAT/overlay
+    toolkit (Flying Eagle / Octopus Goes Overseas / Galaxy V6 / Fisher / PandaV7 /
+    Mighty Eagle 2.0 lineage). The toolkit impersonates 182 banks and 38 crypto/
+    payment platforms via fake-screen overlays. Excludes a2.xlopz.cn, which
+    CloudSEK explicitly attributes to a rival "China Dragon C2" panel, not to
+    Godfather Tech.
+references:
+    - https://www.cloudsek.com/blog/182-banks-38-crypto-platforms-one-toolkit-the-godfather-tech-android-fraud-arsenal
+    - https://thehackernews.com/2026/11/android-malware-targets-182-banks-and.html
+    - https://itlab.cl/en/godfather-tech-android-malware-182-banks
+    - https://intel.threadlinqs.com/threat/TL-2026-7063
+author: MILO
+date: 2026-11-30
+tags:
+    - attack.command-and-control
+    - attack.initial-access
+logsource:
+    category: dns
+detection:
+    # Exact match for bare domains - never a bare |contains, it matches substrings.
+    selection_exact:
+        query:
+            - 'ts5025.cc'
+            - '333.autos'
+            - 'liconsinc.top'
+            - 'xiongmaodaxia.top'
+            - 'beta666888.cc'
+            - 'esou.bond'
+            - 'alidown3.com'
+            - 'apkdown1.lol'
+            - 'yaxin000.com'
+            - 'blf.cc'
+    # |endswith for subdomains of each root domain.
+    selection_subdomain:
+        query|endswith:
+            - '.ts5025.cc'
+            - '.333.autos'
+            - '.liconsinc.top'
+            - '.xiongmaodaxia.top'
+            - '.beta666888.cc'
+            - '.esou.bond'
+            - '.alidown3.com'
+            - '.apkdown1.lol'
+            - '.yaxin000.com'
+            - '.blf.cc'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - these are attacker-registered/attacker-controlled domains
+level: critical

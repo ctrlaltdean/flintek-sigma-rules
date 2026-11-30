@@ -1,0 +1,31 @@
+title: Godfather Tech Android Fraud Toolkit - Dev Workspace Host Connection
+id: 9251d3b6-7e75-4860-a27e-4dc742776fa0
+status: experimental
+description: |
+    Detects outbound network connections to the two hosts (mirrored copies of the
+    same exposed development workspace) belonging to the "Godfather Tech"
+    (教父科技) Android RAT/overlay toolkit seller. CloudSEK recovered builder
+    source, panel code, and payload loot directories from these hosts; a
+    connection to them from an internal asset indicates reconnaissance,
+    accidental exposure, or an infected device checking in to seller-controlled
+    infrastructure, and warrants investigation.
+references:
+    - https://www.cloudsek.com/blog/182-banks-38-crypto-platforms-one-toolkit-the-godfather-tech-android-fraud-arsenal
+    - https://thehackernews.com/2026/11/android-malware-targets-182-banks-and.html
+    - https://itlab.cl/en/godfather-tech-android-malware-182-banks
+    - https://intel.threadlinqs.com/threat/TL-2026-7063
+author: MILO
+date: 2026-11-30
+tags:
+    - attack.command-and-control
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp:
+            - '14.128.50.149'
+            - '14.128.50.253'
+    condition: selection
+falsepositives:
+    - Shared hosting space could theoretically host unrelated services; low probability given narrow IOC scope
+level: high
