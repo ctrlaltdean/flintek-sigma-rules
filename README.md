@@ -19,6 +19,30 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### MadApe — Microsoft 365 Device Code phishing kit (Nov 2026)
+
+Group-IB uncovered MadApe, a previously undocumented Device Code phishing kit. Business-themed PDF lures (9 languages) lead through SharePoint/OneDrive/Teams/Adobe/DocuSign-themed redirect pages — some gated behind a custom anti-analysis human-verification challenge — to a phishing page that displays a real Microsoft Device Code and walks the victim through completing OAuth device-code auth on Microsoft's own legitimate `devicelogin` portal, stealing the resulting token without ever touching a password. 155 root domains identified (97 with active phishing components), mostly bulk-registered via Dynadot.
+
+- `rules/madape-device-code-phishing/dns.yml` - 154 known root domains (exact + subdomain)
+- `rules/madape-device-code-phishing/proxy.yml` - `/api/code/entered` + `/api/code/status/` backend fingerprint (2 rules: domain-correlated and path-only hunting)
+- `rules/madape-device-code-phishing/file_event.yml` - 40 SHA-1 hashes of PDF lure attachments
+
+**Sources:** [Group-IB](https://www.group-ib.com/blog/madape-microsoft-device-code-phishing-kit/) (primary), [Help Net Security](https://www.helpnetsecurity.com/2026/11/30/madape-phishing-kit-microsoft-365-device-code/), [Expert Insights](https://expertinsights.com/news/madape-phishing-abuses-microsoft-sign-in-to-steal-account-tokens).
+
+**Caveat:** domains in this fast-moving, bulk-registered cluster rotate and go stale quickly - verify liveness before blocking. `microsoft.com/devicelogin` is Microsoft's own legitimate infrastructure being abused, not an indicator - never blocklist it, only use it as a correlation signal. The 154 domains listed are what Group-IB's blog explicitly enumerated, not their full internal 155-domain dataset.
+
+### Godfather Tech (教父科技) Android fraud RAT/overlay toolkit (Nov 2026)
+
+CloudSEK found an exposed development workspace (mirrored on two hosts) belonging to a Telegram seller, "Godfather Tech" — distinct from the older 2022 "GodFather" Android banking trojan. The commercial RAT/overlay toolkit is built on the leaked "Flying Eagle" codebase and resold under six brand names, impersonating 182 banks (56 countries) and 38 crypto/payment platforms via fake-screen overlays to steal logins, OTPs and seed phrases, with anti-uninstall, icon-hiding, and an "AI financial analysis" feature that forwards victim SMS to an LLM to prioritize wealthy targets.
+
+- `rules/godfather-tech-android-fraud/dns.yml` - C2/panel/lure domains (10 roots + subdomains), rival "China Dragon C2" infra explicitly excluded
+- `rules/godfather-tech-android-fraud/network_connection.yml` - the two exposed dev-workspace IPs
+- `rules/godfather-tech-android-fraud/file_event.yml` - 12 SHA-256 hashes of RAT/panel artifacts
+
+**Sources:** [CloudSEK](https://www.cloudsek.com/blog/182-banks-38-crypto-platforms-one-toolkit-the-godfather-tech-android-fraud-arsenal) (primary), [The Hacker News](https://thehackernews.com/2026/11/android-malware-targets-182-banks-and.html), [ThreadLinqs TL-2026-7063](https://intel.threadlinqs.com/threat/TL-2026-7063).
+
+**Caveat:** bank/crypto brand catalogue is impersonation-capability only, not confirmed breaches of those institutions. Rival "China Dragon C2" infrastructure (a2.xlopz[.]cn, 103.43.11[.]143), captured during the seller's own attempted intrusion into a competitor's panel, is explicitly excluded per CloudSEK's own attribution statement — not Godfather Tech infrastructure.
+
 ### obfuscator.tools backdoored PHP obfuscation service (Nov 2026)
 
 Free web-based PHP obfuscation tool `obfuscator[.]tools` injects a hidden
