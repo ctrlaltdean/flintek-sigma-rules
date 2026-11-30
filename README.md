@@ -19,6 +19,30 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### obfuscator.tools backdoored PHP obfuscation service (Nov 2026)
+
+Free web-based PHP obfuscation tool `obfuscator[.]tools` injects a hidden
+backdoor into code run through its "Legacy STT" option: it beacons the
+infected page's full URL to a C2 collection endpoint, and exposes an
+unauthenticated remote file-fetch-and-write primitive (GET params `mrz` +
+`file`) that plants an arbitrary webshell as `mrz.php`. Reported by SANS
+Internet Storm Center (Johannes Ullrich, credit Patrick Scholing of
+DNSBunker.org), 2026-11-29.
+
+- `rules/obfuscator-tools-backdoor/dns.yml` - C2 domain siyahi[.]top (exact + subdomain)
+- `rules/obfuscator-tools-backdoor/webserver.yml` - `mrz`+`file` GET parameter co-occurrence (backdoor trigger)
+- `rules/obfuscator-tools-backdoor/file_event.yml` - creation of `mrz.php`
+
+**Sources:** [SANS ISC](https://isc.sans.edu/diary/33556), [ThreadLinqs TL-2026-7048](https://intel.threadlinqs.com/threat/TL-2026-7048).
+
+**Caveat:** single primary source (SANS ISC); other outlets republished the
+same findings without independent confirmation. Only the "Legacy STT" option
+on the tool was confirmed malicious - other obfuscation modes on the same
+site were not assessed. C2 domain `siyahi.top` is reported as a compromised
+third-party site, not attacker-registered infra, so it may be reclaimed/
+cleaned up by its real owner - verify it's still live before relying on it
+for blocking.
+
 ### PharmaCare ClickFix / CNCMachineRMS compromise (Nov 2026)
 
 ClickFix campaign impersonating a "PharmaCare Coverage Guide," sent from

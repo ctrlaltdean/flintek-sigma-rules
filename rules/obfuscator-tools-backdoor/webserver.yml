@@ -1,0 +1,37 @@
+title: obfuscator.tools Backdoor Remote File-Fetch Webshell Drop Trigger
+id: a6647958-f962-4e32-ba75-94d2a6bda037
+status: experimental
+description: |
+    Detects the exploit trigger for a backdoor embedded in PHP code generated
+    by the online obfuscation service obfuscator.tools ("Legacy STT" option).
+    When a web request carries both the GET parameters 'mrz' and 'file', the
+    backdoored code fetches the URL in 'file' and writes it unauthenticated
+    to mrz.php in the web root, planting an arbitrary webshell.
+references:
+    - https://isc.sans.edu/diary/33556
+    - https://intel.threadlinqs.com/threat/TL-2026-7048
+author: MILO
+date: 2026-11-29
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    category: webserver
+detection:
+    selection_mrz:
+        cs-uri-query|contains:
+            - '\?mrz='
+            - '&mrz='
+    selection_file:
+        cs-uri-query|contains:
+            - '\?file='
+            - '&file='
+    condition: selection_mrz and selection_file
+falsepositives:
+    - Very unlikely; 'mrz' and 'file' as co-occurring GET parameters, each
+      anchored to a parameter boundary, is not a common legitimate pattern,
+      but verify against the site's own query parameter conventions before
+      alerting at high severity
+level: critical
