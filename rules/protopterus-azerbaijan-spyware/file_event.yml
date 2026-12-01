@@ -1,0 +1,31 @@
+title: Protopterus Spyware - Known File Hash and Staging Path
+id: 1571f650-1166-47a3-88c7-eae25697be98
+status: experimental
+description: Detects known Protopterus sample hashes and its staging directory under %TEMP% (Citizen Lab Report 196 / Access Now, Dec 2026)
+references:
+    - https://citizenlab.ca/research/surfacing-malware-targeting-azerbaijani-civil-society
+    - https://accessnow.org/azerbaijan-malware-tech-report
+author: MILO
+date: 2026-12-01
+tags:
+    - attack.defense-evasion
+    - attack.t1027
+    - attack.collection
+    - attack.t1056.001
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_hash:
+        Hashes|contains:
+            - '3E99878C5B0DB1C031A5BAFE97986C274E34F207701DA934D1A6889D6DE6C3CA'
+            - '863281E75BEA6B4651193A796F49D959CEA1AB3AC9FE9316AFC2045AA74572A6'
+            - '6A4EC5ACDB548BBB2F934EE10E5A071F4FC93FC7BAA6741F81B36EF5D014C238'
+    selection_path:
+        TargetFilename|contains: '\edge_diagnostics'
+    condition: selection_hash or selection_path
+falsepositives:
+    - selection_path alone could theoretically collide with a legitimate folder of
+      that name - confirm with the hash selection or the C2 domains/mutex before
+      treating as confirmed compromise.
+level: high

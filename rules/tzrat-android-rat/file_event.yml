@@ -1,0 +1,22 @@
+title: TZRat Android RAT - Known Sample Hash Match
+id: 792a19f3-a018-4880-b56a-f59af0543738
+status: experimental
+description: Detects known TZRat APK sample hashes (ESET Research, Dec 2026). ESET published SHA-1 only; no SHA-256 available for these samples.
+references:
+    - https://www.eset.com/blog/en/research/silent-takeover-new-android-malware-secretly-streams-screens
+author: MILO
+date: 2026-12-01
+tags:
+    - attack.defense-evasion
+    - attack.t1027
+logsource:
+    category: file_event
+detection:
+    selection:
+        Hashes|contains:
+            - '782DAA66B0B57CB4D475D0409C1CDB35735E3C03'
+            - '043C2EDA6F91DCDAC7E1CD3CE38232E80B416194'
+    condition: selection
+falsepositives:
+    - None expected for an exact hash match.
+level: high

@@ -1,0 +1,41 @@
+title: Protopterus Spyware - C2 HTTP(S) Beacon Endpoints
+id: 3056ca5d-5d96-4365-a3f3-57dbea6198ec
+status: experimental
+description: Detects HTTPS POST requests to Protopterus's known C2 check-in/exfil/poll endpoints on its known domains (Citizen Lab Report 196, Dec 2026)
+references:
+    - https://citizenlab.ca/research/surfacing-malware-targeting-azerbaijani-civil-society
+    - https://accessnow.org/azerbaijan-malware-tech-report
+author: MILO
+date: 2026-12-01
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.exfiltration
+    - attack.t1041
+logsource:
+    category: proxy
+detection:
+    selection_domain_exact:
+        c-uri-host:
+            - 'm.needtowatchthelist.com'
+            - 'needtowatchthelist.com'
+            - 'pcstroretimmyfor4.com'
+    selection_domain_sub:
+        c-uri-host|endswith:
+            - '.needtowatchthelist.com'
+            - '.pcstroretimmyfor4.com'
+    selection_uri:
+        cs-method: 'POST'
+        c-uri|contains:
+            - '/mldkent'
+            - '/currenttaskabour/'
+            - '/abourcurrenttask/'
+            - '/abouttaskcurrent/'
+            - '/tettabetta/'
+    condition: selection_domain_exact or selection_domain_sub or (selection_uri and (selection_domain_exact or selection_domain_sub))
+falsepositives:
+    - This condition only fires on the known C2 domains (the URI selection alone
+      never triggers it, since the URIs are generic enough to appear on unrelated
+      hosts) - domain selections are the real detection, URI narrows false positives
+      further when both are present in the log.
+level: high

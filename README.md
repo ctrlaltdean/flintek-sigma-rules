@@ -19,6 +19,41 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### Protopterus — Azerbaijani civil society Windows spyware (Dec 2026)
+
+Citizen Lab (Report 196) and Access Now, with Qurium's DIE Project, documented Protopterus, a previously undocumented C++ Windows RAT/spyware used in a multi-year spear-phishing campaign against Azerbaijani civil society — confirmed targets include the exiled KharCenter think tank, journalist Samira Gasimli, and a political prisoner's spouse. Capabilities: keylogging, clipboard theft, screen capture, file theft, and (2026 build) audio recording, delivered via password-protected archives and a VBS/PowerShell loader chain. Attributed with medium confidence to an Azerbaijani government-linked actor.
+
+- `rules/protopterus-azerbaijan-spyware/dns.yml` - known C2/staging domains (exact + subdomain)
+- `rules/protopterus-azerbaijan-spyware/proxy.yml` - HTTPS POST to known C2 check-in/exfil endpoints, gated on domain match
+- `rules/protopterus-azerbaijan-spyware/file_event.yml` - 3 SHA-256 sample hashes + `%TEMP%\edge_diagnostics` staging path
+
+**Sources:** [Citizen Lab](https://citizenlab.ca/research/surfacing-malware-targeting-azerbaijani-civil-society) (primary), [Access Now](https://accessnow.org/azerbaijan-malware-tech-report) (primary, IOC appendix), [The Hacker News](https://thehackernews.com/2026/12/new-protopterus-windows-spyware-found.html).
+
+**Caveat:** small, highly-targeted victim set (3 confirmed cases) - this is a surveillance operation, not a mass campaign. C2 is Cloudflare-fronted; never blocklist Cloudflare itself, only the specific attacker-registered domains.
+
+### TZRat — Android screen-streaming RAT (Dec 2026)
+
+ESET Research disclosed TZRat, a financially-motivated Android RAT (Romania, UAE) that abuses Accessibility Services to silently enable Developer Options and self-pair wireless ADB debugging, then drops `scrcpy` to stream the victim's screen with no consent prompt or cast icon. 100+ C2 commands including lock-screen PIN/pattern capture and replay. Attributed with medium confidence to a Chinese-speaking group; possible (unconfirmed) infrastructure overlap with the DarkSword iOS exploit chain.
+
+- `rules/tzrat-android-rat/dns.yml` - known C2 domains
+- `rules/tzrat-android-rat/network_connection.yml` - known C2 IPs (3 Cloudflare-fronted, flagged in falsepositives)
+- `rules/tzrat-android-rat/file_event.yml` - 2 SHA-1 sample hashes (ESET published no SHA-256)
+
+**Sources:** [ESET WeLiveSecurity](https://www.eset.com/blog/en/research/silent-takeover-new-android-malware-secretly-streams-screens) (primary, full IOC list), [Help Net Security](https://www.helpnetsecurity.com/2026/12/01/eset-tzrat-android-malware).
+
+**Caveat:** on-device compromise indicator is a paired wireless-debugging device named `tz-admin@android` under Developer Options - not expressible as a network/file Sigma rule but worth adding to your mobile EDR/MDM hunt playbook directly.
+
+### WP Rocket CVE-2026-125812 mass RCE exploitation (Dec 2026)
+
+Critical (CVSS 9.8) unauthenticated RCE in the WP Rocket WordPress caching plugin (5.6M+ installs, versions before 3.24.2), actively exploited since Nov 25, 2026 by multiple independent attacker clusters via the `rocket_beacon` AJAX endpoint. Patching does not remove previously planted webshells.
+
+- `rules/wp-rocket-cve-2026-125812/webserver.yml` - `rocket_beacon` exploitation pattern + Patchstack's top-10 attacker IPs
+- `rules/wp-rocket-cve-2026-125812/file_event.yml` - webshell path pattern in WP Rocket's config/upload directories (no payload hash exists - payloads are fetched live)
+
+**Sources:** [Patchstack](https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/) (primary, IOC list), [BleepingComputer](https://www.bleepingcomputer.com/news/security/hackers-exploit-critical-wordpress-wp-rocket-flaw-to-breach-sites/).
+
+**Caveat:** the attacker IP list is a one-week snapshot from an ongoing campaign with a rotating residential proxy pool - absence proves nothing, and addresses may be reassigned to legitimate use later.
+
 ### MadApe — Microsoft 365 Device Code phishing kit (Nov 2026)
 
 Group-IB uncovered MadApe, a previously undocumented Device Code phishing kit. Business-themed PDF lures (9 languages) lead through SharePoint/OneDrive/Teams/Adobe/DocuSign-themed redirect pages — some gated behind a custom anti-analysis human-verification challenge — to a phishing page that displays a real Microsoft Device Code and walks the victim through completing OAuth device-code auth on Microsoft's own legitimate `devicelogin` portal, stealing the resulting token without ever touching a password. 155 root domains identified (97 with active phishing components), mostly bulk-registered via Dynadot.

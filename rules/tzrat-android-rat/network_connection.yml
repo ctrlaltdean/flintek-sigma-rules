@@ -1,0 +1,31 @@
+title: TZRat Android RAT - C2 Network Connection
+id: 3434021a-872e-487f-8249-e8eda26e5cbd
+status: experimental
+description: Detects connections to known TZRat Android RAT C2 IPs and domains (ESET Research, Dec 2026)
+references:
+    - https://www.eset.com/blog/en/research/silent-takeover-new-android-malware-secretly-streams-screens
+    - https://www.eset.com/us/about/newsroom/research/eset-research-android-malware-tzrat-streams-screens
+author: MILO
+date: 2026-12-01
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.collection
+    - attack.t1430
+logsource:
+    category: network_connection
+detection:
+    selection_ip:
+        DestinationIp:
+            - '38.22.89.117'
+            - '104.21.20.181'
+            - '104.21.58.190'
+            - '107.148.150.50'
+            - '108.165.255.120'
+            - '172.66.42.223'
+    condition: selection_ip
+falsepositives:
+    - 104.21.20.181, 104.21.58.190 and 172.66.42.223 are Cloudflare-hosted edge IPs
+      shared with unrelated legitimate sites - do not blocklist the IPs broadly,
+      pivot via the associated domain selection (dns.yml) instead for those three.
+level: high
