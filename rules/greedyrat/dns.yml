@@ -1,0 +1,42 @@
+title: GreedyRat Botnet - C2 and Infrastructure Domain Resolution
+id: 7cfba735-05bd-4581-a828-79f7cd13a69b
+status: experimental
+description: |
+  Detects DNS resolution of GreedyRat botnet infrastructure. GreedyRat
+  hijacks Android TV boxes/projectors to resell bandwidth, run ad-click
+  fraud and offer cloud-phone/proxy services. aibigdatausa.com was sinkholed
+  by XLab on 9 Nov 2026, so a hit there indicates an infected device
+  attempting to reach its (now neutralized) C2, not live attacker
+  communication - it still identifies a victim/compromised host.
+references:
+  - https://blog.xlab.qianxin.com/greedyrat-turns-android-tv-boxes-into-a-money-printing-cloud-phone-farm-proxyjacking-empire
+  - https://thehackernews.com/2026/11/greedyrat-botnet-turns-hijacked-android.html
+author: MILO
+date: 2026-11-30
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: dns
+  definition: 'Requires DNS query logging with the queried domain name field (e.g. Sysmon Event ID 22, Zeek dns.log, or DNS resolver logs).'
+detection:
+  selection_exact:
+    query:
+      - 'aibigdatausa.com'
+      - 'iot.pansy.pw'
+      - 'emqx.supbox.net'
+      - 'daem12138.com'
+      - 'nas-lh.com'
+      - 'dfa.tg56789.com'
+  selection_subdomains:
+    query|endswith:
+      - '.aibigdatausa.com'
+      - '.iot.pansy.pw'
+      - '.emqx.supbox.net'
+      - '.daem12138.com'
+      - '.nas-lh.com'
+      - '.dfa.tg56789.com'
+  condition: 1 of selection_*
+falsepositives:
+  - None expected; these are reported attacker-registered domains with no known legitimate use.
+level: high

@@ -1,0 +1,28 @@
+title: GreedyRat Botnet - Known Downloader Payload Hash
+id: 3c19e6a3-3293-4c68-9169-06e2e16da623
+status: experimental
+description: |
+  Detects presence of a known GreedyRat downloader sample by MD5 hash on
+  Android/embedded Linux devices (e.g. TV boxes, projectors). These are
+  downloader-stage samples reported by XLab; the final payload set is
+  larger and not fully hashed in the public report.
+references:
+  - https://blog.xlab.qianxin.com/greedyrat-turns-android-tv-boxes-into-a-money-printing-cloud-phone-farm-proxyjacking-empire
+author: MILO
+date: 2026-11-30
+tags:
+  - attack.execution
+  - attack.t1204
+logsource:
+  category: file_event
+  product: linux
+detection:
+  selection:
+    Hashes|contains:
+      - '98c858fdedc7f042a620288b27ad70d2'
+      - '046c07a326c3082e2bb55646f9b974d3'
+      - '45ee3caf8a79f326e2f5f76c0f5281bb'
+  condition: selection
+falsepositives:
+  - None expected for an exact hash match; these are reported malware sample hashes.
+level: high

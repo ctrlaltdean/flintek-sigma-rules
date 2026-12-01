@@ -1,0 +1,25 @@
+title: GreedyRat Botnet - MQTT C2 Network Connection
+id: e7df6dcd-86b1-46a0-ac5a-b2557375c01e
+status: experimental
+description: |
+  Detects outbound network connections to the GreedyRat botnet's MQTT
+  command-and-control broker. A host reaching this address/port is either
+  an infected Android TV box/projector or a monitoring/analysis system.
+references:
+  - https://blog.xlab.qianxin.com/greedyrat-turns-android-tv-boxes-into-a-money-printing-cloud-phone-farm-proxyjacking-empire
+author: MILO
+date: 2026-11-30
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: network_connection
+  definition: 'Requires network connection logging with destination IP and port fields (firewall, NetFlow, or EDR network events).'
+detection:
+  selection:
+    DestinationIp: '38.46.222.130'
+    DestinationPort: 1884
+  condition: selection
+falsepositives:
+  - None expected; port 1884 to this specific IP has no known legitimate use outside the reported botnet.
+level: high

@@ -1,0 +1,30 @@
+title: wfx-loot CI Secret Stealer - Known Payload Hash and Injected File Paths
+id: b6d3d9b5-bee5-4043-ba71-1e6e5075995e
+status: experimental
+description: |
+  Detects presence of a known wfx-loot stealer payload hash, or creation of
+  files matching the campaign's injected workflow/shell-script naming
+  pattern. Each stealer copy is unique, so hash coverage is partial - the
+  filename pattern selection is the more durable detection.
+references:
+  - https://www.ox.security/blog/thousands-of-github-accounts-hijacked-with-wfx-loot-ci-secret-stealing-malware-via-github-actions-npm/
+  - https://www.stepsecurity.io/blog/wfx-loot-campaign-update-30-november-2026
+author: MILO
+date: 2026-11-30
+tags:
+  - attack.persistence
+  - attack.t1552.001
+logsource:
+  category: file_event
+  product: linux
+detection:
+  selection_hash:
+    Hashes|contains: '89695abb392d5cfd4972672961e644bb46baa98aa1ed7173c2a2816c762735cf'
+  selection_filename:
+    TargetFilename|re:
+      - '.*\.github/workflows/build-audit-[a-z0-9]{6}\.yml$'
+      - '.*\.ci-[a-z0-9]{6}\.sh$'
+  condition: 1 of selection_*
+falsepositives:
+  - "selection_filename may match legitimately-named repository automation files in rare cases; review the file's actual content and commit history (look for the 'ci: refresh build cache', 'ci: restore' and 'ci: cleanup' commit messages documented in the vault reference note) before treating a hit as confirmed compromise."
+level: high

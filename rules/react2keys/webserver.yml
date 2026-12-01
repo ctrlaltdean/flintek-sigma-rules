@@ -1,0 +1,34 @@
+title: React2Keys Campaign - React2Shell Exploitation Attempt Pattern
+id: 9ea2ecc3-60bf-478d-81af-e688466b2e8e
+status: experimental
+description: |
+  Detects the request shape used by the React2Keys campaign to exploit
+  React2Shell (CVE-2025-55182) against Next.js Server Actions: an
+  unauthenticated multipart POST carrying a weaponized React Flight object,
+  re-sent at every redirect hop. No published source attacker IP/domain
+  exists for this campaign (it uses rotating scan infrastructure, not fixed
+  C2), so detection here is behavioral/exploit-path based rather than an IOC
+  match - treat a hit as a possible exploitation attempt requiring log
+  review, not a confirmed indicator.
+references:
+  - https://www.cloudsek.com/blog/react2keys-react2shell-ai-powered-credential-theft
+author: MILO
+date: 2026-11-30
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - cve-2025-55182
+logsource:
+  category: webserver
+  definition: 'Requires reverse proxy / WAF access logs with HTTP method, Content-Type and response-body visibility (for the Error.digest exfil channel) on Next.js Server Action routes.'
+detection:
+  selection:
+    c-method: 'POST'
+    cs-content-type|contains: 'multipart/form-data'
+    sc-status: 500
+  filter_known_benign:
+    cs-content-type|contains: 'multipart/form-data; name="avatar"'
+  condition: selection and not filter_known_benign
+falsepositives:
+  - Legitimate multipart uploads that happen to trigger an unrelated 500 error on a Next.js Server Action route. This rule is intentionally broad because no fixed attacker IOC has been published for React2Keys; tune the filter to your application's known multipart upload routes before enabling at a blocking level.
+level: medium

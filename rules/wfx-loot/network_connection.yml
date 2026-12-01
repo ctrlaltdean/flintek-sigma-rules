@@ -1,0 +1,32 @@
+title: wfx-loot CI Secret Stealer - HTTP Exfiltration C2
+id: 58caf7f6-87f9-4c4b-ad26-75606128a386
+status: experimental
+description: |
+  Detects outbound connections from a CI runner or developer host to known
+  wfx-loot HTTP exfiltration endpoints. wfx-loot is a GitHub Actions / npm
+  CI secret stealer campaign active since ~10 Nov 2026 that steals cloud,
+  package-registry and AI credentials and exfiltrates them over HTTP (early
+  phase) or Telegram bots (later phase, see the proxy rule for Telegram API
+  detection). This rule covers only the HTTP channel.
+references:
+  - https://www.ox.security/blog/thousands-of-github-accounts-hijacked-with-wfx-loot-ci-secret-stealing-malware-via-github-actions-npm/
+  - https://www.stepsecurity.io/blog/wfx-loot-campaign-update-30-november-2026
+author: MILO
+date: 2026-11-30
+tags:
+  - attack.exfiltration
+  - attack.t1041
+logsource:
+  category: network_connection
+  definition: 'Requires network connection logging (CI runner egress logs, EDR network events, or firewall/proxy logs) with destination IP and port fields.'
+detection:
+  selection:
+    DestinationIp:
+      - '194.150.166.244'
+      - '18.143.168.96'
+      - '153.75.82.159'
+    DestinationPort: 8080
+  condition: selection
+falsepositives:
+  - None expected; these are attacker-controlled exfiltration endpoints with no known legitimate use.
+level: critical

@@ -513,6 +513,42 @@ A ShinyHunters-linked threat cluster (Okta's O-UNC-053) rebranded onto a new "In
 
 **Caveat:** ReversingLabs attributes 41 more domains at high confidence and 4 at medium confidence via infra pivots, and Okta's own report cites "more than 70" domains overall, but neither has published those full lists — only the 21 confirmed here are in the rules. Leak-site victim claims (AMD, Cigna, Henry Schein, Paychex, PepsiCo, AutoZone, Lucid Motors) are unverified extortion claims, not confirmed breaches. Victims' own legitimate Okta tenants (e.g. amd.okta[.]com) are abused as camouflage redirects, not attacker infrastructure — do not blocklist them.
 
+### wfx-loot — GitHub Actions / npm CI secret stealer (active since Nov 10, 2026)
+
+Self-erasing CI secret-stealing campaign using ~4,800 hijacked GitHub accounts to inject a shell-script stealer into GitHub Actions workflows and npm `postinstall` hooks across tens of thousands of repositories, then revert the commit and delete the workflow run/logs. Steals cloud, package-registry, Kubernetes/Vault and AI provider credentials; plants AWS/Azure/GCP cloud persistence that survives secret rotation. Mid-campaign shifted exfiltration from direct HTTP C2 to Telegram bots. Status as of the last public update (24 Nov) is unconfirmed.
+
+- `rules/wfx-loot/network_connection.yml` - 3 known HTTP exfiltration IPs
+- `rules/wfx-loot/proxy.yml` - exfil path + Telegram Bot API callback to the known chat ID (hostname-anchored)
+- `rules/wfx-loot/file_event.yml` - known payload SHA-256 + injected filename pattern
+- `rules/wfx-loot/webserver.yml` - GitHub probe-PR title/branch and commit-message pattern
+
+**Sources:** [OX Security](https://www.ox.security/blog/thousands-of-github-accounts-hijacked-with-wfx-loot-ci-secret-stealing-malware-via-github-actions-npm/) (primary, 12 Nov), [StepSecurity consolidated update](https://www.stepsecurity.io/blog/wfx-loot-campaign-update-30-november-2026) (30 Nov), [GitGuardian](https://blog.gitguardian.com/wfx-loot-a-ci-secret-stealer-pushed-with-stolen-github-credentials/), [Cloud Security Alliance](https://labs.cloudsecurityalliance.org/research/csa-research-note-wfx-github-ci-secret-stealer-20261112-csa/).
+
+**Caveat:** scale figures (accounts, probe PRs, confirmed exfiltrations) disagree across sources and are reported as ranges, not exact counts. IPs and Telegram bot IDs may rotate; campaign end date is unconfirmed. Possible link to the October "GhostAction" campaign is unresolved (one actor vs. two).
+
+### React2Keys — React2Shell (CVE-2025-55182) credential harvesting campaign (Nov 9-19, 2026)
+
+AI-automated campaign exploiting an unauthenticated RCE in Next.js Server Actions to harvest 50,000+ credentials (cloud, AI provider, database, payment, crypto) from 19,000+ hosts at 400+ organizations. CloudSEK accessed the attacker's own infrastructure to map the full attack lifecycle. Plants a confirmed SSH persistence key in victim `authorized_keys` files that survives patching.
+
+- `rules/react2keys/file_event.yml` - exact attacker SSH public key planted for persistence (CloudSEK's own confirmed IOC)
+- `rules/react2keys/webserver.yml` - behavioral React2Shell exploitation request pattern (no fixed attacker IP/domain published)
+
+**Sources:** [CloudSEK](https://www.cloudsek.com/blog/react2keys-react2shell-ai-powered-credential-theft) (primary), [BleepingComputer](https://www.bleepingcomputer.com/news/security/ai-powered-react2keys-campaign-steals-secrets-from-400-organizations), [Dark Reading](https://www.darkreading.com/application-security/react2keys-campaign-credentials-react2shell).
+
+**Caveat:** single-source technical report (CloudSEK); other outlets cite CloudSEK as sole source. No attacker-controlled network IOCs (C2 domain/IP) were published — the SSH key is the only fixed, high-confidence indicator. CloudSEK itself found 8 of 9 "live" Telegram bot tokens discovered during investigation belonged to victims, not the attacker — do not treat unlisted Telegram tokens as attacker infrastructure.
+
+### GreedyRat — Android TV box bandwidth-monetization botnet (disclosed Nov 30, 2026)
+
+Botnet hijacking cheap white-label Android TV boxes/projectors (some reportedly sold pre-infected) to silently run 6-8 legitimate bandwidth-sharing SDKs per device, plus ad-click fraud, proxy resale and cloud-phone rental. XLab (QiAnXin) estimates 100,000+ daily active nodes and ~4 years of prior activity. One core C2 domain was sinkholed 9 Nov 2026, but the attacker retains an Android-box firmware update channel as a reinfection vector.
+
+- `rules/greedyrat/dns.yml` - 6 C2/infrastructure domains (exact + subdomain)
+- `rules/greedyrat/network_connection.yml` - MQTT C2 broker IP:port
+- `rules/greedyrat/file_event.yml` - 3 known downloader MD5 hashes
+
+**Sources:** [XLab/QiAnXin](https://blog.xlab.qianxin.com/greedyrat-turns-android-tv-boxes-into-a-money-printing-cloud-phone-farm-proxyjacking-empire) (primary), [The Hacker News](https://thehackernews.com/2026/11/greedyrat-botnet-turns-hijacked-android.html), [Threadlinqs TL-2026-7093](https://intel.threadlinqs.com/threat/TL-2026-7093).
+
+**Caveat:** single-origin technical report (XLab); other outlets cite XLab as sole source. `aibigdatausa.com` is sinkholed as of 9 Nov 2026 - a DNS hit there confirms an infected device, not live attacker C2 communication. Device MAC OUI prefixes are an explicitly weak signal per the source itself; do not treat an OUI match as confirmed compromise.
+
 ## License
 
 Apache 2.0

@@ -1,0 +1,37 @@
+title: wfx-loot CI Secret Stealer - HTTP Exfiltration Path and Telegram Callback
+id: 8a47284d-8b06-4c90-acdb-5a010854b619
+status: experimental
+description: |
+  Detects HTTP/proxy traffic matching the wfx-loot campaign's exfiltration
+  path (/exfil on the known HTTP endpoints) or Telegram Bot API calls
+  carrying the campaign's known chat/group ID. wfx-loot switched exfiltration
+  from direct HTTP C2 to Telegram bots mid-campaign (~12 Nov 2026 05:30 UTC),
+  so both channels are covered here.
+references:
+  - https://www.ox.security/blog/thousands-of-github-accounts-hijacked-with-wfx-loot-ci-secret-stealing-malware-via-github-actions-npm/
+  - https://www.stepsecurity.io/blog/wfx-loot-campaign-update-30-november-2026
+author: MILO
+date: 2026-11-30
+tags:
+  - attack.exfiltration
+  - attack.t1567
+logsource:
+  category: proxy
+  definition: 'Requires HTTP/proxy logging with full request URL/path and query string visibility.'
+detection:
+  selection_http_path:
+    c-uri|contains: '/exfil'
+    dst_ip:
+      - '194.150.166.244'
+      - '18.143.168.96'
+      - '153.75.82.159'
+  selection_telegram_chat:
+    c-uri|contains: '://api.telegram.org/'
+    c-uri|contains|all:
+      - 'sendDocument'
+      - '-1004340163187'
+  condition: 1 of selection_*
+falsepositives:
+  - None expected for the HTTP path match (attacker-only infrastructure).
+  - The Telegram selection could in theory match unrelated legitimate bot traffic reusing the same chat ID string in an unrelated context; this is extremely unlikely given the specificity of the numeric chat ID.
+level: critical
