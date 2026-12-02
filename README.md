@@ -19,6 +19,30 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### CyberStrikeAI — AI-assisted ISP intrusion (Dec 2026)
+
+Microsoft Threat Intelligence documented an AI-assisted intrusion at an unnamed
+internet service provider: a Linux server running a custom PHP application was
+compromised, subscriber records (phone numbers, account IDs, addresses) were
+queried within ~7 minutes, and PHP web shells were uploaded to three peer
+servers within 13 minutes. Microsoft linked the operation's infrastructure to a
+self-hosted CyberStrikeAI penetration-testing console; AI-assisted orchestration
+likely accelerated the operation's credential/route iteration, though Microsoft
+stops short of claiming full autonomy. The operator has since swapped the
+CyberStrikeAI console for a rebranded ARTEX build ("Hounded") on the same infra.
+
+- `rules/cyberstrikeai-isp/dns.yml` - CyberStrikeAI console domain (exact + subdomain)
+- `rules/cyberstrikeai-isp/network_connection.yml` - console IP + relay/download IP
+- `rules/cyberstrikeai-isp/file_event.yml` - 1 SHA-256 PHP web shell hash
+
+**Sources:** [Microsoft Security Blog](https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/) (primary), [The Hacker News](https://thehackernews.com/2026/12/microsoft-details-ai-assisted-isp.html).
+
+**Caveat:** single primary source (Microsoft); all other coverage cites the
+same blog. No IOCs published for the successor "Hounded"/ARTEX console on the
+same infrastructure. Seven other intrusions Microsoft called out with similar
+behavioral patterns have no shared/published infrastructure and are excluded
+from this rule set.
+
 ### Protopterus — Azerbaijani civil society Windows spyware (Dec 2026)
 
 Citizen Lab (Report 196) and Access Now, with Qurium's DIE Project, documented Protopterus, a previously undocumented C++ Windows RAT/spyware used in a multi-year spear-phishing campaign against Azerbaijani civil society — confirmed targets include the exiled KharCenter think tank, journalist Samira Gasimli, and a political prisoner's spouse. Capabilities: keylogging, clipboard theft, screen capture, file theft, and (2026 build) audio recording, delivered via password-protected archives and a VBS/PowerShell loader chain. Attributed with medium confidence to an Azerbaijani government-linked actor.

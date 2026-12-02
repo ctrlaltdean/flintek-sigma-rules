@@ -1,0 +1,24 @@
+title: CyberStrikeAI ISP Intrusion - PHP Web Shell Hash
+id: 62ff85ba-d24b-4f9f-a367-a273b3c9ece1
+status: experimental
+description: >
+    Detects the PHP web shell (SHA-256) uploaded to peer servers during the
+    Microsoft-documented CyberStrikeAI-linked ISP intrusion. The actor used a
+    discovered upload handler to place this shell on three peer Linux servers
+    within 13 minutes of initial access.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/
+author: MILO
+date: 2026-12-02
+tags:
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    category: file_event
+detection:
+    selection:
+        Hashes|contains: '9C70B61A4C0DA2DD6D8C998A52C7B60C9D4005E2E36E658E94AF9F18FB4F13F1'
+    condition: selection
+falsepositives:
+    - None expected; SHA-256 hash match is exact-content specific.
+level: high

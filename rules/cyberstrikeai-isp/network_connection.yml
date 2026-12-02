@@ -1,0 +1,31 @@
+title: CyberStrikeAI ISP Intrusion - C2/Relay IP Connection
+id: 4a41e721-1cb9-4477-97a8-4a16a4d725b2
+status: experimental
+description: >
+    Detects outbound network connections to IP addresses Microsoft identified
+    in an AI-assisted intrusion against an internet service provider: the
+    CyberStrikeAI console contact address and a second IP used for
+    executable-download requests, connectivity tests, and a configured relay
+    destination.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/
+author: MILO
+date: 2026-12-02
+tags:
+    - attack.command-and-control
+    - attack.t1090.001
+    - attack.t1105
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp:
+            - '2.26.80.51'
+            - '78.47.123.137'
+    condition: selection
+falsepositives:
+    - None expected if these specific IPs are confirmed not reassigned to
+      unrelated hosting since Dec 2026; verify current WHOIS/reputation before
+      enabling in production (Microsoft notes indicators describe this case,
+      not permanent ownership).
+level: high

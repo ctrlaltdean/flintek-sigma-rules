@@ -1,0 +1,27 @@
+title: CyberStrikeAI ISP Intrusion - Console Domain DNS Query
+id: 646e1da6-4086-4acf-8ef5-4fce78a9169d
+status: experimental
+description: >
+    Detects DNS queries for internet-money[.]xyz, the domain Microsoft
+    identified as hosting a threat actor-controlled CyberStrikeAI console used
+    in an AI-assisted intrusion against an internet service provider's Linux
+    infrastructure (Dec 2026).
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/
+author: MILO
+date: 2026-12-02
+tags:
+    - attack.command-and-control
+    - attack.t1071
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'internet-money.xyz'
+    selection_sub:
+        query|endswith: '.internet-money.xyz'
+    condition: selection_exact or selection_sub
+falsepositives:
+    - None expected; attacker-registered domain with no legitimate purpose.
+level: high
