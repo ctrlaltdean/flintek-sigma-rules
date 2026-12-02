@@ -1,0 +1,26 @@
+title: UNC6671 Browser Implant - Malicious DNS Query
+id: 05ba1af1-2723-4619-8c10-3e11a94604f4
+status: experimental
+description: Detects DNS queries to C2 domains used by UNC6671's (BlackFile) Chrome browser implant, a fake "Google Chrome" extension providing CDP-based remote control, cookie theft, keylogging, and camera/QR capture following vishing-based SSO compromise.
+references:
+    - https://deoxy.net/blog/inside-unc6671s-browser-implant/
+author: MILO
+date: 2026-11-30
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'oskeysetup.com'
+            - 'itkeyenroll.com'
+    selection_subdomain:
+        query|endswith:
+            - '.oskeysetup.com'
+            - '.itkeyenroll.com'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - these are attacker-registered lure/C2 domains, not legitimate infrastructure
+level: critical

@@ -1,0 +1,23 @@
+title: UNC6671 Browser Implant - C2 Network Connection
+id: 72f25e6b-22b8-49a4-a536-4d30cd649b40
+status: experimental
+description: Detects network connections to the known C2 IP for UNC6671's (BlackFile) Chrome browser implant, which exfiltrates cookies, keystrokes, clipboard, camera frames, and decoded QR codes via /api/remote/* and related endpoints.
+references:
+    - https://deoxy.net/blog/inside-unc6671s-browser-implant/
+author: MILO
+date: 2026-11-30
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.exfiltration
+    - attack.t1041
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp:
+            - '31.42.184.213'
+    condition: selection
+falsepositives:
+    - None expected - this is an attacker-controlled C2 IP, not shared/legitimate infrastructure
+level: critical

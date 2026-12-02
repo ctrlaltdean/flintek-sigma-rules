@@ -19,6 +19,29 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### UNC6671 / BlackFile — Chrome browser implant (Sep 2026 analysis)
+
+A Chrome extension masquerading as "Google Chrome" tied to UNC6671's (BlackFile)
+known `oskeysetup[.]com` AiTM infrastructure. Gives an operator a persistent
+seat inside a victim's already-authenticated browser post-vishing: full
+DevTools Protocol control (navigate/click/type/screenshot/arbitrary JS),
+cookie theft via `Network.getAllCookies` (bypasses `HttpOnly`), a navigation-
+surviving keylogger with clipboard capture, localStorage/sessionStorage/
+IndexedDB exfiltration, and camera/QR capture aimed at TOTP enrollment
+secrets. Analyzed statically (builds 1.6.111/1.6.112), never run live or
+connected to its C2 — capability inference, not confirmed operator tasking.
+
+- `rules/unc6671-browser-implant/dns.yml` - C2 domains (exact + subdomain)
+- `rules/unc6671-browser-implant/network_connection.yml` - C2 IP
+- `rules/unc6671-browser-implant/filehash.yml` - 10 SHA-256 hashes (CRX/ZIP packages + individual component files)
+
+**Sources:** [Kevin Pham / deoxy.net, "Inside UNC6671's Browser Implant"](https://deoxy.net/blog/inside-unc6671s-browser-implant/) (primary, single source).
+
+**Caveat:** single source. Static analysis only — the extension was never
+loaded or connected to its C2, so the operational use of each capability is
+inferred from code, not observed live. Domains/IP are perishable per the
+group's established pattern of fast infrastructure rotation.
+
 ### CyberStrikeAI — AI-assisted ISP intrusion (Dec 2026)
 
 Microsoft Threat Intelligence documented an AI-assisted intrusion at an unnamed
