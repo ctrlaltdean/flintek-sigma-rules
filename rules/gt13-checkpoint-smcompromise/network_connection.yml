@@ -1,0 +1,41 @@
+title: GT13 Check Point Server Intrusion Campaign - ExpressVPN Egress IP Contact
+id: 5e554b2f-c7e9-4cce-a634-86383f564777
+status: experimental
+description: >
+  Detects outbound connections to two source/destination IP addresses
+  (216.73.161.130, 216.73.161.123) observed interacting with a compromised
+  Rejetto HTTP File Server (HFS) relay during GT13's 2026-10-02 exploitation
+  of CVE-2026-61500, part of the wider October-November 2026 intrusion
+  campaign against 22 organizations' Check Point Security Management
+  Servers. IMPORTANT: per GreyNoise, both IPs belong to AS206092
+  (ExpressVPN) and were the actor's VPN egress at the time, not
+  actor-owned/dedicated infrastructure. A match means "traffic touched this
+  ExpressVPN egress address during the observed window" - it is a weak,
+  shared-infrastructure signal, not proof of GT13 activity on its own, and
+  these specific exit IPs are near-certain to be reassigned to unrelated
+  VPN customers going forward. Use for retrospective hunting against the
+  2026-10-02 12:40-12:52 UTC window, not as a standing high-confidence rule.
+references:
+  - https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign
+  - https://www.securityweek.com/check-point-security-management-servers-hacked-in-ai-assisted-campaign/
+author: MILO
+date: 2026-12-01
+tags:
+  - attack.command-and-control
+  - attack.t1090.003
+logsource:
+  category: network_connection
+detection:
+  selection:
+    DestinationIp:
+      - '216.73.161.130'
+      - '216.73.161.123'
+  condition: selection
+falsepositives:
+  - 'High over time: these are shared ExpressVPN (AS206092) egress IPs, not
+    actor-owned infrastructure. Any ExpressVPN customer may be assigned
+    these addresses before or after the observed GT13 activity window
+    (2026-10-02 12:40:26-12:51:12 UTC). Only treat a hit outside that window,
+    or without corroborating GT13 TTPs (HFS exploitation, newpayapp.com DNS,
+    ld.so.preload persistence), as low-confidence noise.'
+level: low

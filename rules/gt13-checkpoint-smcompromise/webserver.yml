@@ -1,0 +1,41 @@
+title: GT13 Check Point Server Intrusion Campaign - Rejetto HFS CVE-2026-61500 loginSrp1 Probing
+id: 41d24ecb-5524-4d74-b1af-7632d1232e9c
+status: experimental
+description: >
+  Detects requests to the Rejetto HTTP File Server (HFS) loginSrp1
+  authentication endpoint. GT13 abused this endpoint's cryptographically
+  weak PRNG-derived session-cookie signing key (CVE-2026-61500) by issuing
+  several login requests to harvest responses, reconstructing the key, and
+  forging an admin session cookie used against the server_code admin
+  configuration feature to achieve RCE. A single rule event (one HTTP
+  request/log line) cannot express the full two-step sequence - this rule
+  flags the loginSrp1 probing step only. Pair it at the SIEM/correlation
+  layer with a second lookout for server_code requests from the same
+  source IP/session shortly after a burst of loginSrp1 hits to approximate
+  full exploitation confirmation; the sources do not publish exact
+  request-count/timing thresholds for either step, so tune both locally.
+references:
+  - https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign
+  - https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  - https://www.bleepingcomputer.com/news/security/cisa-orders-feds-to-patch-critical-hfs-flaw-exploited-in-attacks-by-thursday/
+author: MILO
+date: 2026-12-01
+tags:
+  - attack.initial-access
+  - attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|contains: 'loginSrp1'
+  condition: selection
+falsepositives:
+  - 'A single loginSrp1 request is normal HFS login traffic and expected on
+    any HFS deployment with authentication enabled. This rule is only a
+    meaningful signal when the hit volume/rate from one source is abnormal
+    (many rapid loginSrp1 requests, not a normal human login flow) or when
+    correlated with a subsequent server_code admin-config request from the
+    same source/session - sources do not publish exact thresholds for this
+    campaign, so validate and tune against your own HFS access logs before
+    enabling above informational severity.'
+level: low
