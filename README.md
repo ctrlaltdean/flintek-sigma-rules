@@ -532,10 +532,12 @@ GreyNoise (sensor-based, AI-assisted-campaign assessment) tracked an unattribute
 
 - `rules/gt13-checkpoint-smcompromise/dns.yml` - newpayapp.com and known subdomains
 - `rules/gt13-checkpoint-smcompromise/file_event.yml` - ld.so.preload persistence + implant .so path
+- `rules/gt13-checkpoint-smcompromise/network_connection.yml` - two ExpressVPN-egress IPs used during the Oct 2 HFS exploitation window (flagged low-confidence standalone, shared VPN infra)
+- `rules/gt13-checkpoint-smcompromise/webserver.yml` - HFS `loginSrp1` endpoint probing pattern consistent with the CVE-2026-61500 PRNG-recovery exploit technique
 
 **Sources:** [GreyNoise](https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign) (primary), [SecurityWeek](https://www.securityweek.com/check-point-security-management-servers-hacked-in-ai-assisted-campaign/).
 
-**Caveat:** single primary source. ~70 IPs observed in the campaign are ExpressVPN egress nodes (shared VPN infrastructure, not attacker-owned) and were deliberately excluded as indicators. No file hashes were published for the "ZULT" implant (download failed in GreyNoise's observation window).
+**Caveat:** single primary source. ~70 IPs observed in the campaign are ExpressVPN egress nodes (shared VPN infrastructure, not attacker-owned) and were deliberately excluded as indicators; the 2 IPs in `network_connection.yml` are included only as a dated, explicitly-caveated weak signal. No file hashes were published for the "ZULT" implant (download failed in GreyNoise's observation window).
 
 ### Inception / O-UNC-053 — SSO vishing campaign (active since Oct 2026, reported Nov 23-25, 2026)
 
@@ -571,6 +573,19 @@ AI-automated campaign exploiting an unauthenticated RCE in Next.js Server Action
 **Sources:** [CloudSEK](https://www.cloudsek.com/blog/react2keys-react2shell-ai-powered-credential-theft) (primary), [BleepingComputer](https://www.bleepingcomputer.com/news/security/ai-powered-react2keys-campaign-steals-secrets-from-400-organizations), [Dark Reading](https://www.darkreading.com/application-security/react2keys-campaign-credentials-react2shell).
 
 **Caveat:** single-source technical report (CloudSEK); other outlets cite CloudSEK as sole source. No attacker-controlled network IOCs (C2 domain/IP) were published — the SSH key is the only fixed, high-confidence indicator. CloudSEK itself found 8 of 9 "live" Telegram bot tokens discovered during investigation belonged to victims, not the attacker — do not treat unlisted Telegram tokens as attacker infrastructure.
+
+### Trojanized Microsoft Store apps — 2FA Code Engine / Ascalora / Velora Auth / Vespera Auth backdoors (Sep-Nov 2026)
+
+Palo Alto Networks Unit 42 found four trojanized apps distributed through the Microsoft Store: a Win32/WinGet "2FA Code Engine" loader (wave 1), then MSIX/Electron "Ascalora" (AI image upscaler), "Velora Auth" and "Vespera Auth" (fake 2FA authenticators, wave 2, mostly Microsoft-signed). Apps abuse the `runFullTrust` UWP capability to escape the AppContainer sandbox, hiding malicious JS in a ~182MB Electron `app.asar` wrapper. Uses a Telegram-channel dead-drop (XOR marker `h4y5`) to resolve live C2 gateway domains, AV-aware delivery gating (aborts if non-Defender AV present), AES-256-GCM C2 comms, and multi-stage payloads disguised as "Boost Note.exe"/"GitHubDesktop.exe"/"Fileside.exe".
+
+- `rules/msstore-backdoors/dns.yml` - 13 C2/distribution/staging domains (exact + subdomain)
+- `rules/msstore-backdoors/proxy.yml` - `/ghx/`, `/g.php`, `/boost.zip` paths, stager filenames, `X-Instance-Id` header pattern
+- `rules/msstore-backdoors/file_event.yml` - 13 verified SHA-256 hashes (installers, Electron entrypoints, PowerShell stagers, archives)
+- `rules/msstore-backdoors/process_creation.yml` - Defender exclusion abuse + disguised Stage-2/3 process names
+
+**Sources:** [Unit 42 IOC report](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-11-29-Trojanized-applications-in-app-store.txt) (primary), [BleepingComputer](https://www.bleepingcomputer.com/news/security/fake-2fa-and-ai-apps-on-microsoft-store-hide-backdoors/).
+
+**Caveat:** `t.me` Telegram preview infrastructure (149.154.167.99) is the dead-drop lookup mechanism, not attacker-owned C2 — excluded as an indicator. All 4 apps were removed from the Microsoft Store after Unit 42's disclosure; treat domains as possibly already sinkholed/abandoned, verify liveness before blocking.
 
 ### GreedyRat — Android TV box bandwidth-monetization botnet (disclosed Nov 30, 2026)
 
