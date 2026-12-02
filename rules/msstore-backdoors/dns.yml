@@ -1,0 +1,52 @@
+title: Trojanized Microsoft Store Apps - Malicious Domain DNS Query
+id: 4f2a860a-33fe-4c0e-9de5-72b060ba7f2c
+status: experimental
+description: |
+    Detects DNS queries to C2, staging, and distribution domains used by the
+    trojanized Microsoft Store apps campaign (2FA Code Engine, Ascalora,
+    Velora Auth, Vespera Auth), active Sep-Nov 2026.
+references:
+    - https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-11-29-Trojanized-applications-in-app-store.txt
+    - https://www.bleepingcomputer.com/news/security/fake-2fa-and-ai-apps-on-microsoft-store-hide-backdoors/
+author: MILO
+date: 2026-11-29
+tags:
+    - attack.command-and-control
+    - attack.t1071.004
+    - attack.resource-development
+    - attack.t1583.001
+logsource:
+    category: dns
+detection:
+    # Exact match for the bare domains, |endswith for subdomains - NEVER a bare
+    # |contains on a domain string, it matches substrings in unrelated domains.
+    selection_exact:
+        query:
+            - 'yg2gh9erfyh5f4g.top'
+            - 'fruwertrwasq23.top'
+            - 'ascalora.ai'
+            - 'api.ascalora.ai'
+            - 'cdn1.ascalora.ai'
+            - 'cdn2.ascalora.ai'
+            - 'cdn-mirror.ascalora.ai'
+            - 'dir.sonikjp.org'
+            - 'load.kokas4d.org'
+            - 'pub.futsalbandung.org'
+            - 'lodercheck.xyz'
+            - 'lodertech.xyz'
+            - 'lodereservehost.xyz'
+    selection_subdomain:
+        query|endswith:
+            - '.yg2gh9erfyh5f4g.top'
+            - '.fruwertrwasq23.top'
+            - '.ascalora.ai'
+            - '.dir.sonikjp.org'
+            - '.load.kokas4d.org'
+            - '.pub.futsalbandung.org'
+            - '.lodercheck.xyz'
+            - '.lodertech.xyz'
+            - '.lodereservehost.xyz'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - these are attacker-registered/controlled domains
+level: critical

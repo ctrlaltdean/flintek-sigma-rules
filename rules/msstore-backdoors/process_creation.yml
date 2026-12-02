@@ -1,0 +1,45 @@
+title: Trojanized Microsoft Store Apps - Defender Exclusion Abuse and Disguised Stage-2 Process Names
+id: 1372ec29-0841-4668-8b23-0dc6c46573f4
+status: experimental
+description: |
+    Detects two behavioral indicators from the trojanized Microsoft Store
+    apps campaign: (1) the malware adding a Windows Defender exclusion for the
+    entire C: drive when it detects Defender is the only AV present (AV-gating
+    logic that aborts if CrowdStrike Falcon/SentinelOne is found instead), and
+    (2) execution of Stage-2/Stage-3 payloads disguised under legitimate
+    developer-tool process names (Boost Note, GitHub Desktop, Fileside).
+references:
+    - https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-11-29-Trojanized-applications-in-app-store.txt
+    - https://www.bleepingcomputer.com/news/security/fake-2fa-and-ai-apps-on-microsoft-store-hide-backdoors/
+author: MILO
+date: 2026-11-29
+tags:
+    - attack.defense-evasion
+    - attack.t1562.001
+    - attack.t1036.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_defender_exclusion:
+        Image|endswith: '\powershell.exe'
+        CommandLine|contains|all:
+            - 'Add-MpPreference'
+            - '-ExclusionPath'
+            - 'C:\'
+    selection_disguised_process:
+        Image|endswith:
+            - '\Boost Note.exe'
+            - '\GitHubDesktop.exe'
+            - '\Fileside.exe'
+        ParentImage|endswith: '\powershell.exe'
+    condition: selection_defender_exclusion or selection_disguised_process
+falsepositives:
+    - selection_disguised_process can match legitimate installs of the real
+      Boost Note, GitHub Desktop, or Fileside applications launched by a
+      PowerShell-based installer/updater; verify binary hash/signature
+      against the file_event rule before treating as malicious
+    - selection_defender_exclusion can match legitimate admin-driven Defender
+      configuration scripts; narrow or correlate with the custom hashes/
+      domains in this rule set for higher confidence
+level: medium

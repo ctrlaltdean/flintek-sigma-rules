@@ -1,0 +1,44 @@
+title: Trojanized Microsoft Store Apps - C2 HTTP Request Pattern
+id: eae15eff-429e-4d1c-8d15-430b7b202aa2
+status: experimental
+description: |
+    Detects HTTP requests matching known C2 polling paths, staging paths,
+    stager filenames, or the custom X-Instance-Id fingerprint header used by
+    the trojanized Microsoft Store apps campaign (2FA Code Engine, Ascalora,
+    Velora Auth, Vespera Auth).
+references:
+    - https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-11-29-Trojanized-applications-in-app-store.txt
+    - https://www.bleepingcomputer.com/news/security/fake-2fa-and-ai-apps-on-microsoft-store-hide-backdoors/
+author: MILO
+date: 2026-11-29
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.defense-evasion
+    - attack.t1036.005
+logsource:
+    category: proxy
+detection:
+    # Polling/staging paths - anchored with |contains on the exact path
+    # segment, not a bare domain string, so this is safe against
+    # unrelated-domain substring collisions.
+    selection_paths:
+        cs-uri-stem|contains:
+            - '/ghx/'
+            - '/g.php'
+            - '/boost.zip'
+    selection_stager_files:
+        cs-uri-stem|contains:
+            - 'GoGit.ps1'
+            - 'gasdk.ps1'
+    selection_header:
+        # Custom fingerprint header: EIP-55 checksummed 0x-hex instance ID
+        c-header-name: 'X-Instance-Id'
+        c-header-value|re: '^0x[0-9a-fA-F]{40}$'
+    condition: selection_paths or selection_stager_files or selection_header
+falsepositives:
+    - selection_header may need field-name adjustment to match the proxy
+      product's actual header-logging schema (field names vary by vendor);
+      the header name/value pattern itself is attacker-specific and not
+      expected in legitimate traffic
+level: high
