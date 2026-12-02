@@ -17,13 +17,13 @@ date: 2026-11-30
 tags:
   - attack.initial-access
   - attack.t1190
-  - cve-2025-55182
+  - cve.2025-55182
 logsource:
   category: webserver
   definition: 'Requires reverse proxy / WAF access logs with HTTP method, Content-Type and response-body visibility (for the Error.digest exfil channel) on Next.js Server Action routes.'
 detection:
   selection:
-    c-method: 'POST'
+    cs-method: 'POST'
     cs-content-type|contains: 'multipart/form-data'
     sc-status: 500
   filter_known_benign:

@@ -16,14 +16,14 @@ date: 2026-11-30
 tags:
   - attack.persistence
   - attack.t1098.004
-  - cve-2025-55182
+  - cve.2025-55182
 logsource:
   category: file_event
   product: linux
 detection:
   selection:
     TargetFilename|cased|endswith: '/.ssh/authorized_keys'
-    FileContents|contains: 'AAAAC3NzaC1lZDI1NTE5AAAAINiNfAw552VRo+E3mBu/MHaVsRDcN0BMGuVCjgIyHbb3'
+    FileContents|contains|cased: 'AAAAC3NzaC1lZDI1NTE5AAAAINiNfAw552VRo+E3mBu/MHaVsRDcN0BMGuVCjgIyHbb3'
   condition: selection
 falsepositives:
   - None expected - this exact base64 key blob is unique to the attacker's keypair and cannot plausibly collide by chance.
