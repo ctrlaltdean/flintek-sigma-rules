@@ -1,0 +1,46 @@
+title: CookieMorpher PSAG Loader And Post Exploitation Commands
+id: 1cf818f2-ca00-4ed3-ac00-5e3ad87cdca1
+status: experimental
+description: Detects reported PSAG task creation, firewall changes, loader delimiter extraction, or PowerShell temp script execution. These command-line indicators do not detect in-memory AMSI patching itself. Single-source research; task names and script names require local validation.
+references:
+    - https://www.threatlocker.com/blog/threatlocker-threat-intelligence-discovers-unknown-malware-cookiemorpher
+author: MILO
+date: 2026-12-03
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_schtasks:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains|all:
+            - '/Create'
+            - '/TN'
+            - 'PSAG'
+            - '/SC ONLOGON'
+    selection_firewall:
+        Image|endswith: '\netsh.exe'
+        CommandLine|contains|all:
+            - 'advfirewall'
+            - 'firewall'
+            - 'add'
+            - 'rule'
+            - 'PSAG-P-'
+    selection_delimiter:
+        Image|endswith:
+            - '\findstr.exe'
+            - '\cmd.exe'
+        CommandLine|contains|all:
+            - 'lssza4b6'
+            - 'cookies.txt'
+    selection_temp_script:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|contains|all:
+            - '-File'
+            - 'psag-script-'
+            - '.ps1'
+    condition: selection_schtasks or selection_firewall or selection_delimiter or selection_temp_script
+falsepositives:
+    - Authorized reproduction or administrative scripts reusing PSAG names
+level: high

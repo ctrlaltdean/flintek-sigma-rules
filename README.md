@@ -71,6 +71,17 @@ Package-name process_creation rule can false-positive on unrelated internal modu
 sharing a generic name (mailreader, confext, colook, resion, webreader) - verify the
 install resolved against the public PyPI index before treating as confirmed.
 
+### CookieMorpher - StaticVPN masquerade campaign (Dec 2026)
+
+- `rules/cookiemorpher/dns_queries.yml` - exact reported DNS names
+- `rules/cookiemorpher/proxy_requests.yml` - reported hosts AND deployment/sync paths
+- `rules/cookiemorpher/file_event.yml` - 3 SHA-256 values, requires hash-enriched EDR
+- `rules/cookiemorpher/process_creation.yml` - PSAG loader/task/firewall command artifacts
+
+**Source:** [ThreatLocker, December 2, 2026](https://www.threatlocker.com/blog/threatlocker-threat-intelligence-discovers-unknown-malware-cookiemorpher).
+
+**Caveats:** single-source indicators, no independent sample or current-domain validation. Polymorphism limits hash recall. No confirmed legitimate-vendor supply-chain compromise. The process rule does not detect the in-memory AMSI patch itself. Audit telemetry fields before deployment.
+
 ### Cairn Bedrock Credential-Theft Campaign — Perplexity (Dec 2026)
 
 Perplexity disclosed a two-week (Oct 24 - Nov 8, 2026) autonomous AI agent campaign,

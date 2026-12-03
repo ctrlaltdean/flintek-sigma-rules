@@ -1,0 +1,32 @@
+title: CookieMorpher Reported Deployment And Sync HTTP Requests
+id: 83723e69-d44b-4e30-a2a9-13784d68c102
+status: experimental
+description: Detects requests to the reported deployment or synchronization routes on the two reported C2 hosts. Includes the source's api/vs/sync spelling without assuming it is a confirmed typo. Single-source indicators; normalize c-uri-host to hostname without port.
+references:
+    - https://www.threatlocker.com/blog/threatlocker-threat-intelligence-discovers-unknown-malware-cookiemorpher
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    selection_host:
+        c-uri-host:
+            - 'test.staticvpn.us'
+            - 'ntp.nexusvpn.cloud'
+    selection_path:
+        cs-uri-stem|startswith:
+            - '/api/v1/deploy/'
+            - '/api/v2/sync/'
+            - '/api/vs/sync/'
+    selection_path_exact:
+        cs-uri-stem:
+            - '/api/v2/sync'
+            - '/api/vs/sync'
+    condition: selection_host and (selection_path or selection_path_exact)
+falsepositives:
+    - Authorized analysis or sandbox requests to the reported infrastructure
+    - Infrastructure reassignment after publication
+level: high

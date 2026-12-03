@@ -1,0 +1,21 @@
+title: CookieMorpher Reported Artifact SHA256 Hashes
+id: 835ec8b7-ec2a-45d6-9cf4-b2923851fbf5
+status: experimental
+description: Detects the three artifact hashes reported by ThreatLocker for psag-agent.exe, Cookies.txt, and Psag-native-<instance id>.log. Requires hash-enriched file telemetry; ordinary Sysmon file creation events do not supply Hashes. Polymorphic loaders and instance-specific logs limit recall. Hashes are single-source and not independently sample-verified.
+references:
+    - https://www.threatlocker.com/blog/threatlocker-threat-intelligence-discovers-unknown-malware-cookiemorpher
+author: MILO
+date: 2026-12-03
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        Hashes|contains:
+            - 'SHA256=b9b717ee96019dc1614621852a01db1f4d6c12c754fab0ca20e86921f593d12f'
+            - 'SHA256=588aa7c40c2d6c51e684182cfc1a4027be56d73ce3a3821d669893dcbd32b602'
+            - 'SHA256=12ded0267696642eea8ef240b56d260def223a4485ea996c4e5ff718773d399f'
+    condition: selection
+falsepositives:
+    - Archived samples or authorized malware analysis
+level: high

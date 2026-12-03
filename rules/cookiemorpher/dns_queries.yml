@@ -1,0 +1,21 @@
+title: CookieMorpher Reported Infrastructure DNS Query
+id: 54ecfdb2-d35b-461d-be07-0b85d74f3812
+status: experimental
+description: Detects DNS queries for the StaticVPN apex and two hostnames reported by ThreatLocker. Single-source indicators; ownership and current liveness have not been independently verified. Normalize DNS trailing dots before matching.
+references:
+    - https://www.threatlocker.com/blog/threatlocker-threat-intelligence-discovers-unknown-malware-cookiemorpher
+author: MILO
+date: 2026-12-03
+logsource:
+    category: dns
+detection:
+    selection:
+        query:
+            - 'staticvpn.us'
+            - 'test.staticvpn.us'
+            - 'ntp.nexusvpn.cloud'
+    condition: selection
+falsepositives:
+    - Research, sandbox analysis, or security scanning of reported domains
+    - Infrastructure reassignment or remediation after the report
+level: high
