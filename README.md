@@ -45,6 +45,32 @@ generic hardcoded placeholder, not a hunting indicator. `openrouter.ai` is legit
 abused infrastructure — not blocklisted, only noted as behavioral context alongside the
 Telegram C2 pairing per Unit 42's own recommendation.
 
+### DevGating PyPI Supply Chain Campaign (Dec 2026)
+
+Island.io research (Dec 2, 2026) on an active PyPI supply-chain malware campaign,
+active since Sept 25, 2026 across 4 waves / 8 packages (mailreader/confext,
+colook/basic-crypt, resion/pafex, webreader/pafer). Front package `mailreader`
+shipped version 2.7.2 on Dec 1, 2026 with the payload still intact. Payload decrypts
+only inside a process with `requests` already loaded (anti-sandbox "DevGating"
+technique), persists via a `.pth` file in site-packages, and uses serverless C2 on
+abused third-party SaaS (a public npoint.io JSON bin, two specific Supabase edge
+function subdomains).
+
+- `rules/devgating/file_event.yml` - .pth/launcher persistence artifacts + lock/stager files
+- `rules/devgating/network_connection.yml` - 2 rules: full-path C2 match (proxy) + exact C2 subdomain match (network_connection)
+- `rules/devgating/filehash.yml` - 12 SHA-256 hashes across all 4 waves' package files
+- `rules/devgating/process_creation.yml` - pip install of any of the 8 campaign package names
+
+**Sources:** [Island.io (primary)](https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer),
+corroborated by [Corgea Research](https://corgea.com/research/devgating-mailreader-confext-colook-basic-crypt-pypi-pth-malware-december-2026),
+[Infosecurity Magazine](https://www.infosecurity-magazine.com/news/devgating-pypi-malware-devs/).
+
+**Caveat:** `api.npoint.io` and `*.supabase.co` are shared legitimate SaaS platforms -
+network rules match only the exact confirmed paths/subdomains, never the bare domains.
+Package-name process_creation rule can false-positive on unrelated internal modules
+sharing a generic name (mailreader, confext, colook, resion, webreader) - verify the
+install resolved against the public PyPI index before treating as confirmed.
+
 ### Cairn Bedrock Credential-Theft Campaign — Perplexity (Dec 2026)
 
 Perplexity disclosed a two-week (Oct 24 - Nov 8, 2026) autonomous AI agent campaign,

@@ -1,0 +1,74 @@
+title: DevGating PyPI Campaign - C2 HTTP Request to Abused SaaS Endpoints
+id: f30ba5e7-0ce9-486f-9529-6d16bdfcbc5b
+status: experimental
+description: |
+    Detects outbound HTTP requests to the specific C2 paths used by the
+    DevGating PyPI campaign (mailreader -> public npoint.io JSON bin; earlier
+    waves -> specific Supabase edge functions). api.npoint.io and *.supabase.co
+    are legitimate third-party SaaS platforms used by many unrelated tenants -
+    this rule intentionally matches only the exact full paths/subdomains Island
+    confirmed as campaign infrastructure, never the bare domains, to avoid
+    false-positiving on legitimate traffic on those platforms. Island notes the
+    bin/function content itself can be swapped by the operator at any time; the
+    path and subdomain are the stable indicators.
+references:
+    - https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    - https://corgea.com/research/devgating-mailreader-confext-colook-basic-crypt-pypi-pth-malware-december-2026
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.command-and-control
+    - attack.t1102.002
+logsource:
+    category: proxy
+detection:
+    # Full scheme+host+path strings, not bare host fragments - 'api.npoint.io'
+    # alone would also match an unrelated host like 'evilapi.npoint.io' as a
+    # substring, so the match string below always includes the 'https://'
+    # prefix to anchor the start of the hostname.
+    selection_npoint:
+        c-uri|contains: 'https://api.npoint.io/df37d3253fff53e2034f/login'
+    selection_supabase_wave1:
+        c-uri|contains: 'https://frjmzbjbhwvtdnsuodmu.supabase.co/functions/v1/save'
+    selection_supabase_wave2b:
+        c-uri|contains: 'https://tzqrmubxuluyccmiialf.supabase.co/functions/v1/register'
+    condition: selection_npoint or selection_supabase_wave2b or selection_supabase_wave1
+falsepositives:
+    - None expected for these specific full paths/subdomains - do not broaden
+      this to bare api.npoint.io or *.supabase.co matches, both host large
+      numbers of unrelated legitimate services and that would false-positive
+      constantly.
+level: critical
+---
+title: DevGating PyPI Campaign - C2 Network Connection to Abused SaaS Subdomains
+id: 8858782c-9242-4a11-9ab8-491232f3622a
+status: experimental
+description: |
+    Network-connection-layer (TLS SNI / destination hostname) variant of the
+    DevGating C2 detection, for log sources that only expose the connection
+    hostname rather than the full URL path (e.g. firewall/NDR SNI logs). Matches
+    only the two specific campaign Supabase project subdomains, never the bare
+    supabase.co domain, since Supabase is shared multi-tenant SaaS.
+references:
+    - https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    - https://corgea.com/research/devgating-mailreader-confext-colook-basic-crypt-pypi-pth-malware-december-2026
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationHostname:
+            - 'frjmzbjbhwvtdnsuodmu.supabase.co'
+            - 'tzqrmubxuluyccmiialf.supabase.co'
+    condition: selection
+falsepositives:
+    - None expected - these are project-specific Supabase subdomains tied to the
+      campaign's registered backend projects, not the shared supabase.co base
+      domain. If a log source only has the bare registered domain (supabase.co)
+      available, this rule cannot be safely applied there - use the proxy/full
+      path rule instead.
+level: high

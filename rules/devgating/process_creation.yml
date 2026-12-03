@@ -1,0 +1,51 @@
+title: DevGating PyPI Campaign - pip Install of Known Malicious Packages
+id: 9aa3f5fc-14e4-4fb0-9ed0-6b5f1d9c9b84
+status: experimental
+description: |
+    Detects pip/package-manager command lines installing any package name from
+    the DevGating PyPI supply-chain campaign (all 4 waves: mailreader/confext,
+    colook/basic-crypt, resion/pafex, webreader/pafer). Intended for
+    process_creation telemetry on developer workstations/CI runners, or for
+    package-install log sources (e.g. pip install logs, SBOM ingestion) where
+    that category applies.
+references:
+    - https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    - https://corgea.com/research/devgating-mailreader-confext-colook-basic-crypt-pypi-pth-malware-december-2026
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.initial-access
+    - attack.t1195.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_cli:
+        Image|endswith:
+            - '\pip.exe'
+            - '\pip3.exe'
+            - '\python.exe'
+            - '\python3.exe'
+    selection_subcommand:
+        CommandLine|contains: 'install'
+    selection_packages:
+        CommandLine|contains:
+            - 'mailreader'
+            - 'confext'
+            - 'colook'
+            - 'basic-crypt'
+            - 'basic_crypt'
+            - 'resion'
+            - 'pafex'
+            - 'webreader'
+            - 'pafer'
+    condition: selection_cli and selection_subcommand and selection_packages
+falsepositives:
+    - mailreader, confext, colook, resion, and webreader are short, generic
+      English words reused as package names - a hit on CommandLine substring
+      match could coincide with an unrelated internal module/package of the
+      same name. Verify the install actually resolved to the PyPI public
+      index (not a private mirror) and check the resolved version against the
+      versions listed in this rule set before treating as confirmed malicious.
+      basic-crypt and pafex/pafer are less common strings, higher confidence.
+level: medium

@@ -1,0 +1,55 @@
+title: DevGating PyPI Campaign - Persistence Artifacts on Disk
+id: 24675a21-cfa7-4f04-9273-bea441df8886
+status: experimental
+description: |
+    Detects creation of the file/directory persistence artifacts dropped by the
+    DevGating PyPI supply-chain campaign (mailreader/confext and the
+    colook/basic-crypt native sibling). The .pth file auto-executes on every
+    Python interpreter start and survives uninstalling the triggering package.
+references:
+    - https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    - https://corgea.com/research/devgating-mailreader-confext-colook-basic-crypt-pypi-pth-malware-december-2026
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.persistence
+    - attack.t1546
+logsource:
+    category: file_event
+detection:
+    selection_pth:
+        TargetFilename|endswith|cased:
+            - '/py_abi2-log.pth'
+            - '\py_abi2-log.pth'
+    selection_launcher_dir:
+        TargetFilename|contains|cased:
+            - '/py_log2/__init__.py'
+            - '/py_log2/__cached__.py'
+            - '\py_log2\__init__.py'
+            - '\py_log2\__cached__.py'
+    selection_fake_setuptools:
+        TargetFilename|endswith|cased:
+            - '/_distutils_hack/__base__.py'
+            - '\_distutils_hack\__base__.py'
+    selection_lockfiles:
+        TargetFilename:
+            - '/tmp/pylog.txt'
+            - '/tmp/file.txt'
+    selection_lockfiles_win:
+        TargetFilename|endswith:
+            - '\pylog.txt'
+    selection_macos_stager:
+        TargetFilename|endswith:
+            - '/pip3-update.py'
+    condition: selection_pth or selection_launcher_dir or selection_fake_setuptools or selection_lockfiles or selection_lockfiles_win or selection_macos_stager
+falsepositives:
+    - A legitimate .pth file named exactly py_abi2-log.pth, a legitimate py_log2
+      package, or a genuine third-party _distutils_hack/__base__.py shipped by
+      real setuptools (verify file content/hash against the site's actual
+      setuptools install if this fires) are theoretically possible but unlikely
+      given the specific naming.
+    - /tmp/pylog.txt, %TEMP%\pylog.txt, and ~/pip3-update.py are generic-looking
+      paths; correlate with the .pth/py_log2 artifacts before treating these
+      alone as high confidence (Windows/macOS variants are Island's "Probable",
+      not "Confirmed").
+level: high

@@ -1,0 +1,38 @@
+title: DevGating PyPI Campaign - Known Malicious Package File Hashes
+id: da126e00-2164-4171-a1b1-b390d890631a
+status: experimental
+description: |
+    Detects known-malicious DevGating PyPI campaign package files (mailreader,
+    confext, colook, basic-crypt) by SHA-256, wherever package artifacts land
+    on disk (pip download cache, build/CI artifact storage, extracted
+    site-packages, EDR file-hash telemetry). Every hash below is verified as
+    exactly 64 hex characters against the source article.
+references:
+    - https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.execution
+    - attack.t1195.001
+logsource:
+    category: file_event
+detection:
+    selection:
+        Hashes|contains:
+            - '824b3df224c9052ae9c01f4dc6807014eecb37855fc888b16c9098887f962fb0'
+            - '8b39970f7fc5c58646980092f0114753280ca5ed7df00f3e8d0774f430281631'
+            - '8960d524263c8ef189fc8070bb684d6673de5d2e07fda19ec054af82f4eeeb1e'
+            - '8dc7261e57873c03aaaf17c6cd9301ff3b5c00d42b02827241b9bd9a3875c756'
+            - 'a27b99b6c79a087b5cdf89559f84fb53ca02fa25352ed3112e25e4257346f55d'
+            - '8dc0fb628fe30146413c46cdad56f9233f43236129d4ccc8ba03b1814300d29e'
+            - 'a1a30a419699cbdf2b7009f2d82f9f4552c0a6e0eb0068cca36fbf51d9a101b2'
+            - '11b4d0b03dba22faddd32c7a4a3e9fd7322661ef1ecb4e1620ba55714f075822'
+            - '5a529caaf5daa4be09251d66dea82960f7ce1da0d2368c90e47311461032fd92'
+            - '88c3fe090899c5cd20dff5572b616df30f2749900683801279cf126bd890e123'
+            - 'c7b794f17288e30aeb665530f7f358887a2861889c53f24fa29b7b8e8a69258b'
+            - 'd3927b5df082941274e3774df444ed34e6326045ba18af9ec20127cb8d4932bf'
+    condition: selection
+falsepositives:
+    - None expected - these are exact hashes of attacker-published package
+      artifacts.
+level: critical
