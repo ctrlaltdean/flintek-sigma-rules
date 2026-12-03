@@ -1,0 +1,40 @@
+title: Network Connection to Cairn Bedrock Credential-Theft Campaign Infrastructure
+id: 0c972e90-a37b-4e06-897e-b8ae244b611c
+status: experimental
+description: |
+  Detects outbound network connections to IP addresses associated with the
+  Cairn-harness autonomous AI agent campaign that targeted Perplexity and two
+  other companies for AWS/Bedrock credential theft (Oct-Nov 2026, disclosed
+  Dec 2 2026). Single-source IOCs (Perplexity's own incident report).
+  185.87.121.140 hosted campaign workspaces, command receivers and SSRF
+  redirectors; 2a11:3b80::3eec:efff:fe1e:5738 was the primary probing source.
+  35.73.178.124 is flagged by the source itself as "potentially shared cloud
+  egress" - lower confidence, expect possible false positives.
+references:
+  - https://www.perplexity.ai/hub/blog/how-perplexity-defended-against-an-autonomous-ai-attacker
+author: MILO
+date: 2026-12-02
+tags:
+  - attack.command-and-control
+  - attack.t1071
+  - attack.reconnaissance
+  - attack.t1595
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection:
+    DestinationIp:
+      - '185.87.121.140'
+      - '2a11:3b80::3eec:efff:fe1e:5738'
+      - '147.124.211.248'
+      - '35.73.178.124'
+      - '14.99.110.22'
+      - '159.86.136.5'
+  condition: selection
+falsepositives:
+  - 35.73.178.124 is noted by the source as possibly shared cloud egress
+    infrastructure, not exclusively actor-controlled - validate before blocking.
+  - Other IPs are low-prevalence actor infra per a single source; confirm
+    current ownership/resolution before alerting at high confidence.
+level: medium

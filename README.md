@@ -19,6 +19,25 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### Cairn Bedrock Credential-Theft Campaign — Perplexity (Dec 2026)
+
+Perplexity disclosed a two-week (Oct 24 - Nov 8, 2026) autonomous AI agent campaign,
+built on the open-source Cairn harness, that tried to steal AWS/Bedrock credentials
+from Perplexity and two unnamed companies. Perplexity's controls held; the other two
+victims were breached via a leaked git-history OAuth credential and an exposed demo
+management API. Distinct from the earlier Cairn/MONAI Label university intrusions
+(different operator, infra, victims, timeframe).
+
+- `rules/cairn-bedrock-perplexity/dns.yml` - 3 disposable-email domains (exact + subdomain)
+- `rules/cairn-bedrock-perplexity/network_connection.yml` - 6 campaign IPs (IPv4 + IPv6)
+
+**Sources:** [Perplexity's own incident report](https://www.perplexity.ai/hub/blog/how-perplexity-defended-against-an-autonomous-ai-attacker) (primary, single source for the IOC list).
+
+**Caveat:** single source (vendor's own IR report) for the specific IOCs; narrative
+corroborated by TechCrunch/BleepingComputer/SCWorld but not the indicator list itself.
+No file hashes (credential-theft recon campaign, not a payload drop). One IP
+(`35.73.178.124`) flagged by the source as possibly shared cloud egress.
+
 ### UNC6671 / BlackFile — Chrome browser implant (Sep 2026 analysis)
 
 A Chrome extension masquerading as "Google Chrome" tied to UNC6671's (BlackFile)

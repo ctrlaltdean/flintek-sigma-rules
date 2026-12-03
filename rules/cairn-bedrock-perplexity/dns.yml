@@ -1,0 +1,35 @@
+title: DNS Query to Cairn Bedrock Credential-Theft Campaign Disposable Email Domains
+id: 34ced001-8ff6-4e48-93f4-d156f34bd57f
+status: experimental
+description: |
+  Detects DNS queries to domains used to register disposable email accounts
+  by the Cairn-harness autonomous AI agent campaign that targeted Perplexity
+  and two other companies for AWS/Bedrock credential theft (Oct-Nov 2026,
+  disclosed Dec 2 2026). Single-source IOCs (Perplexity's own incident report).
+references:
+  - https://www.perplexity.ai/hub/blog/how-perplexity-defended-against-an-autonomous-ai-attacker
+author: MILO
+date: 2026-12-02
+tags:
+  - attack.resource-development
+  - attack.t1586.002
+logsource:
+  category: dns
+  product: windows
+detection:
+  selection_exact:
+    query:
+      - 'arcadehearth.com'
+      - 'roomsranked.com'
+      - 'marchslurp.com'
+  selection_subdomain:
+    query|endswith:
+      - '.arcadehearth.com'
+      - '.roomsranked.com'
+      - '.marchslurp.com'
+  condition: 1 of selection_*
+falsepositives:
+  - Unlikely; these are actor-registered disposable-email domains with no known
+    legitimate use. Verify domains are still actor-controlled (not recycled/
+    resold) before treating a hit as confirmed malicious.
+level: high
