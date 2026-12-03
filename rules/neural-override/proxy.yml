@@ -1,0 +1,38 @@
+title: Neural Override RAT - Telegram C2 Webhook via manybot.io
+id: b9f802ef-7cab-4ba4-9f89-38acabd91b5f
+status: experimental
+description: >
+    Detects outbound HTTP requests to the specific manybot.io webhook path tied to the
+    Neural Override Telegram bot (Bot ID 7122631458). manybot.io is a legitimate
+    consumer bot-building service abused as a C2 relay here - only this specific bot ID
+    path is treated as an indicator, the bare domain is not blocklisted. Per Unit 42's
+    own recommendation, outbound connections to api.telegram.org paired with
+    openrouter.ai from the same host (particularly from a Python process on an
+    operational technology or engineering workstation, where neither service has a
+    legitimate role) are a strong behavioral indicator worth investigating - openrouter.ai
+    itself is legitimate, abused infrastructure and must NOT be treated as a standalone
+    malicious-domain IOC or added to a blocklist.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+    - https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-09-15-Neural-Override-AI-Orchestrated-RAT.txt
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.command-and-control
+    - attack.t1102
+logsource:
+    category: proxy
+detection:
+    # Scheme-anchored match on host+path for the known bot ID. A bare
+    # 'manybot.io/webhook/7122631458/' substring would also match a squatted/lookalike
+    # host such as 'evilmanybot.io/webhook/7122631458/' since that string still contains
+    # it. Anchoring on '://manybot.io/' requires the exact host immediately after the
+    # scheme separator, and manybot.io is multi-tenant so the full bot-ID path is kept
+    # rather than the bare domain.
+    selection:
+        c-uri|contains:
+            - '://manybot.io/webhook/7122631458/'
+    condition: selection
+falsepositives:
+    - None expected - this is a specific bot-ID webhook path unique to the observed Neural Override deployment
+level: high

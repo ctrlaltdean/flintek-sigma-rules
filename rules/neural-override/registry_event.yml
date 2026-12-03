@@ -1,0 +1,24 @@
+title: Neural Override RAT - SystemHelper Run Key Persistence
+id: cf746af4-bacf-4b57-b0dd-8c35be19ff76
+status: experimental
+description: Detects creation/modification of the HKCU Run key value Neural Override RAT uses for autostart persistence.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+    - https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-09-15-Neural-Override-AI-Orchestrated-RAT.txt
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    category: registry_event
+    product: windows
+detection:
+    # endswith rather than contains: the Run key value name must end exactly in
+    # '\SystemHelper', not just contain it (avoids matching e.g. 'SystemHelperOther').
+    selection:
+        TargetObject|endswith: 'Software\Microsoft\Windows\CurrentVersion\Run\SystemHelper'
+    condition: selection
+falsepositives:
+    - None expected - 'SystemHelper' is not a known legitimate Run key value name
+level: high

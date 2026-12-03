@@ -1,0 +1,36 @@
+title: Neural Override RAT - SystemHelper Persistence and Execution
+id: 7fa93ab1-0429-43bc-aa8f-ebe889bb04a8
+status: experimental
+description: Detects process-level artifacts of Neural Override RAT persistence and SCADA module invocation - execution of SystemHelper.exe/.py from non-standard paths, creation of the SystemHelper/SystemHelperPeriodic scheduled tasks, and the scada_commander.py shutdown command used by the SCADA tasking module in builds 3/4.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+    - https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-09-15-Neural-Override-AI-Orchestrated-RAT.txt
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.persistence
+    - attack.t1053.005
+    - attack.t1547.001
+    - attack.impact
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_image:
+        Image|endswith: '\SystemHelper.exe'
+    selection_schtasks_create:
+        Image|endswith: '\schtasks.exe'
+        # 'SystemHelper' alone also matches 'SystemHelperPeriodic' as a substring,
+        # so a single contains|all term covers both task names.
+        CommandLine|contains|all:
+            - '/create'
+            - 'SystemHelper'
+    selection_scada_invocation:
+        CommandLine|contains|all:
+            - 'scada_commander.py'
+            - '--command shutdown'
+    condition: selection_image or selection_schtasks_create or selection_scada_invocation
+falsepositives:
+    - Legitimate software occasionally using a generic 'SystemHelper' name is possible but uncommon; verify binary hash/path against the known hashes before escalating
+    - None expected for the scada_commander.py invocation - this is an attacker-specific script name
+level: high

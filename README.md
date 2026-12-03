@@ -19,6 +19,32 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### Neural Override — AI-Powered Telegram RAT (Dec 2026)
+
+Unit 42 (Palo Alto Networks) tracked 6 successive builds of Neural Override, a
+Python-based Windows RAT controlled via Telegram, over roughly one month
+(2026-07-08 to ~2026-08-08). Its standout feature is an `autopilot_loop()` that
+fires every 300 seconds, sends host telemetry to the OpenRouter API (free-tier
+LLM access, Ukrainian-language prompt), and autonomously executes whatever
+attack plan the model returns — ransomware, DDoS, credential theft, persistence,
+and an unconfirmed SCADA/Modbus tasking module (`scada_commander.py` was never
+recovered). Capability count jumped from 19 to 61 in under 24 hours, which
+Unit 42 attributes to likely AI-assisted code generation.
+
+- `rules/neural-override/file_event.yml` - 6 SHA-256 hashes across all tracked builds
+- `rules/neural-override/process_creation.yml` - SystemHelper.exe execution, scheduled task creation, SCADA module invocation
+- `rules/neural-override/registry_event.yml` - HKCU Run key persistence
+- `rules/neural-override/proxy.yml` - Telegram webhook path (manybot.io, specific bot ID)
+
+**Sources:** [Unit 42](https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/)
+(primary), [Unit 42 companion IOC file](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-09-15-Neural-Override-AI-Orchestrated-RAT.txt).
+
+**Caveats:** single primary-research source (secondary outlets republished Unit 42's
+findings, none did independent analysis). The `192.168.1.0/24` Modbus scan target is a
+generic hardcoded placeholder, not a hunting indicator. `openrouter.ai` is legitimate,
+abused infrastructure — not blocklisted, only noted as behavioral context alongside the
+Telegram C2 pairing per Unit 42's own recommendation.
+
 ### Cairn Bedrock Credential-Theft Campaign — Perplexity (Dec 2026)
 
 Perplexity disclosed a two-week (Oct 24 - Nov 8, 2026) autonomous AI agent campaign,
