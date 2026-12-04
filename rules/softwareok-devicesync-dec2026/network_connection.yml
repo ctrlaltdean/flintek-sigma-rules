@@ -1,0 +1,24 @@
+title: SoftwareOK DeviceSync Corroborated Python RAT C2 Connection
+id: 6baf6743-c915-417f-aaa8-c58a1f1023b1
+status: experimental
+description: Detects the exact Python RAT C2 IP and TCP port corroborated by AhnLab and Microsoft. Port 9092 and later native-backdoor destinations are omitted because only Microsoft supplied those exact endpoints in the retrieved evidence. No current ownership or liveness check was performed.
+references:
+    - https://asec.ahnlab.com/en/96827/
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: MILO
+date: 2026-12-04
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection:
+        Initiated: true
+        Protocol: 'tcp'
+        DestinationIp:
+            - '8.210.69.51'
+            - '::ffff:8.210.69.51'
+        DestinationPort: 9876
+    condition: selection
+falsepositives:
+    - Authorized malware analysis or infrastructure reassignment
+level: high

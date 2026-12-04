@@ -1,0 +1,23 @@
+title: SoftwareOK DeviceSync Payload Download Requests
+id: f053f632-fbd0-4e87-b3fc-f58247e2efb2
+status: experimental
+description: Detects the corroborated DeviceSync staging downloads by exact hostname and URL path. Requires proxy telemetry exposing cs-host and c-uri as a path with optional query string; HTTPS paths require TLS inspection or equivalent endpoint visibility. The 7zr.exe binary itself is legitimate.
+references:
+    - https://asec.ahnlab.com/en/96827/
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: MILO
+date: 2026-12-04
+tags:
+    - attack.command-and-control
+    - attack.t1105
+logsource:
+    category: proxy
+detection:
+    selection_host:
+        cs-host: 'mail.c1a2.top'
+    selection_path:
+        c-uri|re: '^/dl/(7zr\.exe|dsv2_py39_agent\.7z)(\?.*)?$'
+    condition: selection_host and selection_path
+falsepositives:
+    - Authorized malware analysis or replay of captured traffic
+level: high

@@ -1,0 +1,23 @@
+title: SoftwareOK DeviceSync Staging Domain DNS Query
+id: dc98afd0-8ab8-4a31-9ec4-a8d3d340331b
+status: experimental
+description: Detects queries for the DeviceSync staging domain and subdomains. AhnLab and Microsoft corroborate mail.c1a2.top; Microsoft explicitly identifies c1a2.top as its staging parent domain. Infrastructure liveness was not checked.
+references:
+    - https://asec.ahnlab.com/en/96827/
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: MILO
+date: 2026-12-04
+logsource:
+    category: dns_query
+    product: windows
+detection:
+    selection_exact:
+        QueryName:
+            - 'c1a2.top'
+            - 'mail.c1a2.top'
+    selection_subdomain:
+        QueryName|endswith: '.c1a2.top'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - Threat intelligence lookups or authorized malware analysis
+level: high

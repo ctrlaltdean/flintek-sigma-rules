@@ -1,0 +1,25 @@
+title: SoftwareOK Trojanized Installer SHA256 File Detection
+id: 4be77706-2911-44bb-b0eb-32e96ddb4b4a
+status: experimental
+description: Detects five malicious installer SHA256 values verified as 64 hexadecimal characters against both AhnLab and Microsoft primary reports. Requires hash-enriched EDR file events exposing a normalized SHA256 field; standard Sysmon file creation events do not provide file hashes. Do not apply to non-enriched file events.
+references:
+    - https://asec.ahnlab.com/en/96827/
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: MILO
+date: 2026-12-04
+logsource:
+    category: file_event
+    product: windows
+    definition: Requires hash-enriched EDR file events with a normalized SHA256 field; not standard Sysmon Event ID 11.
+detection:
+    selection:
+        SHA256:
+            - '434b67dd403c74752b336fbb4fc94ee3a6fb615168e3fd31baea71d1a356ecd8'
+            - '1b7b7947527a05f0fae268b16894440549c2dd512d421a06960e27b5fb1d5fa0'
+            - '551e5744b24019f016f9ee8dd3a2c00429da587b20321abaef55c18c0a655a5d'
+            - '5b43284e48edee4acbab49bc5a68eb21d3a369a058d859689b6a5dd2042a5e2a'
+            - '393d2f9f05affa88aaa19f29f041d28fe5c3e1fc2fd84c76d1e2f1aa6da74a83'
+    condition: selection
+falsepositives:
+    - Authorized storage or analysis of known malicious installers
+level: critical

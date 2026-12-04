@@ -1,0 +1,35 @@
+title: SoftwareOK DeviceSync Python Agent Or Native Plugin Worker Execution
+id: edf341c9-ea38-4867-90fe-6081f2bb8df3
+status: experimental
+description: Detects the corroborated Python agent running from its reported installation roots, or the native plugin worker behavior described by Microsoft and CSO. Exact KKKD worker prefix and arguments are Microsoft-only details and have lower cross-source confidence. A worker match does not identify the plugin purpose.
+references:
+    - https://asec.ahnlab.com/en/96827/
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+    - https://www.csoonline.com/article/4256263/attackers-hijack-softwareok-downloads-to-spread-a-python-rat-and-a-native-backdoor.html
+author: MILO
+date: 2026-12-04
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_python_root:
+        Image|startswith:
+            - 'C:\ProgramData\Microsoft\DeviceSync\b2\'
+            - 'C:\ProgramData\DeviceSync\b2\'
+    selection_python_image:
+        Image|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+    selection_python_script:
+        CommandLine|contains:
+            - '\py39\agent\py_client_dsv2.py'
+            - '\py_client_b2_dll.py'
+    selection_native:
+        Image|re: '\\KKKD\.PluginHost\.[^\\]+$'
+        CommandLine|contains|all:
+            - '--plugin-host'
+            - '--pipe'
+    condition: (selection_python_root and selection_python_image and selection_python_script) or selection_native
+falsepositives:
+    - Authorized malware analysis or execution of recovered samples
+level: high

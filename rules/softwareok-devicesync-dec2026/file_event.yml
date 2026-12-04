@@ -1,0 +1,23 @@
+title: SoftwareOK DeviceSync Installation Or Scheduled Task File Creation
+id: 076a1c34-88b8-453b-9715-a232d05fe34b
+status: experimental
+description: Detects files beneath the two reported DeviceSync installation directories or the on-disk task definition corresponding to the corroborated task name. Task-file mapping assumes the normal Windows Task Scheduler storage location; this is a file artifact rule, not proof the task ran.
+references:
+    - https://asec.ahnlab.com/en/96827/
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: MILO
+date: 2026-12-04
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_install:
+        TargetFilename|startswith:
+            - 'C:\ProgramData\Microsoft\DeviceSync\b2\'
+            - 'C:\ProgramData\DeviceSync\b2\'
+    selection_task:
+        TargetFilename|endswith: '\System32\Tasks\UPnp\MicrosoftEdge_dcntel'
+    condition: selection_install or selection_task
+falsepositives:
+    - Authorized malware analysis or forensic artifact restoration
+level: high

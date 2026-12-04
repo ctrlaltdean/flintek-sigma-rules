@@ -1,0 +1,26 @@
+title: SoftwareOK DeviceSync Current User Run Value Persistence
+id: afded313-b107-41ac-8d6c-c071524ed9ac
+status: experimental
+description: Detects setting the DeviceSyncUpdate_b2 current-user Run value. Microsoft supplies the primary technical observation and CSO corroborates the exact value name; this is not a second independently collected telemetry dataset. Requires registry value-set telemetry.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+    - https://www.csoonline.com/article/4256263/attackers-hijack-softwareok-downloads-to-spread-a-python-rat-and-a-native-backdoor.html
+author: MILO
+date: 2026-12-04
+tags:
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection:
+        TargetObject|endswith: '\Software\Microsoft\Windows\CurrentVersion\Run\DeviceSyncUpdate_b2'
+    selection_hive:
+        TargetObject|startswith:
+            - 'HKCU\'
+            - 'HKU\'
+    condition: selection and selection_hive
+falsepositives:
+    - Authorized malware analysis or restoration of forensic registry data
+level: high
