@@ -19,6 +19,19 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### TeamCity CVE-2026-136858 - build agent impersonation (Dec 2026)
+
+- `rules/teamcity-cve-2026-136858-dec2026/teamcity_build_agent_token_mismatch.yml` - TeamCity server log token mismatch with a non-empty authorization token; expected empty-token entries excluded.
+- Sources: [JetBrains advisory](https://blog.jetbrains.com/teamcity/2026/12/cve-2026-136858/), [watchTowr exploitation confirmation](https://watchtowr.com/intelligence/jetbrains-teamcity-authentication-bypass-cve-2026-136858/).
+- Detects a possible takeover attempt, not confirmed compromise. Requires collected TeamCity server logs. No attacker IPs, domains, or hashes were published in the reviewed sources. Strict Sigma validation and Codex review passed.
+
+### SoftwareOK DeviceSync - expanded historical coverage (Dec 2026)
+
+- `rules/softwareok-devicesync-dec2026/*.yml` - seven experimental rules covering DNS, proxy, C2 connections, installation artifacts, process execution, registry persistence, and hash-enriched file telemetry.
+- Sources: [Microsoft](https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/), [ASEC](https://asec.ahnlab.com/en/96827/).
+- **Freshness correction:** published during the December 4 sweep in error. Microsoft's displayed December 2 date and December 3 02:34:26 UTC publication metadata are outside that sweep's last-12-hour window. This is an update to the existing SoftwareOK campaign, not a newly disclosed incident.
+- Overlaps the November `softwareok-qdir-desktopok` rules below. Deduplicate alerts before enabling both sets. Microsoft-only later-stage endpoints were excluded from network rules. Infrastructure liveness and deployed SIEM behavior were not tested. Codex flagged registry-hive scope, fixed before the clean re-review; strict Sigma validation passed.
+
 ### Lunex Stealer — ThreatDown JScript Delivery Chain (Dec 2026)
 
 ThreatDown (Malwarebytes) disclosed a new delivery chain for the Lunex
