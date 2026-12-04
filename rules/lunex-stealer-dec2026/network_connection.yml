@@ -1,0 +1,26 @@
+title: Lunex Stealer C2 IP Network Connection (Dec 2026 JScript Chain)
+id: 09e487ce-17f4-4c21-ac24-703074244bd5
+status: experimental
+description: |
+  Detects outbound network connections to the reported C2 IP for the
+  December 2026 Lunex Stealer delivery chain. Single-source corroboration
+  for this IP beyond ThreatDown's own report; re-verify liveness before
+  relying on this in production.
+references:
+    - https://www.threatdown.com/blog/lunex-stealer/
+    - https://intel.threadlinqs.com/threat/TL-2026-7413
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.command-and-control
+    - attack.t1071
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp: '194.165.16.55'
+    condition: selection
+falsepositives:
+    - Unlikely for a dedicated attacker-controlled IP, but IP reuse/hosting
+      churn can occur over time - verify liveness before alerting in bulk.
+level: high

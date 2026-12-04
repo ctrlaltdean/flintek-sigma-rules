@@ -1,0 +1,36 @@
+title: Entra ID Device Registration With ROADtools Default Build String (Huntress Dec 2026)
+id: 32e93e98-ed6d-4e96-9f7f-33b9a4c4f4f8
+status: experimental
+description: |
+  Detects Entra ID device registration/sign-in events reporting OS build
+  10.0.19041.928, the default Windows build string used by the open-source
+  ROADtools Entra ID assessment toolkit. Huntress observed this build string
+  on all 468 rogue devices registered in a November 2026 device-code phishing
+  campaign. ROADtools is legitimate security tooling; this build string alone
+  is NOT malicious and must be correlated with anomalous registration volume,
+  absence of expected MDM/Intune enrollment, or device-code sign-in history -
+  do not alert on the build string in isolation.
+references:
+    - https://www.huntress.com/blog/device-code-phishing-m365-registrations
+    - https://www.bleepingcomputer.com/news/security/device-code-phishing-campaign-plants-rogue-devices-in-305-entra-tenants/
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.persistence
+    - attack.t1098.005
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection_build:
+        DeviceDetail.operatingSystem: '10.0.19041.928'
+    filter_known_mdm:
+        TrustType: 'AzureAd'
+    condition: selection_build and not filter_known_mdm
+falsepositives:
+    - Any legitimate device still running/reporting this older Windows 10
+      build. This build string is common enough on its own that this rule
+      MUST be paired with volume/anomaly correlation (e.g. many such
+      registrations in a short window, or registrations immediately
+      following a device-code grant) rather than used as a standalone alert.
+level: medium

@@ -1,0 +1,24 @@
+title: Lunex Stealer Debug Log File Artifact (Dec 2026 JScript Chain)
+id: 8e8a81af-dd7c-4e50-92f9-ef18ab9ebcd9
+status: experimental
+description: |
+  Detects creation of the Lunex Stealer debug log file, which the final
+  payload writes during execution and which ThreatDown used to confirm
+  family attribution.
+references:
+    - https://www.threatdown.com/blog/lunex-stealer/
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.credential-access
+    - attack.t1555.003
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|endswith: '\lunex\logs.txt'
+    condition: selection
+falsepositives:
+    - None expected - "lunex" is not a known legitimate product/folder name.
+level: high

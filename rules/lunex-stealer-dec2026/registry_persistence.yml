@@ -1,0 +1,27 @@
+title: Lunex Stealer Native Messaging Host Persistence (Dec 2026 JScript Chain)
+id: 5fb5270a-af01-45a2-8327-c904a6d7e922
+status: experimental
+description: |
+  Detects registration of the "com.lunex.explorer" Native Messaging Host
+  under HKCU for Chrome/Edge, used by the Lunex Stealer "Google Translate"
+  fake-extension component to gain remote file/command execution access to
+  the browser.
+references:
+    - https://www.threatdown.com/blog/lunex-stealer/
+    - https://intel.threadlinqs.com/threat/TL-2026-7413
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.persistence
+    - attack.t1176.001
+logsource:
+    category: registry_event
+    product: windows
+detection:
+    selection_registry:
+        TargetObject|contains: 'NativeMessagingHosts\com.lunex.explorer'
+    condition: selection_registry
+falsepositives:
+    - None expected - "com.lunex.explorer" is not a legitimate native messaging
+      host name used by any known vendor.
+level: high

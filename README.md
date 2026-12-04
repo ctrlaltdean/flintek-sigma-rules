@@ -19,6 +19,48 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### Lunex Stealer — ThreatDown JScript Delivery Chain (Dec 2026)
+
+ThreatDown (Malwarebytes) disclosed a new delivery chain for the Lunex
+infostealer/MaaS platform targeting European hospitality firms: an obfuscated
+JScript dropper → PowerShell stager → loader → encrypted DLL → final stealer,
+which installs a fake "Google Translate" v2.0.15 Chrome/Edge extension with a
+PowerShell-based Native Messaging Host (`com.lunex.explorer`) for persistent
+remote browser control, and resolves its C2 via an Ethereum smart contract
+(EtherHiding).
+
+- `rules/lunex-stealer-dec2026/dns_queries.yml` — C2 domain `rlxms[.]com`
+- `rules/lunex-stealer-dec2026/network_connection.yml` — C2 IP `194.165.16[.]55`
+- `rules/lunex-stealer-dec2026/file_event_hashes.yml` — 8 SHA-256 hashes across the delivery chain
+- `rules/lunex-stealer-dec2026/registry_persistence.yml` — malicious Native Messaging Host registration
+- `rules/lunex-stealer-dec2026/debug_log_artifact.yml` — Lunex debug log file artifact
+
+**Sources:** [ThreatDown](https://www.threatdown.com/blog/lunex-stealer/) (primary),
+[The Hacker News](https://thehackernews.com/2026/12/lunex-stealer-targets-european.html),
+[Threadlinqs intel card](https://intel.threadlinqs.com/threat/TL-2026-7413).
+Note: C2 domain/IP corroborated by only one secondary aggregator beyond
+ThreatDown's own report — re-verify liveness before deploying.
+
+### Entra ID Rogue Device Registration Campaign — Huntress (Dec 2026)
+
+Huntress MDR tracked a November 2026 device-code phishing campaign that
+registers rogue Windows devices in victim Microsoft Entra ID tenants to
+obtain persistent Primary Refresh Tokens (survives password resets): 468
+device registrations across 326 identities in 305 organizations, all
+reporting OS build `10.0.19041.928` (the default ROADtools build string) and
+many following a `MH-` + 16-hex-character naming pattern. This is identity/
+audit-log telemetry, not malware — no file hashes or C2 infrastructure were
+published.
+
+- `rules/entra-rogue-device-registration-dec2026/device_registration_pattern.yml` — `MH-` + 16-hex device name pattern on device registration
+- `rules/entra-rogue-device-registration-dec2026/device_build_string.yml` — ROADtools default build string (requires correlation, not standalone-alertable)
+
+**Sources:** [Huntress](https://www.huntress.com/blog/device-code-phishing-m365-registrations) (primary),
+[BleepingComputer](https://www.bleepingcomputer.com/news/security/device-code-phishing-campaign-plants-rogue-devices-in-305-entra-tenants/).
+Separate campaign from the previously-covered MadApe device-code phishing kit
+(different actor infrastructure and attack stage) — see the vault reference
+note for disambiguation.
+
 ### Neural Override — AI-Powered Telegram RAT (Dec 2026)
 
 Unit 42 (Palo Alto Networks) tracked 6 successive builds of Neural Override, a

@@ -1,0 +1,28 @@
+title: Lunex Stealer C2 Domain DNS Query (Dec 2026 JScript Chain)
+id: 06a0f0d5-dd09-4701-bcf0-6156704b9c48
+status: experimental
+description: |
+  Detects DNS queries for the rlxms[.]com domain associated with the
+  December 2026 Lunex Stealer delivery chain targeting European hospitality
+  firms. Single-source corroboration for this domain beyond ThreatDown's own
+  report; re-verify liveness before relying on this in production.
+references:
+    - https://www.threatdown.com/blog/lunex-stealer/
+    - https://thehackernews.com/2026/12/lunex-stealer-targets-european.html
+    - https://intel.threadlinqs.com/threat/TL-2026-7413
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.command-and-control
+    - attack.t1071.004
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query: 'rlxms.com'
+    selection_subdomain:
+        query|endswith: '.rlxms.com'
+    condition: 1 of selection_*
+falsepositives:
+    - Unlikely; this is an attacker-registered domain with no known legitimate use.
+level: high

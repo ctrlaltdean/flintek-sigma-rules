@@ -1,0 +1,38 @@
+title: Lunex Stealer Known File Hashes (Dec 2026 JScript Chain)
+id: f5aed511-956c-4017-8482-dfdded187bd2
+status: experimental
+description: |
+  Detects file creation of known Lunex Stealer delivery-chain components
+  (JScript dropper, PowerShell stager, loader, decryptor DLL, final payload,
+  and malicious "Google Translate" extension files) by SHA-256 hash. Requires
+  EDR telemetry that enriches file-creation events with hashes - standard
+  Windows Sysmon FileCreate events do not include hashes unless hash logging
+  is explicitly enabled (Sysmon config with HashAlgorithms, or an EDR agent
+  like SentinelOne/MDE/Huntress that hashes on write).
+references:
+    - https://www.threatdown.com/blog/lunex-stealer/
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.credential-access
+    - attack.persistence
+    - attack.t1555.003
+    - attack.t1176.001
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        Hashes|contains:
+            - '15C2DE1E3CDAA835B0FE9165355E6AB6A0C4F99386A025E1ED19EC2BD7BF6527'
+            - '3475002A98D7C0DC73BFBFBD4C3F9DFEBC8F7FA3911DDB3BEAD145B88269FF0F'
+            - 'D7AF89DB9032772C7638D2154705191731E6E1ECF575C6F02E099105924F275B'
+            - 'A030484491BA378C1BCADDB1105E14F58FEA0CDB3A857CEA8760814D736D8F49'
+            - '80CFD41A9372830FDA61CEE57733A9A0234FA0DE5C77817038074FC0B536E03E'
+            - 'B469E519AE1091242AAEB9786190FD1B749852E1B1A2E22379D0FECCD081D016'
+            - '2B0C003D82630704AB911D0677E10807986F77B9EE3A8E87839F28C42459D022'
+            - 'A3D659202BF164F4888DC98DD6331F7BA243079DDC86733A40C15335FBF528B7'
+    condition: selection
+falsepositives:
+    - None expected - these are hashes of specific malicious files, not generic patterns.
+level: critical

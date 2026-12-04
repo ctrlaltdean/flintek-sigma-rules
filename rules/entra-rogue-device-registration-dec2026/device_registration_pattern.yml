@@ -1,0 +1,35 @@
+title: Entra ID Device Registration Matching Rogue Naming Pattern (Huntress Dec 2026)
+id: 2103102c-9abc-459c-a5b1-4fe8133aa32c
+status: experimental
+description: |
+  Detects Entra ID device registration events where the display name matches
+  the "MH-" + 16 uppercase-hex-character pattern Huntress observed across 468
+  rogue device registrations in 305 organizations during a November 2026
+  device-code phishing campaign. The device registrations followed successful
+  device-code phishing and were used to obtain persistent Primary Refresh
+  Tokens. This is a naming-pattern heuristic, not a confirmed exact-match
+  indicator list - Huntress did not publish the full set of observed device
+  names, only the pattern and illustrative scale.
+references:
+    - https://www.huntress.com/blog/device-code-phishing-m365-registrations
+    - https://www.bleepingcomputer.com/news/security/device-code-phishing-campaign-plants-rogue-devices-in-305-entra-tenants/
+author: MILO
+date: 2026-12-03
+tags:
+    - attack.persistence
+    - attack.t1098.005
+logsource:
+    product: azure
+    service: audit
+detection:
+    selection_category:
+        Category: 'DeviceManagement'
+        ActivityDisplayName: 'Add registered owner to device'
+    selection_pattern:
+        TargetDisplayName|re: '^MH-[A-F0-9]{16}$'
+    condition: all of selection_*
+falsepositives:
+    - Legitimate devices that happen to use an "MH-" naming convention
+      (e.g. an org's own MDM naming scheme) - confirm against your own
+      device-naming standards before treating a match as malicious.
+level: high
