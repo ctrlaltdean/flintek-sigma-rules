@@ -1,0 +1,34 @@
+title: G.SKILL Website Compromise Malware Infrastructure DNS Query
+id: ea72a078-512b-450c-a78e-312fc832caab
+status: experimental
+description: >-
+    Detects DNS queries for the malicious download and JavaScript backdoor C2
+    domains in BleepingComputer's original December 4, 2026 G.SKILL compromise
+    analysis. Indicators are single-source in this rule set; independent
+    corroboration could not be retrieved. Exact hosts and dot-delimited
+    subdomains are covered, including terminal DNS root dots. Subdomain
+    coverage is a defensive extension, not evidence of observed subdomains.
+references:
+    - https://www.bleepingcomputer.com/news/security/gskill-website-hacked-to-distribute-malware-in-software-downloads/
+    - https://web.archive.org/web/20261204215758/https://www.bleepingcomputer.com/news/security/gskill-website-hacked-to-distribute-malware-in-software-downloads/
+author: MILO
+date: 2026-12-04
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        QueryName:
+            - 'gskill.cfd'
+            - 'gskill.cfd.'
+            - 'privatel11ayer.com'
+            - 'privatel11ayer.com.'
+    selection_subdomain:
+        QueryName|endswith:
+            - '.gskill.cfd'
+            - '.gskill.cfd.'
+            - '.privatel11ayer.com'
+            - '.privatel11ayer.com.'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - Authorized security research, sandbox analysis, and incident response
+level: high
