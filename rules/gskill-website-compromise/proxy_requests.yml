@@ -3,17 +3,23 @@ id: d4e43bc3-ccae-45e6-8eba-4dbaed09ab96
 status: experimental
 description: >-
     Detects proxy requests to the malicious download and JavaScript backdoor C2
-    domains in BleepingComputer's original December 4, 2026 G.SKILL compromise
-    analysis. Indicators are single-source in this rule set; independent
-    corroboration could not be retrieved. Requires c-uri-host mapped to a
-    parsed hostname only, excluding scheme, credentials, path, and port.
-    Exact hosts and dot-delimited subdomains are covered, including terminal
-    DNS root dots. Subdomains are a defensive extension, not observed IOCs.
+    domains in the December 2026 G.SKILL website compromise. Original
+    disclosure: BleepingComputer, December 4, 2026 (gskill.cfd,
+    privatel11ayer.com). A second C2 domain, kidscollage128.live, was added
+    December 5, 2026 from an independent Reddit community technical report
+    cross-referenced against ThreadLinqs and ThreatTicker secondary writeups.
+    Requires c-uri-host mapped to a parsed hostname only, excluding scheme,
+    credentials, path, and port. Exact hosts and dot-delimited subdomains are
+    covered, including terminal DNS root dots. Subdomains are a defensive
+    extension, not observed IOCs.
 references:
     - https://www.bleepingcomputer.com/news/security/gskill-website-hacked-to-distribute-malware-in-software-downloads/
     - https://web.archive.org/web/20261204215758/https://www.bleepingcomputer.com/news/security/gskill-website-hacked-to-distribute-malware-in-software-downloads/
+    - https://www.reddit.com/r/cybersecurity/comments/1ycwdnt/official_gskill_serves_hijackloader_malware_as_of/
+    - https://intel.threadlinqs.com/threat/TL-2026-7542
 author: MILO
 date: 2026-12-04
+modified: 2026-12-05
 logsource:
     category: proxy
     definition: Requires parsed hostname telemetry in c-uri-host; do not map a full URL to this field.
@@ -24,12 +30,16 @@ detection:
             - 'gskill.cfd.'
             - 'privatel11ayer.com'
             - 'privatel11ayer.com.'
+            - 'kidscollage128.live'
+            - 'kidscollage128.live.'
     selection_subdomain:
         c-uri-host|endswith:
             - '.gskill.cfd'
             - '.gskill.cfd.'
             - '.privatel11ayer.com'
             - '.privatel11ayer.com.'
+            - '.kidscollage128.live'
+            - '.kidscollage128.live.'
     condition: selection_exact or selection_subdomain
 falsepositives:
     - Authorized security research, sandbox analysis, and incident response

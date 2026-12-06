@@ -1,0 +1,55 @@
+title: G.SKILL Website Compromise Known Hash and Persistence Artifact Match
+id: f52b0ee6-aa8d-4fde-99ba-3c35abb5d5d1
+status: experimental
+description: >-
+    Detects known file hashes and persistence artifacts from the trojanized
+    Trident Z / Ripjaws Lighting Control installers served via the December
+    2026 G.SKILL website compromise. The installer bundles a legitimate,
+    signed Twake Desktop client whose app.asar archive has a trojanized
+    gui/main.js that runs a JavaScript backdoor rather than a modified
+    Twake.exe itself, so hash matching on app.asar/main.js is the reliable
+    file-level indicator; the signed launcher executable itself is unmodified
+    and must not be treated as an IOC. Hashes and the installer/persistence
+    file paths are from BleepingComputer's own VirusTotal links (December 4,
+    2026), independently corroborated by a Reddit community technical report
+    and the ThreadLinqs secondary writeup (December 5, 2026). Hash-based
+    matching requires EDR telemetry that enriches file-creation events with
+    file hashes; standard Windows file-creation logging alone does not carry
+    hash fields.
+references:
+    - https://www.bleepingcomputer.com/news/security/gskill-website-hacked-to-distribute-malware-in-software-downloads/
+    - https://www.reddit.com/r/cybersecurity/comments/1ycwdnt/official_gskill_serves_hijackloader_malware_as_of/
+    - https://intel.threadlinqs.com/threat/TL-2026-7542
+author: MILO
+date: 2026-12-05
+tags:
+    - attack.initial-access
+    - attack.t1195.002
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    category: file_event
+    product: windows
+detection:
+    # Every SHA-256 below is verified exactly 64 hex characters by count, not
+    # eyeballed. All three are the MSI installer, the modified app.asar
+    # archive, and the trojanized gui/main.js extracted from it.
+    selection_hash:
+        Hashes|contains:
+            - '39f6c5737ccb3339a2964a38694c80492c095da069294eca2b9ee38e84a3b830'
+            - 'bf878c05d10404c1f778c4e72771f7dd3d5488e008ad1c1ad80fd6e21f556d29'
+            - '9ee40187db95128483518fb102b432e15ee9383c404342733c666a8d11d3d281'
+    # Installer drops into a folder named TechMaxliteTechSoft and plants a
+    # Twake Desktop startup entry plus an unexpected PiCoor.exe; a campaign
+    # ID marker file ('gskill03') is also bundled with the installer.
+    selection_install_dir:
+        TargetFilename|contains: 'TechMaxliteTechSoft'
+    selection_picoor:
+        TargetFilename|endswith: '\PiCoor.exe'
+    selection_campaign_marker:
+        TargetFilename|endswith: 'gskill03.txt'
+    condition: selection_hash or selection_install_dir or selection_picoor or selection_campaign_marker
+falsepositives:
+    - None expected for selection_hash - exact-match known-bad file content
+    - selection_install_dir/selection_picoor/selection_campaign_marker rely on filenames the attacker chose for this campaign specifically; a coincidental match is very unlikely but verify file content/hash before treating alone as confirmed compromise
+level: critical

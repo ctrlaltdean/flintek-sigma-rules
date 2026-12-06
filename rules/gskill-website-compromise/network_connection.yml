@@ -1,0 +1,31 @@
+title: G.SKILL Website Compromise Malware Infrastructure IP Connection
+id: 81e7a288-ca55-49f8-a42c-e626148ff7ab
+status: experimental
+description: >-
+    Detects outbound connections to 91.219.238.66, the Hungary-hosted IP
+    address the gskill.cfd malicious download domain resolves to in the
+    December 2026 G.SKILL website supply chain compromise. Reported by
+    BleepingComputer (December 4, 2026) and independently corroborated by a
+    Reddit community technical report and ThreadLinqs/ThreatTicker secondary
+    writeups (December 5, 2026). This IP is distinct from the privatel11ayer.com
+    and kidscollage128.live C2 domains covered by the dns/proxy rules in this
+    same rule set; cover both the domain and the IP since DNS-layer evasion
+    (direct-to-IP connection, bypassing a resolver) would otherwise miss this.
+references:
+    - https://www.bleepingcomputer.com/news/security/gskill-website-hacked-to-distribute-malware-in-software-downloads/
+    - https://www.reddit.com/r/cybersecurity/comments/1ycwdnt/official_gskill_serves_hijackloader_malware_as_of/
+    - https://intel.threadlinqs.com/threat/TL-2026-7542
+author: MILO
+date: 2026-12-05
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp: '91.219.238.66'
+    condition: selection
+falsepositives:
+    - None expected - this IP is attacker-registered infrastructure specific to this campaign, not shared/legitimate hosting as far as current reporting shows
+level: critical
