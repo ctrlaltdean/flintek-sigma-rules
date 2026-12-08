@@ -1,0 +1,35 @@
+title: HashiCorp CI/CD Compromise - Malicious Workflow File Hashes
+id: 50e84500-8d80-43eb-acae-f23b45b1e14d
+status: experimental
+description: |
+    Detects file-creation events matching the SHA-256 hashes of the malicious
+    GitHub Actions workflow YAML files pushed by compromised HashiCorp bot accounts
+    during the 5 Dec 2026 CI/CD secrets-exfiltration incident. These hashes cover
+    the workflow files themselves (zz-probe-*.yml), not any binary payload — relevant
+    to defenders scanning cloned/forked copies of affected HashiCorp repos or CI
+    artifact caches, not typical endpoint telemetry. Requires hash-enriched file
+    event telemetry (e.g. EDR sensors that compute hashes on file creation);
+    standard Windows/Linux file-creation logs usually lack hashes.
+references:
+    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+author: MILO
+date: 2026-12-07
+tags:
+    - attack.t1195-002
+    - attack.supply-chain
+logsource:
+    category: file_event
+detection:
+    selection:
+        Hashes|contains:
+            - 'B591500BF67C50C3699C9CB840693777BB212FCD77BCA7F5278D29459978C9E6'
+            - 'C2948AFBE9EA1037EE61FBEF22095A2A5D98B1BFDE2CF826261DB8B599DF35A3'
+            - '3CF8FCBB7B6C5DBE56D8A34915CC402506CB28A7823A8DD265C753EDBE07C5FB'
+            - '03AD5657D38FEEAA62075396454A4BEF50C7CBFB1D6B20F91304ADD5914FE4C5'
+            - '9B5F9250957E8D8C49FC464B744898ABF1C864F612ADC8E7AB634D0109CF7EC3'
+    condition: selection
+falsepositives:
+    - None expected; hashes are of attacker-authored workflow files unique to this
+      incident. Requires a hash-enriched file telemetry source (EDR) — plain
+      Sysmon/auditd file-creation events without hash computation will never match.
+level: high

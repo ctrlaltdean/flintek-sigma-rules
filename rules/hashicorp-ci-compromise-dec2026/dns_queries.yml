@@ -1,0 +1,31 @@
+title: HashiCorp CI/CD Compromise - Attacker Tunnel/Webhook Domain Lookup
+id: 8b33a8a7-9b46-45d9-b13a-82a887adde70
+status: experimental
+description: |
+    Detects DNS queries for the localhost.run tunnel subdomains and webhook.site paths
+    used as exfiltration channels in the 5 Dec 2026 HashiCorp CI/CD bot account
+    compromise. webhook.site itself is a legitimate public request-capture service —
+    this rule targets the two tunnel subdomains, which are exact/unique names, not
+    the shared webhook.site apex domain.
+references:
+    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+    - https://www.stepsecurity.io/blog/hashicorp-ci-bot-compromise-timeline
+author: MILO
+date: 2026-12-07
+tags:
+    - attack.exfiltration
+    - attack.t1071-001
+    - attack.t1572
+logsource:
+    category: dns
+    product: zeek
+detection:
+    selection_lhr_exact:
+        query:
+            - '7feffc3d6d4b50.app.lhr.life'
+            - '196135808be492.app.lhr.life'
+    condition: selection_lhr_exact
+falsepositives:
+    - None expected; these are attacker-provisioned, randomly-named tunnel subdomains
+      unique to this incident, not shared infrastructure.
+level: high

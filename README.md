@@ -19,6 +19,47 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### HashiCorp CI/CD bot account compromise (Dec 2026)
+
+Two long-lived HashiCorp GitHub bot accounts (`hc-github-team-secure-vault-core`,
+`hashibot-web`) were compromised on 5 Dec 2026 and used to push credential-stealing
+GitHub Actions workflows/Go tests to 12 HashiCorp repos (Vault, Packer, Consul, the
+AWS/Google/Azure/HCP Terraform providers, dev-portal), exfiltrating release-signing
+keys, Signore signing-service credentials, an Artifactory token, a Terraform Registry
+sync token, and a Vercel API token for developer.hashicorp.com.
+
+- `rules/hashicorp-ci-compromise-dec2026/network_connection.yml` — primary exfil IP + test-POST VPS IP
+- `rules/hashicorp-ci-compromise-dec2026/dns_queries.yml` — two localhost.run tunnel subdomains
+- `rules/hashicorp-ci-compromise-dec2026/proxy_requests.yml` — webhook.site exact host + specific exfil UUID paths
+- `rules/hashicorp-ci-compromise-dec2026/filehash.yml` — 5 SHA-256 hashes of malicious workflow YAML files (requires hash-enriched file telemetry)
+
+**Sources:** [Aikido Security](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk) (primary),
+[StepSecurity](https://www.stepsecurity.io/blog/hashicorp-ci-bot-compromise-timeline) (independent GitHub-metadata reconstruction),
+[BleepingComputer](https://www.bleepingcomputer.com/news/security/hashicorp-github-breach-exposes-keys-used-to-publish-software/).
+Network/domain/hash IOCs cross-sourced between Aikido and StepSecurity. HashiCorp's
+own bulletin (per sxz.io secondary reporting) lists a largely non-overlapping set of
+3 additional indicators (154.192.25.245, 84.75.40.249, euploading.com) that are
+single-source and NOT included in the rules above — see the vault note. Several
+malicious branches were still live in HashiCorp repos as of the last check (7 Dec
+16:23 UTC) — active, unresolved incident. Codex review passed after one fix
+(`product: null` removed from two logsources, webhook.site host match tightened
+from `contains` to exact equality).
+
+### NHN Cloud hypervisor breach — NVIDIA driver exploitation (Dec 2026)
+
+South Korean cloud provider NHN Cloud confirmed hackers exploited NVIDIA GPU driver
+vulnerabilities to breach containers in its Gwangju region (first intrusion ~29 Nov
+2026), installing malware and communicating externally from some customer instances.
+
+- `rules/nhn-cloud-hypervisor-breach-dec2026/network_connection.yml` — 2 attacker IPs
+  published directly in NHN Cloud's customer breach notice
+
+**Source:** [BleepingComputer](https://www.bleepingcomputer.com/news/security/hackers-exploit-nvidia-driver-flaws-in-nhn-cloud-hypervisor-breach/)
+(reporting NHN Cloud's own customer notice). Single-source — not yet independently
+cross-referenced. Exploited CVE among 5 disclosed Sep 2026 NVIDIA driver flaws is
+unconfirmed by the vendor. Treat IOCs as a hunt lead, not a confirmed block list.
+Codex review passed with no fixes needed.
+
 ### G.SKILL website malicious-download compromise (Dec 2026)
 
 - `rules/gskill-website-compromise/` - four experimental rules covering the reported malicious-download/backdoor C2 hosts (DNS, proxy), the resolving IP (network_connection), and known file hashes/persistence artifacts (file_event).

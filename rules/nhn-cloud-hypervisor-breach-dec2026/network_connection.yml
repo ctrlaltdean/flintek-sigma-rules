@@ -1,0 +1,36 @@
+title: NHN Cloud Hypervisor Breach - Attacker IP Communication
+id: 0284b6ae-7d3e-4ca0-a550-b8fb2de921d4
+status: experimental
+description: |
+    Detects network connections to the two attacker IP addresses NHN Cloud (South
+    Korean cloud provider, 7,200+ customers including Bank of Korea, Coupang, HYBE)
+    identified and published in its customer breach notice after hackers exploited
+    NVIDIA GPU driver vulnerabilities to compromise containers on its Gwangju-region
+    hypervisor (first intrusion ~29 Nov 2026, disclosed 6-7 Dec 2026). NHN Cloud
+    confirmed malware installation and external communications from affected
+    customer instances; exact CVE among the five disclosed 30 Sep 2026 NVIDIA driver
+    flaws (CVE-2026-47503/47496/47597/47591/47501) remains unconfirmed by NHN Cloud.
+    Single-source (vendor's own breach notice as reported by BleepingComputer) —
+    not independently cross-referenced by a second outlet at time of writing.
+references:
+    - https://www.bleepingcomputer.com/news/security/hackers-exploit-nvidia-driver-flaws-in-nhn-cloud-hypervisor-breach/
+author: MILO
+date: 2026-12-07
+tags:
+    - attack.initial-access
+    - attack.t1210
+logsource:
+    category: network_connection
+    product: linux
+detection:
+    selection:
+        DestinationIp:
+            - '84.32.70.155'
+            - '66.165.226.43'
+    condition: selection
+falsepositives:
+    - None expected if these are confirmed attacker-controlled hosts, but this is a
+      single-source IOC list (NHN Cloud's own notice) with no independent
+      confirmation yet — verify liveness/attribution before relying on it for
+      blocking, and treat as a hunt lead rather than a confirmed block list.
+level: medium

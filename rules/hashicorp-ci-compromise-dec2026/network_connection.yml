@@ -1,0 +1,38 @@
+title: HashiCorp CI/CD Compromise - Attacker Exfil IP Connection
+id: 0c09d5b9-3249-46dc-a2fe-bd71a3daf3ca
+status: experimental
+description: |
+    Detects outbound network connections to the exfiltration IPs used by the attacker
+    who compromised two HashiCorp GitHub bot accounts (hc-github-team-secure-vault-core,
+    hashibot-web) on 5 Dec 2026 to steal CI/CD secrets and cloud identity tokens from
+    12 HashiCorp repositories (Vault, Packer, Consul, Terraform providers, dev-portal).
+    Cross-sourced by Aikido Security and StepSecurity from independent reconstruction
+    of public GitHub run metadata.
+references:
+    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+    - https://www.stepsecurity.io/blog/hashicorp-ci-bot-compromise-timeline
+author: MILO
+date: 2026-12-07
+tags:
+    - attack.exfiltration
+    - attack.t1041
+    - attack.command-and-control
+    - attack.t1071-001
+logsource:
+    category: network_connection
+    product: linux
+detection:
+    selection_ip_primary:
+        DestinationIp: '32.197.127.15'
+        DestinationPort:
+            - 8443
+            - 18739
+    selection_ip_test:
+        DestinationIp: '82.47.0.124'
+    condition: 1 of selection_*
+falsepositives:
+    - Unlikely; these are attacker-controlled hosts observed only in this incident,
+      not shared/legitimate infrastructure. 82.47.0.124 was a RedSwitches VPS used
+      for a single test POST — verify it is still attacker-controlled before relying
+      on it long-term as IPs get reassigned.
+level: high

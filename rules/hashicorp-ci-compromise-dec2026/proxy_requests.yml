@@ -1,0 +1,37 @@
+title: HashiCorp CI/CD Compromise - Attacker Webhook.site Exfil Request
+id: 00e1e838-f5cb-4dd2-8fa1-472aec6ab5e9
+status: experimental
+description: |
+    Detects HTTP requests to the specific webhook.site paths the attacker used to
+    receive exfiltrated secrets (Vercel API token, CloudIDP preview key, environment
+    dumps) during the Dec 2026 HashiCorp CI/CD bot compromise. Matches on exact
+    host+path pairs only — webhook.site is a shared public service, so a bare host
+    match on webhook.site alone would be far too broad and generate constant false
+    positives from legitimate testing/integration use.
+references:
+    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+    - https://www.stepsecurity.io/blog/hashicorp-ci-bot-compromise-timeline
+author: MILO
+date: 2026-12-07
+tags:
+    - attack.exfiltration
+    - attack.t1041
+    - attack.t1567
+logsource:
+    category: proxy
+detection:
+    selection_host:
+        c-uri-host:
+            - 'webhook.site'
+    selection_path:
+        c-uri-stem|contains:
+            - 'b003ebe2-4161-4934-b29d-87c2d832cc20'
+            - '88fb5a7f-e8b2-4ed6-8a06-7697880de032'
+            - 'c77b265c-4882-43f1-ac7e-46329ec6b1a2'
+            - '2468c25b-f7a5-4e50-bd26-cd0bae4e44e8'
+    condition: selection_host and selection_path
+falsepositives:
+    - None expected if both host and the specific UUID path segment are required
+      together; do not deploy a host-only version of this rule, webhook.site is
+      used for countless legitimate integrations.
+level: high
