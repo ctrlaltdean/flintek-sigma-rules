@@ -1,0 +1,34 @@
+title: Emperador Ransomware - SystemKiller BYOVD Driver Load
+id: 34209690-80ce-44f7-bab9-3ab38c8cc1aa
+status: experimental
+description: |
+    Detects loading of the Microsoft-signed, vulnerable KSLDriver.sys driver as
+    a kernel service, used by the Emperador ransomware operation's SystemKiller
+    tool (Symantec, Dec 2026) to terminate security products from 30+ vendors
+    before running its Rust/ChaCha20 encryptor. KSLDriver.sys is a legitimate,
+    2011-signed driver abused via BYOVD - no CVE is involved. This rule has no
+    verified file hash: Symantec's own published hash table for this specific
+    sample could not be retrieved during research (see vault note caveats), so
+    detection here is filename based only. Service-creation telemetry for the
+    SystemKiller service is covered separately in service_creation.yml, since
+    driver_load events do not carry a ServiceName field.
+references:
+    - https://security.com/threat-intelligence/emperador-ransomware-pivots-to-affiliate
+    - https://cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/
+author: MILO
+date: 2026-12-09
+tags:
+    - attack.t1543.003
+logsource:
+    category: driver_load
+    product: windows
+detection:
+    selection_driver:
+        ImageLoaded|endswith: '\KSLDriver.sys'
+    condition: selection_driver
+falsepositives:
+    - KSLDriver.sys is also abused generically by other BYOVD tools built on the
+      same public DefenderKiller technique (unrelated to Emperador) - a hit
+      confirms BYOVD abuse of this specific driver, not necessarily Emperador
+      attribution without additional corroborating IOCs.
+level: high

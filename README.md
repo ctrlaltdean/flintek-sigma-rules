@@ -19,6 +19,58 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### Apereo CAS LLM-assisted SpEL injection campaign (Oct-Dec 2026)
+
+CrowdStrike observed a single operator compromise three organizations running
+Apereo CAS (open-source enterprise SSO) between Oct 4-9, 2026, via an
+unauthenticated SpEL injection flaw with no CVE assigned at report time (fixed
+in CAS 7.3.8.3, Sept 8 2026). A human-guided LLM agent drove the operator's
+commands, getting measurably faster and more technically sophisticated across
+each of the three intrusions. Exfiltrated ~9,000 TOTP seeds, Kerberos keytabs,
+SAML/OAuth signing material, LAPS passwords and a wildcard TLS certificate
+private key.
+
+- `rules/apereo-cas-spel-dec2026/network_connection.yml` - C2 IP, 3 ports
+- `rules/apereo-cas-spel-dec2026/file_event.yml` - LPE exploit binary hash + paths
+- `rules/apereo-cas-spel-dec2026/cas_child_process.yml` - shells spawned by the CAS Java process; actor SSH-key/token strings
+
+**Sources:** [CrowdStrike](https://www.crowdstrike.com/en-us/blog/crowdstrike-observed-llm-assisted-campaign-against-apereo-cas/)
+(primary), cross-referenced against The Hacker News, Cybersecurity Dive and
+Aviatrix Threat Research, all tracing to the same CrowdStrike blog - no
+independent telemetry confirms these IOCs beyond CrowdStrike's own
+investigation. Codex caught an overbroad `ParentCommandLine|contains: 'cas'`
+match (would hit Cassandra and similar) and a logsource mismatch
+(`product: windows` on a Linux-hosted campaign) on first pass; both fixed
+and re-verified clean.
+
+### Emperador ransomware - SystemKiller BYOVD tool (Dec 2026)
+
+Symantec documented SystemKiller, a previously undocumented BYOVD tool used
+by the Emperador ransomware operation (active since Aug 2026, 60+ claimed
+victims, recently claimed a $80M-demand attack on Nestlé) to blind security
+products from 30+ vendors in one step before running its Rust/ChaCha20
+encryptor. It extends the public DefenderKiller PoC, loading a Microsoft-signed,
+2011-dated kernel driver (`KSLDriver.sys`) to terminate processes via a
+1,210-entry FNV-1a process-name hash table (138 resolved).
+
+- `rules/emperador-systemkiller-dec2026/driver_load.yml` - KSLDriver.sys kernel load
+- `rules/emperador-systemkiller-dec2026/service_creation.yml` - SystemKiller service install (EventID 7045)
+- `rules/emperador-systemkiller-dec2026/systemkiller_execution.yml` - `--kill-svc` flag / process name
+
+**Sources:** [Symantec](https://security.com/threat-intelligence/emperador-ransomware-pivots-to-affiliate)
+(primary), cross-referenced against CyberScoop and BleepingComputer, both
+reproducing Symantec's own research. **No file hashes are included in these
+rules** - Symantec's blog states it published a hash table for the encryptor,
+SystemKiller and KSLDriver.sys, but the values were not retrievable from any
+accessible source during this research pass (the primary page sits behind a
+CloudFront block that resisted automated access). Detection here is
+filename/service-name/CLI-flag based only - audit against Symantec's own
+published IOC table once you can access it directly. Codex caught a
+nonstandard `category: service_creation` logsource (not in the Sigma
+taxonomy) and a `ServiceName` field incorrectly attached to a driver_load
+event; both fixed (split into a proper System-log/EventID-7045 rule) and
+re-verified clean.
+
 ### LawfulRAT macOS RAT - TradingView lure (Dec 2026)
 
 Jamf Threat Labs disclosed a new Rust-based macOS RAT/infostealer, found

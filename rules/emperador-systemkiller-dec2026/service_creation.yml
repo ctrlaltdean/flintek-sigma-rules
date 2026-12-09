@@ -1,0 +1,30 @@
+title: Emperador Ransomware - SystemKiller Service Creation
+id: 333552b8-097a-4509-83e1-5cf2d08009f6
+status: experimental
+description: |
+    Detects creation of a Windows service named SystemKiller, used by the
+    Emperador ransomware operation's BYOVD tool of the same name (Symantec,
+    Dec 2026) to load the vulnerable KSLDriver.sys driver into the kernel.
+    This is a distinct detection surface from the driver_load event itself
+    (see driver_load.yml). Uses the Windows System event log's "new service
+    installed" event (EventID 7045), which carries ServiceName natively.
+references:
+    - https://security.com/threat-intelligence/emperador-ransomware-pivots-to-affiliate
+    - https://cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/
+author: MILO
+date: 2026-12-09
+tags:
+    - attack.t1543.003
+logsource:
+    product: windows
+    service: system
+detection:
+    selection:
+        EventID: 7045
+        ServiceName: 'SystemKiller'
+    condition: selection
+falsepositives:
+    - None expected. SystemKiller is not a Microsoft or commonly used
+      third-party service name; verify against this organization's known
+      services before enabling in blocking mode.
+level: high

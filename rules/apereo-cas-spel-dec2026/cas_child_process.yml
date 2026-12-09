@@ -1,0 +1,55 @@
+title: Apereo CAS LLM-Assisted Campaign - Shell Spawned by CAS Java Process
+id: f52cd8bc-5a0e-48c4-ae9e-98bba012a9c7
+status: experimental
+description: |
+    Detects shell interpreters, reverse-shell utilities, or SSH-persistence
+    commands spawned as a child of the Apereo CAS Java process, or the specific
+    SSH key/command tokens used by the actor in the October 2026 LLM-assisted
+    CAS campaign (CrowdStrike, Dec 2026). All observed attacker commands in this
+    campaign ran as children of the CAS Java process - this is the primary
+    detection surface since the initial SpEL injection vector itself was not
+    directly observed. ParentCommandLine is checked for the Apereo CAS web
+    application marker commonly present in JVM process arguments
+    (jar/class name), not a bare substring, to avoid matching unrelated
+    processes such as Cassandra or other "cas"-prefixed software.
+references:
+    - https://www.crowdstrike.com/en-us/blog/crowdstrike-observed-llm-assisted-campaign-against-apereo-cas/
+author: MILO
+date: 2026-12-09
+tags:
+    - attack.initial-access
+    - attack.persistence
+    - attack.t1505.003
+    - attack.t1098.004
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_parent_java:
+        ParentImage|endswith: '/java'
+        ParentCommandLine|contains:
+            - 'org.apereo.cas'
+            - 'cas-server-webapp'
+            - 'cas.war'
+        Image|endswith:
+            - '/sh'
+            - '/bash'
+            - '/ssl_client'
+            - '/openssl'
+            - '/python'
+            - '/python3'
+    selection_actor_token:
+        CommandLine|contains:
+            - 'root@blackfyre'
+            - 'KANAL-TEST-blackfyre'
+    condition: selection_parent_java or selection_actor_token
+falsepositives:
+    - CAS plugins or admin scripts that legitimately shell out from the Java
+      process - validate against your environment's known CAS automation before
+      enabling in blocking mode. The actor-token selection has effectively no
+      expected false positives. The parent-process selection requires one of
+      the known Apereo CAS JVM markers in ParentCommandLine (org.apereo.cas,
+      cas-server-webapp, cas.war); if your deployment uses a custom artifact
+      name not matching these, adjust the selection accordingly rather than
+      widening it to a bare "cas" substring.
+level: high

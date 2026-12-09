@@ -1,0 +1,39 @@
+title: Apereo CAS LLM-Assisted Campaign - LPE Exploit Artifacts
+id: 79bfce23-2e43-4569-9b5f-527c6655bc7f
+status: experimental
+description: |
+    Detects file creation of the Linux kernel LPE exploit binary and its log file
+    used in the October 2026 LLM-assisted campaign against Apereo CAS. The actor
+    dropped a modified public PoC (SHA-256 below) to /tmp/poc targeting
+    CVE-2026-52910 on Ubuntu 24.04 (kernel 6.8.0-136-generic), with /tmp/poc.log
+    used as a diagnostic file during repeated exploitation attempts. No evidence
+    the container-escape attempt succeeded, but presence of either artifact
+    indicates the attacker reached code execution on the CAS host. The hash
+    selection requires file-event telemetry enriched with file hashes (e.g.
+    CrowdStrike Falcon, Microsoft Defender for Endpoint, Elastic) - standard
+    default-config Sysmon file creation events (EventID 11) do not carry a
+    Hashes field unless hashing is explicitly enabled; the path-based
+    selection works without it.
+references:
+    - https://www.crowdstrike.com/en-us/blog/crowdstrike-observed-llm-assisted-campaign-against-apereo-cas/
+author: MILO
+date: 2026-12-09
+tags:
+    - attack.privilege-escalation
+    - attack.t1068
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection_path:
+        TargetFilename|cased:
+            - '/tmp/poc'
+            - '/tmp/poc.log'
+    selection_hash:
+        Hashes|contains: 'a69d65015a03d12c92875baf311ff000f7937089aeda55165d17fc1208dacc6b'
+    condition: selection_path or selection_hash
+falsepositives:
+    - Low. /tmp/poc is an unusual, generically-named path but could coincide with
+      legitimate developer PoC testing on a shared host - confirm hash match or
+      correlate with CAS process activity before treating as confirmed compromise.
+level: high

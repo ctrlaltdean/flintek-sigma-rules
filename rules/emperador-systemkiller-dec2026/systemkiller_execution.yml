@@ -1,0 +1,29 @@
+title: Emperador Ransomware - SystemKiller Kill-Service Execution
+id: 45c6f29b-cb89-4d7f-a495-8e46e750ff82
+status: experimental
+description: |
+    Detects execution of the Emperador ransomware operation's SystemKiller BYOVD
+    tool using its --kill-svc flag, which disables and stops matching security
+    services so they cannot auto-restart (Symantec, Dec 2026). This precedes
+    deployment of Emperador's Rust/ChaCha20 encryptor. No verified SystemKiller
+    binary hash was available at research time (see vault note caveats); this
+    rule detects the distinctive CLI flag and process name only.
+references:
+    - https://security.com/threat-intelligence/emperador-ransomware-pivots-to-affiliate
+    - https://www.bleepingcomputer.com/news/security/emperador-ransomware-uses-new-systemkiller-tool-to-disable-security/
+author: MILO
+date: 2026-12-09
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_flag:
+        CommandLine|contains: '--kill-svc'
+    selection_name:
+        Image|endswith: '\SystemKiller.exe'
+    condition: selection_flag or selection_name
+falsepositives:
+    - None expected for the --kill-svc flag, which is specific to this tool's
+      own argument parser. The bare process-name selection could false-positive
+      on an unrelated tool coincidentally named SystemKiller.exe.
+level: high
