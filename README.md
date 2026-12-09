@@ -19,6 +19,48 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### LawfulRAT macOS RAT - TradingView lure (Dec 2026)
+
+Jamf Threat Labs disclosed a new Rust-based macOS RAT/infostealer, found
+undetected on VirusTotal, distributed as a disk image posing as TradingView
+(`SystemInstall.app`). Persists via LaunchAgents, a `.zshrc` line, and global
+Git hooks; connects to two Cloudflare-proxied relay domains over a WebSocket
+tunnel with a separate channel for interactive remote desktop/browser
+control.
+
+- `rules/lawfulrat-macos-dec2026/dns_queries.yml` - relay domains
+- `rules/lawfulrat-macos-dec2026/filehash.yml` - 5 SHA-256 hashes (disk image, agent binary + slices, keylogger helper)
+- `rules/lawfulrat-macos-dec2026/persistence_artifacts.yml` - LaunchAgent/Application Support/Git hooks paths
+
+**Sources:** [Jamf Threat Labs](https://www.jamf.com/blog/lawfulrat-macos-rat/) (primary),
+[BleepingComputer](https://www.bleepingcomputer.com/news/security/new-macos-malware-hides-remote-access-behind-virtual-display/).
+Single primary source, cross-referenced against 4 independent secondary
+write-ups that all trace back to Jamf's own indicator set. Resolved Cloudflare
+edge IPs (188.114.96.0, 188.114.97.0) are explicitly excluded per Jamf's own
+caveat that they are shared/unreliable. Codex flagged nothing on first pass.
+
+### ExtendThemes/Kubio WordPress plugin supply chain compromise (Dec 2026)
+
+Attackers poisoned two ExtendThemes vendor notification feeds to inject an
+unescaped XSS payload into the Kubio AI Page Builder dashboard (80,000+
+installs; 7 sibling plugins share the flaw, ~225,000 installs combined, not
+confirmed exploited). The payload creates visible rogue WordPress admins and
+a second, cloaked hidden admin via a fake plugin + must-use plugin.
+
+- `rules/extendthemes-kubio-dec2026/dns_queries.yml` - attacker C2 domain
+- `rules/extendthemes-kubio-dec2026/proxy_requests.yml` - loader/C2 URL paths (anchored host regex)
+- `rules/extendthemes-kubio-dec2026/filehash.yml` - 3 MD5 hashes (fake plugin ZIP + 2 PHP files)
+- `rules/extendthemes-kubio-dec2026/file_artifacts.yml` - fake plugin + cloaking mu-plugin paths
+
+**Sources:** [Wordfence](https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/) (primary),
+cross-referenced against 4 independent secondary technical write-ups that all
+reproduce the same Wordfence-sourced IOC set. ExtendThemes' own domains
+(kubiobuilder.com, extendthemes.com) are the vendor's legitimate
+infrastructure - excluded from the IOC list despite their feeds being
+poisoned. Codex caught and fixed an overbroad `c-uri|contains` domain match
+in `proxy_requests.yml` (replaced with an anchored regex) across two review
+passes before it cleared.
+
 ### HashiCorp CI/CD bot account compromise (Dec 2026)
 
 Two long-lived HashiCorp GitHub bot accounts (`hc-github-team-secure-vault-core`,

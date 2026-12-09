@@ -1,0 +1,47 @@
+title: LawfulRAT macOS RAT - Persistence Artifacts (LaunchAgents, Git Hooks, App Support)
+id: 7309138d-7222-48c1-bb02-c54d593b7140
+status: experimental
+description: |
+  Detects creation of LawfulRAT's "com.apple.updateservice" persistence
+  artifacts: the two LaunchAgent property lists (one of which contains
+  the non-standard launchd key AfterInitialLaunch, a high-fidelity string
+  not found in legitimate launchd documentation), the Application Support
+  staging directory holding the dropped agent copy ("core"), and the
+  global Git hooks directory (~/.githooks with post-checkout, pre-commit,
+  post-merge) LawfulRAT installs to regain execution on every git
+  operation. Matched on path for broad EDR/file-monitoring compatibility;
+  pair with a check for `git config --global core.hooksPath` pointing at
+  ~/.githooks for higher confidence on the hooks branch.
+references:
+    - https://www.jamf.com/blog/lawfulrat-macos-rat/
+    - https://intel.threadlinqs.com/threat/TL-2026-7702
+author: MILO
+date: 2026-12-08
+tags:
+    - attack.persistence
+    - attack.t1543.001
+    - attack.t1546.004
+    - attack.t1036.005
+logsource:
+    category: file_event
+    product: macos
+detection:
+    selection_launchagents:
+        TargetFilename|contains: '/Library/LaunchAgents/com.apple.updateservice'
+    selection_appsupport:
+        TargetFilename|contains: '/Library/Application Support/com.apple.updateservice/'
+    selection_githooks:
+        TargetFilename|contains: '/.githooks/'
+        TargetFilename|endswith:
+            - 'post-checkout'
+            - 'pre-commit'
+            - 'post-merge'
+    condition: 1 of selection_*
+falsepositives:
+    - Developers who intentionally maintain global Git hooks under
+      ~/.githooks for legitimate purposes. The com.apple.updateservice
+      path elements are the high-fidelity indicators; the githooks
+      selection alone is weaker and should be corroborated with the
+      `git config --global core.hooksPath` setting and/or the
+      com.apple.updateservice LaunchAgent before treating as confirmed.
+level: high

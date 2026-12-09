@@ -1,0 +1,56 @@
+title: ExtendThemes/Kubio Supply Chain - Rogue Plugin and Cloaking MU-Plugin Paths
+id: 11f59d65-2e3a-440c-bd01-4c0c47fec834
+status: experimental
+description: |
+  Detects filesystem writes to the fake "WP Object Cache Extension"
+  plugin directory and to the per-site cloaking must-use plugin created
+  by the Kubio supply chain compromise (Dec 2026). The mu-plugin filename
+  uses one of 19 known service-sounding base names followed by a random
+  6-hex suffix; matched with |contains on the plugin basename plus the
+  mu-plugins directory to avoid matching unrelated files. The mu-plugin
+  has no fixed hash (generated per victim site), so this path/name-based
+  rule is the only practical detection for that component.
+references:
+    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+    - https://anonhaven.com/en/news/extendthemes-kubio-wordpress-supply-chain-attack/
+author: MILO
+date: 2026-12-08
+tags:
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    category: file_event
+    product: webserver
+detection:
+    selection_fake_plugin:
+        TargetFilename|contains: '/wp-content/plugins/wp-object-cache-ext/'
+    selection_mu_plugin_dir:
+        TargetFilename|contains: '/wp-content/mu-plugins/'
+    selection_mu_plugin_names:
+        TargetFilename|contains:
+            - 'class-wp-loader-'
+            - 'lib-common-'
+            - 'core-setup-'
+            - 'wp-base-tools-'
+            - 'site-fundamentals-'
+            - 'class-wp-init-'
+            - 'wp-init-lib-'
+            - 'base-functions-'
+            - 'core-init-'
+            - 'wp-basic-lib-'
+            - 'loader-common-'
+            - 'wp-core-utils-'
+            - 'wp-shim-'
+            - 'lib-core-'
+            - 'class-wp-compat-'
+            - 'wp-session-handler-'
+            - 'class-wp-cache-'
+            - 'wp-object-store-'
+            - 'class-wp-query-filter-'
+    condition: selection_fake_plugin or (selection_mu_plugin_dir and selection_mu_plugin_names)
+falsepositives:
+    - A legitimate plugin or mu-plugin that happens to share one of the
+      listed generic base-name prefixes; verify file contents (expects
+      ABSPATH guard, pack('C*', ...), 'gz'.'inflate', and eval()) before
+      treating as confirmed.
+level: high

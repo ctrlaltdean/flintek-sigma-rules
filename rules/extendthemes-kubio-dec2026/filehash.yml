@@ -1,0 +1,35 @@
+title: ExtendThemes/Kubio Supply Chain - Known Malicious File Hashes
+id: 966a7e1d-7832-4dc5-a359-854bff843b0b
+status: experimental
+description: |
+  Detects file creation/write matching known MD5 hashes of the fake
+  "WP Object Cache Extension" plugin ZIP and its two PHP components,
+  served by the kiingxross[.]com C2 server during the Dec 2026
+  ExtendThemes/Kubio supply chain compromise. Wordfence published these
+  as MD5 only (no SHA-256 given); the cloaking mu-plugin itself has no
+  fixed hash (generated per-site) and cannot be hash-matched - see the
+  companion file_artifacts.yml rule for path/content-based detection of
+  that component. Requires hash-enriched file-creation telemetry; plain
+  WordPress/webserver file-write logs typically lack hashes.
+references:
+    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+    - https://thelaymansecurity.com/kubio-extendthemes-supply-chain-compromise/
+author: MILO
+date: 2026-12-08
+tags:
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    category: file_event
+    product: webserver
+detection:
+    selection:
+        Hashes|contains:
+            - '6835de73b11a807f08d06f4b014b0602'
+            - '8c3b89469d9d631db265e6a347c9ffa5'
+            - '355ca72748e466bbd467081c37502e14'
+    condition: selection
+falsepositives:
+    - None expected - MD5 collision with legitimate software is theoretically
+      possible but not a practical concern at this scope.
+level: critical

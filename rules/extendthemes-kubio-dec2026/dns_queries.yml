@@ -1,0 +1,28 @@
+title: ExtendThemes/Kubio Supply Chain - Malicious C2 Domain DNS Query
+id: 1a277900-9200-4847-9191-175ad3dde533
+status: experimental
+description: |
+  Detects DNS queries to kiingxross[.]com, the attacker-controlled domain
+  used to serve the loader.js payload and operate the wp-cron-health.php
+  C2 endpoint in the December 2026 ExtendThemes/Kubio WordPress plugin
+  supply chain compromise. The vendor's own feed domains (kubiobuilder.com,
+  extendthemes.com) were poisoned but are legitimate vendor infrastructure
+  and are deliberately excluded here - do not blocklist them.
+references:
+    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+author: MILO
+date: 2026-12-08
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query: 'kiingxross.com'
+    selection_subdomain:
+        query|endswith: '.kiingxross.com'
+    condition: 1 of selection_*
+falsepositives:
+    - None expected - attacker-registered domain with no known legitimate use.
+level: critical

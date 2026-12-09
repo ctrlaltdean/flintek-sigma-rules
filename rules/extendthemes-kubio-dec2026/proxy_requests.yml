@@ -1,0 +1,34 @@
+title: ExtendThemes/Kubio Supply Chain - C2 Loader and Check-in Requests
+id: f4f29364-6880-47a7-ae83-ee7f4b113653
+status: experimental
+description: |
+  Detects outbound HTTP requests from a WordPress host's admin session to
+  the kiingxross[.]com loader script or the wp-cron-health.php check-in/
+  packaging endpoint (?xa=check|pkg|admin|plugin|emer) used in the Kubio
+  AI Page Builder supply chain compromise (Dec 2026). Gated on hostname
+  AND path so it does not match an unrelated site that happens to share
+  a path segment.
+references:
+    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+    - https://thelaymansecurity.com/kubio-extendthemes-supply-chain-compromise/
+author: MILO
+date: 2026-12-08
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    # Anchored regex on scheme+host so the match cannot be satisfied by an
+    # unrelated host that merely embeds "kiingxross.com" later in the path
+    # or query string (e.g. https://example.org/.kiingxross.com/...).
+    selection_host:
+        c-uri|re: '^https?://([a-z0-9-]+\.)*kiingxross\.com/'
+    selection_path:
+        c-uri|contains:
+            - '/c-assets/loader.js'
+            - '/07ca0686dde1/wp-cron-health.php'
+    condition: selection_host and selection_path
+falsepositives:
+    - None expected - attacker-controlled host and path combination.
+level: critical
