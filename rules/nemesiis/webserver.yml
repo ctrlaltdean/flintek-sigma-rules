@@ -1,0 +1,27 @@
+title: NemesIIS (CVE-2026-142748) IIS/ASP.NET Exploitation Request Pattern
+id: 83fd84f4-9f25-4d73-a3de-5880c2dde474
+status: experimental
+description: Detects HTTP request paths exploiting NemesIIS (CVE-2026-142748), a pre-authentication RCE in Microsoft IIS/ASP.NET's dynamic compilation pipeline. Patterns are the fixed, non-random parts of the exploit payload (Huntress), durable across hosts since the attacker IP set changes constantly.
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework/
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection_path_marker:
+        cs-uri-stem|contains: '/:",1)'
+    selection_vb_initializer:
+        cs-uri-stem|re: 'Shared[+\s]Sub[+\s]New.*HttpContext\.Current\.Response'
+    selection_wrapper_tail:
+        cs-uri-stem|re: 'Sub[+\s]R\(__ctrl\)[+\s]#Const[+\s]P=1[+\s]#EndIf'
+    selection_winsxs_traversal:
+        cs-uri-stem|re: '(/\.\.\.){7,8}/Windows/WinSxS/[^/]*aspnet_webadmin_b03f5f7f11d50a3a[^/]*/default\.aspx'
+    condition: 1 of selection_*
+falsepositives:
+    - None expected - these are fixed markers of the exploit payload itself, not legitimate ASP.NET traffic patterns
+level: critical

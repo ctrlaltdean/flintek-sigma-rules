@@ -1,0 +1,46 @@
+title: NemesIIS (CVE-2026-142748) Post-Exploitation Process Tree
+id: dcf90686-c889-4eb0-8415-13256d735b58
+status: experimental
+description: Detects known post-exploitation command patterns observed after successful NemesIIS (CVE-2026-142748) exploitation - w3wp.exe spawning enumeration tools, machine-key harvesting, and Cobalt Strike staging via encoded PowerShell.
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework/
+    - https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.credential-access
+    - attack.t1552.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    parent_w3wp:
+        ParentImage|endswith: '\w3wp.exe'
+    selection_rce_marker:
+        CommandLine|contains: 'NEMESIIS-RCE'
+    selection_rapid7_enum:
+        CommandLine|contains:
+            - 'NEMESIIStzfn'
+            - 'machineKey'
+    selection_whoami_child:
+        Image|endswith:
+            - '\whoami.exe'
+            - '\hostname.exe'
+        ParentImage|endswith: '\w3wp.exe'
+    selection_cobalt_strike:
+        ParentImage|endswith: '\w3wp.exe'
+        CommandLine|contains|all:
+            - 'new-object net.webclient'
+            - 'downloadstring'
+    selection_encoded_ps:
+        ParentImage|endswith: '\w3wp.exe'
+        CommandLine|contains|all:
+            - 'powershell'
+            - '-EncodedCommand'
+    condition: parent_w3wp and (selection_rce_marker or selection_rapid7_enum) or selection_whoami_child or selection_cobalt_strike or selection_encoded_ps
+falsepositives:
+    - Legitimate IIS applications rarely spawn whoami/hostname/cmd/powershell from w3wp.exe - investigate any match, but a vanishingly small number of monitoring/health-check tools could trigger the whoami rule alone
+level: critical

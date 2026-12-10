@@ -1,0 +1,23 @@
+title: NemesIIS (CVE-2026-142748) Known C2 Infrastructure
+id: ff420470-329e-4cd8-a512-516338be98eb
+status: experimental
+description: Detects network connections to known C2 infrastructure used in post-exploitation of NemesIIS (CVE-2026-142748), including Cobalt Strike staging observed by Rapid7 and a C2 IP reported by Field Effect. Note both vendors flag that most attacker IPs rotate constantly - only fixed, vendor-confirmed IPs are included here; this list will go stale faster than the webserver/process rules.
+references:
+    - https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework/
+    - https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp:
+            - '38.33.137.165'
+            - '149.104.111.71'
+    condition: selection
+falsepositives:
+    - Low risk given these are vendor-confirmed malicious IPs, but the underlying infrastructure is known to churn rapidly - treat an absence of hits here as non-informative, not as absence of exploitation
+level: high

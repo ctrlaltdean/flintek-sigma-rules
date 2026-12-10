@@ -19,6 +19,24 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### NemesIIS / CVE-2026-142748 — Microsoft IIS/ASP.NET unauthenticated RCE (Dec 2026)
+
+Critical (CVSS 9.8) pre-auth RCE in .NET Framework's ASP.NET dynamic
+compilation pipeline (.NET Framework 3.5/4.6.2-4.8.1 on Windows Server 2012-
+2025; .NET 5+/Core not affected). A single crafted HTTP request escapes
+compiler directives and runs code with the web app pool's privileges — on
+Exchange OWA this reaches SYSTEM. Disclosed by Microsoft Dec 8, 2026 Patch
+Tuesday; mass exploitation began within hours (GreyNoise, watchTowr,
+Previdian, Defused). No confirmed threat actor attribution yet.
+
+- `rules/nemesiis/webserver.yml` - exploit request-path markers (fixed, non-random parts of the payload per Huntress — durable even as attacker IPs churn)
+- `rules/nemesiis/process_creation.yml` - post-exploit process tree: w3wp.exe spawning enumeration/machineKey-harvesting commands and Cobalt Strike staging via encoded PowerShell
+- `rules/nemesiis/network_connection.yml` - 2 vendor-confirmed C2 IPs (expect this list to go stale fastest - the attacker IP set is large and constantly rotating per Huntress)
+
+**Sources:** [Huntress](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet), [Rapid7](https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework/), [Field Effect](https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748).
+
+**Caveat:** actively evolving as of publish — rules built from Dec 8-9 reporting only, recheck for new IOCs/variants as more vendors publish.
+
 ### Apereo CAS LLM-assisted SpEL injection campaign (Oct-Dec 2026)
 
 CrowdStrike observed a single operator compromise three organizations running
