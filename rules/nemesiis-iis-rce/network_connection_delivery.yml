@@ -1,0 +1,46 @@
+title: NemesIIS Mass Exploitation - Payload Delivery/Dropper Hosts
+id: a1fe5a53-a060-4e57-b92e-b553e65bee2a
+status: experimental
+description: |
+    Detects outbound connections to payload-delivery/dropper hosts observed
+    during the NemesIIS (CVE-2026-142748) mass exploitation campaign. These
+    hosts are fast-churning scanner/hosting infrastructure reported by a
+    single vendor each (Field Effect, Huntress, Sophos, Bitdefender) and are
+    lower confidence than the cross-confirmed C2 in network_connection.yml -
+    treat hits as evidence of payload-stage contact, verify before relying
+    on this list after a few days.
+references:
+    - https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://github.com/bitdefender/malware-ioc/blob/master/2026_12-nemesiis-iocs.csv
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.command-and-control
+    - attack.t1105
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp:
+            - '149.104.111.71'
+            - '179.43.175.22'
+            - '45.248.9.172'
+            - '45.86.68.64'
+            - '132.243.175.158'
+            - '38.102.85.181'
+            - '45.39.198.18'
+            - '129.226.91.205'
+            - '38.33.137.165'
+            - '134.255.225.217'
+            - '38.242.137.130'
+            - '180.71.194.241'
+            - '59.96.60.100'
+    selection_domain_exact:
+        DestinationHostname: '179.43.175.22.nip.io'
+    selection_domain_sub:
+        DestinationHostname|endswith: '.179.43.175.22.nip.io'
+    condition: selection or selection_domain_exact or selection_domain_sub
+falsepositives:
+    - This IP population churns within days on a mass-exploited CVE; low-confidence single-vendor sightings, re-verify before long-term blocking
+level: medium

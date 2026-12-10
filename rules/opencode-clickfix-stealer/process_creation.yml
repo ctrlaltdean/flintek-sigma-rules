@@ -1,0 +1,34 @@
+title: OpenCode ClickFix Stealer - Attacker Task Runner Execution
+id: 87aa3654-327a-4256-86c6-0840df58edad
+status: experimental
+description: |
+    Detects process/command-line and environment artifacts of the OpenCode
+    ClickFix campaign's PowerShell task runner launching the OpenCode agent
+    with an attacker-supplied config and prompt file. Note: this detects
+    the attacker's abuse artifacts (install path, env var, prompt file,
+    device-report path), not OpenCode itself - OpenCode is legitimate
+    software and its mere presence is not an indicator.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.execution
+    - attack.defense-evasion
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_path:
+        Image|cased|endswith: '\PDFViewer\opencode.exe'
+    selection_env:
+        CommandLine|contains: 'OPENCODE_CONFIG'
+    selection_prompt:
+        CommandLine|contains:
+            - 'prompt.md'
+            - 'prompt-default.json'
+    condition: selection_path or selection_env or selection_prompt
+falsepositives:
+    - A legitimate OpenCode install under a differently-named path would not match selection_path; selection_env/selection_prompt could theoretically match an unrelated script that happens to reference these exact strings - low probability but review command-line context before treating as confirmed compromise
+level: high

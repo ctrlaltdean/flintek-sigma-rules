@@ -995,6 +995,56 @@ Botnet hijacking cheap white-label Android TV boxes/projectors (some reportedly 
 
 **Caveat:** single-origin technical report (XLab); other outlets cite XLab as sole source. `aibigdatausa.com` is sinkholed as of 9 Nov 2026 - a DNS hit there confirms an infected device, not live attacker C2 communication. Device MAC OUI prefixes are an explicitly weak signal per the source itself; do not treat an OUI match as confirmed compromise.
 
+### NemesIIS — Microsoft IIS/ASP.NET mass exploitation, CVE-2026-142748 (Dec 2026)
+
+Microsoft patched a critical (CVSS 9.8) unauthenticated code-injection RCE in
+classic ASP.NET on .NET Framework (IIS, SharePoint/Exchange front-ends using
+legacy ASP.NET) on Dec 8 2026 Patch Tuesday. Mass exploitation started within
+hours; Huntress counted 2,261 compromised hosts across ~1,437 orgs by Dec 10.
+Multiple opportunistic actors are riding the same RCE for cryptomining
+(XMRig via a Rust/TDGate dropper), RAT deployment (TDGate, NukeRAT, GodPotato
+privilege escalation, Cobalt Strike per Rapid7/Talos), and now web shell
+deployment that persists past patching (Field Effect, Dec 10).
+
+- `rules/nemesiis-iis-rce/network_connection.yml` - cross-confirmed C2/mining-pool infrastructure (critical)
+- `rules/nemesiis-iis-rce/network_connection_delivery.yml` - payload-delivery/dropper hosts, lower confidence/fast-churning (medium)
+- `rules/nemesiis-iis-rce/file_event.yml` - 19 known payload SHA-256 hashes
+- `rules/nemesiis-iis-rce/webserver.yml` - exploit request pattern + web shell naming convention in IIS logs
+
+**Sources:** [Huntress](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet), [Field Effect](https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748), [Unit 42](https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/), [Bitdefender IOC CSV](https://github.com/bitdefender/malware-ioc/blob/master/2026_12-nemesiis-iocs.csv).
+
+**Caveat:** this is mass, multi-actor opportunistic exploitation, not one
+campaign/one actor - the delivery-host IP population churns fast (days, not
+weeks); re-verify before long-term blocking. The `zoom.exe` sample carries a
+legitimate Zoom code signature per Field Effect - the SHA-256 hash is the
+indicator, not the signer.
+
+### OpenCode ClickFix Crypto Stealer (Dec 2026)
+
+Microsoft Threat Intelligence (published Dec 8, widely reported Dec 9)
+disclosed a ClickFix campaign targeting cryptocurrency users that abuses the
+legitimate open-source OpenCode AI coding agent as a remotely-tasked
+execution engine. A fake-CAPTCHA lure on a crypto-price site tricks victims
+into pasting a PowerShell command into the Windows Run dialog, which
+installs a malicious "PDF Viewer" browser extension and a task runner that
+launches OpenCode (free-tier models) with attacker-supplied prompts
+disguised as an "emergency backup" to steal cookies and system info. This is
+unrelated to the previously-covered `pharmacare-clickfix-cncmachinerms`
+ClickFix campaign - different lure, C2, and payload.
+
+- `rules/opencode-clickfix-stealer/dns.yml` - C2/fallback domains (wln.ink + lookalikes, exact + subdomain)
+- `rules/opencode-clickfix-stealer/proxy_requests.yml` - tasking/exfil HTTP+WebSocket endpoints, host+path gated
+- `rules/opencode-clickfix-stealer/file_event.yml` - 5 known SHA-256 hashes
+- `rules/opencode-clickfix-stealer/process_creation.yml` - attacker task-runner artifacts (install path, env var, prompt files) - not OpenCode itself
+
+**Sources:** [Microsoft Security Blog](https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/) (primary), [BleepingComputer](https://www.bleepingcomputer.com/news/security/clickfix-attacks-install-opencode-ai-agent-to-steal-victims-data/), [Gurucul](https://community.gurucul.com/articles/ThreatResearch/ClickFix-campaign-targets-crypto-users-9-12-2026).
+
+**Caveat:** no threat actor name, first-seen date, or victim count was
+published. Domain/hash corroboration from Gurucul and cybersecuritynews.com
+both cite Microsoft's original research - treat as corroborated
+republication, not independent discovery. OpenCode is legitimate software
+being abused; its mere presence on a host is not an indicator by itself.
+
 ## License
 
 Apache 2.0

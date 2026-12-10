@@ -1,0 +1,35 @@
+title: NemesIIS Mass Exploitation - Confirmed C2/Malware Infrastructure
+id: 5d8c5719-b4d4-44f6-a465-cbc3d635b61f
+status: experimental
+description: |
+    Detects outbound network connections to confirmed command-and-control,
+    cryptomining, or malware-delivery infrastructure observed in the
+    NemesIIS (CVE-2026-142748) mass exploitation campaign against IIS/
+    ASP.NET servers, Dec 2026. These hosts/domains were each cross-confirmed
+    by at least one named vendor (Huntress, Field Effect, Blackpoint Cyber).
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.command-and-control
+    - attack.t1071
+    - attack.t1496
+logsource:
+    category: network_connection
+detection:
+    selection_ip:
+        DestinationIp:
+            - '104.243.43.115'
+    selection_hostname:
+        DestinationHostname:
+            - '888317.xyz'
+            - 'td-pool-01.f1push-eino.workers.dev'
+            - 'gulf.moneroocean.stream'
+            - 'kaquanhao.oss-cn-hongkong.aliyuncs.com'
+            - 'c05.45-39-198-18.sslip.io'
+    condition: selection_ip or selection_hostname
+falsepositives:
+    - None expected - these are attacker-registered/attacker-abused infrastructure, not shared with legitimate traffic
+level: critical

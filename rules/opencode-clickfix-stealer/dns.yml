@@ -1,0 +1,34 @@
+title: OpenCode ClickFix Stealer - Malicious DNS Query
+id: 4c980eeb-8635-406e-b841-e61b87443c3f
+status: experimental
+description: |
+    Detects DNS queries to the OpenCode ClickFix crypto-stealer campaign's
+    C2 and fallback infrastructure (Dec 2026, reported by Microsoft Threat
+    Intelligence).
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/
+    - https://cybersecuritynews.com/hackers-hijack-opencode-ai-agent/
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.command-and-control
+    - attack.t1071.004
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'wln.ink'
+            - 'macbookboost.pro'
+            - 'macosboost.pro'
+            - 'doghodl.com'
+    selection_subdomain:
+        query|endswith:
+            - '.wln.ink'
+            - '.macbookboost.pro'
+            - '.macosboost.pro'
+            - '.doghodl.com'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - attacker-registered lookalike domains, no legitimate use
+level: critical

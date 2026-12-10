@@ -1,0 +1,28 @@
+title: OpenCode ClickFix Stealer - Known File Hashes
+id: 9862d806-574e-432a-bf7e-ca22ec57a926
+status: experimental
+description: |
+    Detects known file hashes associated with the OpenCode ClickFix
+    crypto-stealer campaign (fake "PDF Viewer" browser extension, PowerShell
+    task runner components). Requires hash-enriched file telemetry.
+references:
+    - https://community.gurucul.com/articles/ThreatResearch/ClickFix-campaign-targets-crypto-users-9-12-2026
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.execution
+    - attack.collection
+logsource:
+    category: file_event
+detection:
+    selection:
+        Hashes|contains:
+            - '138386e8b4363a5fed9e2cb4a0614589241172633439c6f970abccc6b23eccd4'
+            - '64cf02d9ee87bf0748fc8f7d9a6d7fb741e5f68c2644186c3bc29719decdc998'
+            - '4066a01d6bd9119bc2f99812e2c9d4824d1679103686f5dc25f5bee66deda2ee'
+            - 'ba8ca9e5dd7a27baeef6eb94a08dd0ba8d8f8a01d945c987f656b53f522acd57'
+            - '0d0ec67ee49d35e22089ec55abffb62ed4a86ef2d2941a87af5a315e2a581de7'
+    condition: selection
+falsepositives:
+    - None expected
+level: critical

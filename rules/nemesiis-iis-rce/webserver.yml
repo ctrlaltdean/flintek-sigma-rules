@@ -1,0 +1,33 @@
+title: NemesIIS Exploitation - IIS Request/Webshell Pattern
+id: aec26ab5-44c4-4804-9d25-924c268108c2
+status: experimental
+description: |
+    Detects IIS/webserver log lines matching the NemesIIS (CVE-2026-142748)
+    exploit request pattern (encoded VB.NET injection via WinSxS ASP.NET
+    WebAdmin path traversal) or the post-exploitation web shell naming
+    convention observed by Field Effect. Requires IIS W3C/HTTP request
+    logging with full URI capture.
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection_marker:
+        cs-uri-query|contains:
+            - '/:",1)'
+            - 'Shared Sub New'
+            - 'HttpContext.Current.Response'
+    selection_path:
+        cs-uri-stem|contains: 'aspnet_webadmin_b03f5f7f11d50a3a'
+    selection_webshell:
+        cs-uri-stem|re: '/w[0-9a-f]{8}\.aspx$'
+    condition: selection_marker or selection_path or selection_webshell
+falsepositives:
+    - Extremely unlikely in legitimate traffic - these are literal exploit payload fragments and an attacker-specific web shell naming pattern
+level: critical

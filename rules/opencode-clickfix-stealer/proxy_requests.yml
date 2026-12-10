@@ -1,0 +1,35 @@
+title: OpenCode ClickFix Stealer - C2 HTTP/WebSocket Requests
+id: 5274c266-150a-44d8-8099-b40db5ae90da
+status: experimental
+description: |
+    Detects HTTP/WebSocket requests to known OpenCode ClickFix campaign
+    tasking and exfiltration endpoints on wln.ink. Host and path are
+    matched as separate, exact fields (not substring) so a lookalike host
+    like evilwln.ink or an unrelated longer path like /install cannot
+    match.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/
+    - https://community.gurucul.com/articles/ThreatResearch/ClickFix-campaign-targets-crypto-users-9-12-2026
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.command-and-control
+    - attack.exfiltration
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    selection_host:
+        cs-host: 'wln.ink'
+    selection_path:
+        cs-uri-stem:
+            - '/i'
+            - '/p'
+            - '/u'
+    selection_ws:
+        cs-uri-stem: '/ws/core'
+        cs-host: 'wln.ink:8791'
+    condition: (selection_host and selection_path) or selection_ws
+falsepositives:
+    - None expected - wln.ink has no known legitimate service; host and path are each matched exactly, so lookalike hosts or unrelated longer paths at the real host do not match
+level: high
