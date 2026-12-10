@@ -1,0 +1,27 @@
+title: NemesIIS (CVE-2026-142748) Mallox Ransomware and Dropper File Hashes
+id: 59b53343-366c-47dd-95c2-13ac2afefd94
+status: experimental
+description: Detects known hashes of Mallox ransomware and a secondary dropper (nvm.exe) deployed via NemesIIS (CVE-2026-142748) exploitation, per Bitdefender telemetry. Mallox was observed deployed as a randomly-named svchost.*.exe in C:\Windows\System32 running as SYSTEM, confirming at least one real-world ransomware deployment through this vulnerability.
+references:
+    - https://www.bitdefender.com/en-us/blog/businessinsights/technical-advisory-nemesiis-rce-in-iis-and-aspnet-framework-cve-2026-142748
+    - https://github.com/bitdefender/malware-ioc/blob/master/2026_12-nemesiis-iocs.csv
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.impact
+    - attack.t1486
+    - attack.defense-evasion
+    - attack.t1036.005
+logsource:
+    category: file_event
+detection:
+    selection:
+        Hashes|contains:
+            - 'c130b2232e6b2370bb7cc4ebbb370421'
+            - '0c1abd84493b0f6b8599c643fdfa448c3f48b50035f2df16e09f4d1f803e39b7'
+            - '1b6e36c446e222d12021ba6574096049'
+            - '56813d5b3e613d332cb471b1a777c111a87cb16bfa568a23b639f7bc16b17666'
+    condition: selection
+falsepositives:
+    - None expected - these are hashes of a confirmed-malicious ransomware sample and dropper, not legitimate Windows binaries, despite the ransomware masquerading under the svchost.exe name
+level: critical

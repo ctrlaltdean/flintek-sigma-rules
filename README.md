@@ -27,13 +27,19 @@ compilation pipeline (.NET Framework 3.5/4.6.2-4.8.1 on Windows Server 2012-
 compiler directives and runs code with the web app pool's privileges — on
 Exchange OWA this reaches SYSTEM. Disclosed by Microsoft Dec 8, 2026 Patch
 Tuesday; mass exploitation began within hours (GreyNoise, watchTowr,
-Previdian, Defused). No confirmed threat actor attribution yet.
+Previdian, Defused). No confirmed threat actor attribution yet, though
+GreyNoise ties some exploitation traffic to the "ARTEX AI offensive
+framework" (see also `rules/artex-agentic-ai/`). Bitdefender confirmed at
+least one real ransomware deployment (Mallox, running as SYSTEM) and
+cryptojacking through this vulnerability, not just C2/recon.
 
 - `rules/nemesiis/webserver.yml` - exploit request-path markers (fixed, non-random parts of the payload per Huntress — durable even as attacker IPs churn)
 - `rules/nemesiis/process_creation.yml` - post-exploit process tree: w3wp.exe spawning enumeration/machineKey-harvesting commands and Cobalt Strike staging via encoded PowerShell
-- `rules/nemesiis/network_connection.yml` - 2 vendor-confirmed C2 IPs (expect this list to go stale fastest - the attacker IP set is large and constantly rotating per Huntress)
+- `rules/nemesiis/network_connection.yml` - 8 vendor-confirmed C2/stager/dropper IPs, cross-confirmed across Rapid7, Field Effect, and Bitdefender (independently observed the same two hosts)
+- `rules/nemesiis/network_connection_recon.yml` - 20 lower-confidence exploitation-source IPs (Blackpoint APG) — expect fast churn, treat as scan evidence not confirmed compromise (level: medium, not critical)
+- `rules/nemesiis/filehash.yml` - Mallox ransomware sample + secondary dropper (nvm.exe) hashes, per Bitdefender's published IOC file
 
-**Sources:** [Huntress](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet), [Rapid7](https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework/), [Field Effect](https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748).
+**Sources:** [Huntress](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet), [Rapid7](https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework/), [Field Effect](https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748), [Bitdefender](https://www.bitdefender.com/en-us/blog/businessinsights/technical-advisory-nemesiis-rce-in-iis-and-aspnet-framework-cve-2026-142748) + [their IOC file](https://github.com/bitdefender/malware-ioc/blob/master/2026_12-nemesiis-iocs.csv), [Blackpoint Cyber APG](https://blackpointcyber.com/blog/nemesiis-exploitation-attempts-and-asp-net-machine-key-target/), [GreyNoise tracker](https://viz.greynoise.io/articles/9a21fe84-83f8-4a15-a4b1-30baa011bce6).
 
 **Caveat:** actively evolving as of publish — rules built from Dec 8-9 reporting only, recheck for new IOCs/variants as more vendors publish.
 

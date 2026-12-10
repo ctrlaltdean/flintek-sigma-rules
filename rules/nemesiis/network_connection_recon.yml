@@ -1,0 +1,41 @@
+title: NemesIIS (CVE-2026-142748) Reconnaissance/Exploitation Source IPs
+id: 1cd9a7c8-41d2-4da0-be82-e6287163a13c
+status: experimental
+description: Detects connections from IPs reported sending NemesIIS (CVE-2026-142748) exploitation or reconnaissance requests (Blackpoint Cyber APG). Lower confidence than the primary C2 rule - these are observed SOURCE addresses of inbound scan/exploit traffic, not confirmed-malicious destinations, and will churn fastest of any indicator in this campaign (GreyNoise reports 200+ distinct source IPs within 24h).
+references:
+    - https://blackpointcyber.com/blog/nemesiis-exploitation-attempts-and-asp-net-machine-key-target/
+    - https://blackpointcyber.com/blog/microsoft-iis-asp-net-cve-2026-142748/
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: network_connection
+detection:
+    selection:
+        SourceIp:
+            - '23.95.230.28'
+            - '23.154.136.177'
+            - '23.157.88.31'
+            - '38.91.106.5'
+            - '38.99.82.151'
+            - '38.107.226.234'
+            - '38.114.123.5'
+            - '38.143.66.60'
+            - '67.220.72.79'
+            - '67.220.73.34'
+            - '67.220.85.202'
+            - '203.55.81.2'
+            - '192.236.152.52'
+            - '47.103.211.180'
+            - '69.48.229.121'
+            - '69.8.136.156'
+            - '92.118.204.235'
+            - '146.0.236.50'
+            - '43.167.217.64'
+            - '146.70.14.25'
+    condition: selection
+falsepositives:
+    - This is an inbound-scan source list on a fast-rotating, high-volume campaign (hundreds of unique IPs seen in the first 24h per GreyNoise) - expect this list to be substantially stale within days; treat matches as scan evidence, not confirmed compromise
+level: medium
