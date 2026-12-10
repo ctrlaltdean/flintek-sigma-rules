@@ -1,0 +1,26 @@
+title: Caspian Raven - Known Maldoc or EWS Downloader File Hash
+id: 82d164d0-4721-4a97-8ecb-4cc626c9c524
+status: experimental
+description: Detects file-creation events matching Caspian Raven's spear-phishing maldoc or its EWS mailbox-downloader tool (download.py) by MD5 hash. Requires hash-enriched telemetry (EDR or Sysmon with hashing enabled) - standard Windows file-creation logging does not include hashes.
+references:
+    - https://research.checkpoint.com/2026/caspian-raven-targets-energy-and-defense-across-the-caucasus/
+    - https://thehackernews.com/2026/12/russia-linked-caspian-raven-hackers.html
+author: MILO
+date: 2026-12-09
+tags:
+    - attack.initial-access
+    - attack.t1566.001
+    - attack.collection
+    - attack.t1114
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        Hashes|contains:
+            - 'MD5=5dfa47b84bb4738e7ec7b38c9bf853bb'
+            - 'MD5=4cd50ab93b32ec271abf5d7248a31d8f'
+    condition: selection
+falsepositives:
+    - None expected - specific malicious artifact hashes
+level: critical

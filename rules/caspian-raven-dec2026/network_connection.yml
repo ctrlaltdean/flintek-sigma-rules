@@ -1,0 +1,27 @@
+title: Caspian Raven - Confirmed C2/Tunnel Infrastructure Connection
+id: 9c9ab452-361d-4ff5-8a09-75670bddfa5a
+status: experimental
+description: Detects outbound connections to Caspian Raven's confirmed VPS/tunnel relay infrastructure (reverse-SSH C2, chained VPS hops). Excludes the Starlink/Bulgaria IP, which Check Point flags as likely shared/benign infrastructure rather than a dedicated indicator.
+references:
+    - https://research.checkpoint.com/2026/caspian-raven-targets-energy-and-defense-across-the-caucasus/
+    - https://thehackernews.com/2026/12/russia-linked-caspian-raven-hackers.html
+author: MILO
+date: 2026-12-09
+tags:
+    - attack.command-and-control
+    - attack.t1572
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp:
+            - '5.180.20.229'
+            - '45.11.181.125'
+            - '185.32.124.201'
+            - '185.120.78.88'
+            - '143.20.97.146'
+            - '46.30.188.124'
+    condition: selection
+falsepositives:
+    - None expected for the confirmed C2 IPs - single-vendor (Check Point) attribution, not independently corroborated as of publication, so treat a hit as high-confidence but verify before escalating to incident status
+level: critical

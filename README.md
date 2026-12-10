@@ -19,6 +19,51 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### Caspian Raven — Russia-linked cyber espionage campaign (Dec 2026)
+
+Suspected Russian state-aligned espionage actor tracked by Check Point
+Research since April 2026 (36 targets, April-Nov 2026) across Kazakhstan,
+Uzbekistan, Armenia, Azerbaijan, Georgia and Türkiye — energy, defense,
+government and aviation sectors, with reconnaissance extending into
+Pakistan, Bangladesh, Bhutan and an IP camera probe in Kyiv, Ukraine.
+Collects Exchange mailboxes via EWS after spear-phishing (VBA-macro Word
+template), password spraying (Omnispray) against OWA/FortiGate, and
+persistent access via Plink reverse-SSH tunnels and Cloudflare Tunnel.
+Linked by CPR to TAG-110/UAC-0063 (APT28 overlap).
+
+- `rules/caspian-raven-dec2026/dns_queries.yml` - beacon domain (regiontoday[.]com)
+- `rules/caspian-raven-dec2026/network_connection.yml` - 6 confirmed C2/VPS-hop IPs
+- `rules/caspian-raven-dec2026/process_creation.yml` - Word-spawned Plink reverse tunnel / cloudflared service install
+- `rules/caspian-raven-dec2026/file_hashes.yml` - maldoc + EWS downloader (download.py) MD5s
+
+**Caveat:** entire IOC set is single-vendor (Check Point Research); no
+independent technical report with its own IOC table found as of publication.
+`plink.exe`/`cloudflared` are legitimate signed tools abused by the actor —
+rules key on parent-process + C2-destination patterns, not the binaries
+themselves. Codex review passed (one regex boundary fix, one cloudflared
+`contains|all` substring-matching-`uninstall` bug fixed).
+
+### Mops Stealer — GitHub mass-repository distribution campaign (Dec 2026)
+
+Socket Threat Research identified 3,560+ malicious GitHub repositories
+across 350+ accounts (95% created in a 22-hour window Nov 24-25 2026)
+distributing Mops Stealer, a Windows infostealer that steals browser
+credentials, crypto wallets, Steam/Discord/Telegram sessions, VPN configs,
+and — notably — copies the victim's `.claude`, `.codex` and `.gemini`
+AI-coding-tool config folders. Lures impersonate game cheats, cracked
+software, local AI tools, crypto bots and emulators. Cross-confirmed across
+Socket, StepSecurity, AIR Security, f4n6, STEALINT, ThreatFox and
+VirusTotal reporting on this and prior campaign waves since July 2026.
+
+- `rules/mops-stealer-dec2026/dns_queries.yml` - 5 known C2 domains across all reported campaign waves
+- `rules/mops-stealer-dec2026/network_connection.yml` - current C2/exfil IP
+- `rules/mops-stealer-dec2026/file_hashes.yml` - 8 SHA-256 hashes (installer stub, lure ZIPs, plugin, loader)
+
+**Caveat:** GitHub repo/account names are not durable IOCs — thousands of
+forks existed and GitHub already removed the originals; C2 domains rotate
+between waves (5 known since July 2026) and `mops[.]to` is already reported
+inactive by ThreatFox. Codex review passed clean (two iterations).
+
 ### NemesIIS / CVE-2026-142748 — Microsoft IIS/ASP.NET unauthenticated RCE (Dec 2026)
 
 Critical (CVSS 9.8) pre-auth RCE in .NET Framework's ASP.NET dynamic

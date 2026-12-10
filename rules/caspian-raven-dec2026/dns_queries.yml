@@ -1,0 +1,25 @@
+title: Caspian Raven - Malicious Beacon Domain DNS Query
+id: ee707708-3244-40ce-984b-94f2819a3ad1
+status: experimental
+description: Detects DNS queries to regiontoday[.]com, a C2/beacon host used by Caspian Raven's VBA-macro Word template to deliver next-stage instructions
+references:
+    - https://research.checkpoint.com/2026/caspian-raven-targets-energy-and-defense-across-the-caucasus/
+    - https://thehackernews.com/2026/12/russia-linked-caspian-raven-hackers.html
+author: MILO
+date: 2026-12-09
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'regiontoday.com'
+    selection_subdomain:
+        query|endswith:
+            - '.regiontoday.com'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - attacker-registered lookalike domain, not a real news outlet
+level: critical

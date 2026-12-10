@@ -1,0 +1,35 @@
+title: Caspian Raven - Word-Spawned Plink Reverse Tunnel or Cloudflared Service Install
+id: cade4c99-8dde-4b7f-b266-3c532c882b4f
+status: experimental
+description: >
+    Detects the two Caspian Raven persistence/tunneling behaviors flagged by Check Point as concrete
+    detection opportunities - winword.exe launching cmd.exe which runs plink.exe with reverse-forward
+    (-R) flags, and cloudflared.exe being installed as a Windows service. plink.exe and cloudflared
+    are legitimate signed tools; this rule keys on the WINWORD.EXE parent and reverse-tunnel/service-install
+    command-line flags, not on the binaries themselves, which must not be blocklisted by hash alone.
+references:
+    - https://research.checkpoint.com/2026/caspian-raven-targets-energy-and-defense-across-the-caucasus/
+    - https://thehackernews.com/2026/12/russia-linked-caspian-raven-hackers.html
+author: MILO
+date: 2026-12-09
+tags:
+    - attack.command-and-control
+    - attack.t1572
+    - attack.t1021.004
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_plink_parent:
+        ParentImage|endswith: '\WINWORD.EXE'
+        Image|endswith: '\cmd.exe'
+        CommandLine|contains: 'plink.exe'
+    selection_plink_reverse:
+        CommandLine|contains: 'plink.exe'
+        CommandLine|re|i: '\s-R\s+[0-9]{4,5}:'
+    selection_cloudflared_install:
+        CommandLine|contains: 'cloudflared.exe service install'
+    condition: selection_plink_parent or selection_plink_reverse or selection_cloudflared_install
+falsepositives:
+    - Legitimate IT/engineering use of Plink reverse tunnels or Cloudflare Tunnel for remote access - verify destination against the network_connection rule's C2 IP list and confirm business justification before escalating
+level: high

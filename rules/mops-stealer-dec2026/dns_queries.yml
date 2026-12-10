@@ -1,0 +1,33 @@
+title: Mops Stealer - C2 Domain DNS Query (All Known Versions)
+id: db1a9149-5cf2-4446-9c6c-5430a61ae906
+status: experimental
+description: Detects DNS queries to any of Mops Stealer's known C2 domains across campaign waves since mid-2026, including the current GitHub mass-repo wave (moooooooooooops.cv) and prior/fallback domains still partially resolving.
+references:
+    - https://cyber.hendryadrian.com/article/21056/3-560-github-repositories-used-to-distribute-mops-stealer-through-fake-downloads
+    - https://stepsecurity.io/blog/mops-stealer-detection-claude-developer-machines
+author: MILO
+date: 2026-12-09
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'moooooooooooops.cv'
+            - 'mops.to'
+            - 'mopsikimilie.cc'
+            - 'mopsteam.cc'
+            - 'lavlavlavlavlavlav.duckdns.org'
+    selection_subdomain:
+        query|endswith:
+            - '.moooooooooooops.cv'
+            - '.mops.to'
+            - '.mopsikimilie.cc'
+            - '.mopsteam.cc'
+            - '.lavlavlavlavlavlav.duckdns.org'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected for the attacker-registered domains; mops.to is reported inactive (ThreatFox, early Dec 2026) so a hit there may indicate stale/cached DNS rather than live C2 - still worth investigating
+level: critical

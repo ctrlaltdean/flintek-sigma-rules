@@ -1,0 +1,32 @@
+title: Mops Stealer - Known Installer, Lure ZIP, or Plugin File Hash
+id: bb69be44-a890-4a6f-babe-d155780cf296
+status: experimental
+description: Detects file-creation events matching known Mops Stealer installer stubs, lure archive ZIPs (game cheats, cracked software, AI tools, crypto bots, emulators), or downloaded stealer plugin/loader by SHA-256. Requires hash-enriched telemetry (EDR or Sysmon with hashing enabled) - standard Windows file-creation logging does not include hashes.
+references:
+    - https://cyber.hendryadrian.com/article/21056/3-560-github-repositories-used-to-distribute-mops-stealer-through-fake-downloads
+    - https://stepsecurity.io/blog/mops-stealer-detection-claude-developer-machines
+author: MILO
+date: 2026-12-09
+tags:
+    - attack.execution
+    - attack.t1204.002
+    - attack.credential-access
+    - attack.t1555.003
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        Hashes|contains:
+            - 'SHA256=548bf4f4baf538e7edab61afa5d56aa0e7fd1b55c23dae3b0670b1a9a66d6a53'
+            - 'SHA256=60fe35cc4c8c98b0b80e1ca9e0b6e65f5756ce9ce4cc8b5600b5a2e0e83e6b97'
+            - 'SHA256=750e3f807449dcd4109e959f2e22afabe73e46462490bb69b4bfad775e56350f'
+            - 'SHA256=83923ae73da008cd76e3691a1c69e8214651c9cf43e2eee556f6226ca7df751b'
+            - 'SHA256=9cfbc29f6d8e2487da7a477186963b8c1074b506e1251902c00b87f027af6b3a'
+            - 'SHA256=a368b2b15d11b59e0537872a7bed1d1e8991eeb8ba8a2937664a024f12564c03'
+            - 'SHA256=aa64424af66c313048a5a3e4b6ab105cc68a1e18838e2716ba3daaee9da390af'
+            - 'SHA256=b59f92f38089dcf42f61ea152a976f8a4dea657a73146ace21d20ca5cd28f8a4'
+    condition: selection
+falsepositives:
+    - None expected - specific malicious artifact hashes; note these are tied to one campaign wave and will rotate in future waves per the vault note's caveats
+level: critical

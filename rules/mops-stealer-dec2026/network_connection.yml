@@ -1,0 +1,21 @@
+title: Mops Stealer - C2/Exfil IP Connection
+id: 9801e791-4295-49ec-ad21-93b4c5794392
+status: experimental
+description: Detects outbound connections to Mops Stealer's confirmed C2/exfil IP (the malware hardcodes TCP port 1488 for exfil, but this rule matches the IP on any port since EDR network telemetry does not always surface destination port).
+references:
+    - https://cyber.hendryadrian.com/article/21056/3-560-github-repositories-used-to-distribute-mops-stealer-through-fake-downloads
+    - https://stepsecurity.io/blog/mops-stealer-detection-claude-developer-machines
+author: MILO
+date: 2026-12-09
+tags:
+    - attack.exfiltration
+    - attack.t1041
+logsource:
+    category: network_connection
+detection:
+    selection_ip:
+        DestinationIp: '192.162.199.167'
+    condition: selection_ip
+falsepositives:
+    - None expected for this IP - if the IP is reassigned/sinkholed in the future, re-verify before treating a hit as active C2
+level: critical
