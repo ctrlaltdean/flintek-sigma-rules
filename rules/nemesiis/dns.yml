@@ -1,0 +1,27 @@
+title: NemesIIS (CVE-2026-142748) Post-Exploitation DNS Queries
+id: 370bb93b-9649-46d8-9ad3-e6591c79263b
+status: experimental
+description: Detects DNS queries to known second-stage delivery domains used after NemesIIS (CVE-2026-142748) exploitation - a sslip.io dynamic-DNS C2 hostname tied to the install.ps1 loader, and an Alibaba OSS object-storage host used to deploy NukeRAT (Huntress).
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.t1105
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'c05.45-39-198-18.sslip.io'
+            - 'kaquanhao.oss-cn-hongkong.aliyuncs.com'
+    selection_subdomain:
+        query|endswith:
+            - '.c05.45-39-198-18.sslip.io'
+            - '.kaquanhao.oss-cn-hongkong.aliyuncs.com'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - sslip.io is a legitimate dynamic-DNS wildcard service also used for benign purposes, but this exact subdomain is attacker-registered/observed per Huntress. aliyuncs.com is legitimate Alibaba Cloud infrastructure in general - only this specific bucket hostname is malicious, do not blocklist the parent domain
+level: high

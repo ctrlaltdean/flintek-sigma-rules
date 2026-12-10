@@ -17,10 +17,21 @@ Sources are cited per section; cross-confirmed items are noted.
 | 149.104.111.71 | PowerShell stager host | Field Effect, Bitdefender |
 | 212.83.162.37 | Dropper payload host (serves `nvm.exe` disguised as `band.png`) | Bitdefender |
 | 177.72.161.228:443 | Hands-on follow-on activity after initial scan | Bitdefender |
+| 129.226.91.205:8081 | PowerShell reverse shell observed on a domain controller | Huntress |
+| 38.102.85.181 | Host associated with Invoke-ConPtyShell activity | Huntress |
+| 45.39.198.18 | Source host for `install.ps1` loader | Huntress |
 
 URLs seen: `hxxp://38.33.137.165:30858/Wmdrb`, `hxxp://149.104.111.71/x`,
 `hxxp://212.83.162.37/band.png`, Cobalt Strike beacon paths under
 `/Swagger/*/cloud/*` (polling GET uses a Firefox 3.6 user agent).
+
+## Network — C2 domains
+`dns.yml` — Huntress
+
+| Domain | Role |
+|---|---|
+| c05.45-39-198-18.sslip.io | C2 hostname for the `install.ps1` loader |
+| kaquanhao.oss-cn-hongkong.aliyuncs.com | Alibaba OSS object-storage host used to deploy NukeRAT |
 
 ## Network — reconnaissance/exploitation source IPs (lower confidence, fast churn)
 `network_connection_recon.yml` — Blackpoint Cyber APG; treat as scan evidence, not confirmed compromise
@@ -72,6 +83,7 @@ URL-encoded Unicode `%E2%80%A8` (line separator) / `%E2%80%9C` / `%E2%80%9D`
 - `C:\Windows\Temp\KB<digits>.tmp` — temp file after whoami execution
 - `C:\Windows\Temp\svchost.exe --bypass` — Rust-based local Stratum relay (cryptomining)
 - `C:\Windows\Temp\gp.exe` — destination filename for `GodPotato-NET4.exe` (privilege escalation), retrieved via `certutil.exe`
+- `nm-helper.exe` — XMRig-associated miner binary (Huntress)
 - `install.ps1` — PowerShell loader, served from `45.39.198.18` / `c05.45-39-198-18.sslip.io`, deploys `NukeRAT` via `kaquanhao.oss-cn-hongkong.aliyuncs.com`
 - Credential/secret search: `findstr /si /i /m "connectionString AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY machineKey EncryptionKey DecryptionKey DATABASE_URL" C:\inetpub\wwwroot\*`
 - `zz_probe.txt` written/deleted under `C:\inetpub\wwwroot` — writable-directory probe (Field Effect)

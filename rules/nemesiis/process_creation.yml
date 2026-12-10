@@ -40,7 +40,15 @@ detection:
         CommandLine|contains|all:
             - 'powershell'
             - '-EncodedCommand'
-    condition: parent_w3wp and (selection_rce_marker or selection_rapid7_enum) or selection_whoami_child or selection_cobalt_strike or selection_encoded_ps
+    selection_miner:
+        Image|endswith: '\nm-helper.exe'
+    selection_stratum_relay:
+        CommandLine|contains|all:
+            - 'svchost.exe'
+            - '--bypass'
+    selection_godpotato:
+        CommandLine|contains: 'GodPotato-NET4.exe'
+    condition: parent_w3wp and (selection_rce_marker or selection_rapid7_enum) or selection_whoami_child or selection_cobalt_strike or selection_encoded_ps or selection_miner or selection_stratum_relay or selection_godpotato
 falsepositives:
-    - Legitimate IIS applications rarely spawn whoami/hostname/cmd/powershell from w3wp.exe - investigate any match, but a vanishingly small number of monitoring/health-check tools could trigger the whoami rule alone
+    - Legitimate IIS applications rarely spawn whoami/hostname/cmd/powershell from w3wp.exe - investigate any match, but a vanishingly small number of monitoring/health-check tools could trigger the whoami rule alone. Real svchost.exe never takes a --bypass argument, so selection_stratum_relay should have no legitimate match.
 level: critical
