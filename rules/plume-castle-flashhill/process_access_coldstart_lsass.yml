@@ -1,0 +1,53 @@
+title: PLUME CASTLE COLDSTART - LSASS Access from IIS/WinRM Worker Process
+id: 169a8b36-74c8-41ea-b7fa-6b6d6696de93
+status: experimental
+description: |
+    COLDSTART is a memory-only .NET post-exploitation framework that leaves
+    no reliable static file signature (per Google Threat Intelligence Group's
+    own guidance, hunting for it requires memory forensics, not disk/file
+    telemetry). The one concretely log-visible behavior GTIG documents is
+    PLUME CASTLE reading LSASS memory directly via OpenProcess/
+    ReadProcessMemory FROM the legitimate w3wp.exe (IIS) or wsmprovhost.exe
+    (WinRM) worker processes, rather than from a standalone credential-dump
+    tool. This rule targets that specific source-process anomaly using
+    Sysmon Event ID 10 (ProcessAccess) telemetry. It will NOT detect
+    COLDSTART's in-memory loading, lateral movement, or C2 beaconing - those
+    require EDR memory-scanning/YARA (see GTIG's published YARA rules in the
+    source blog) or full process memory dumps, not a Sigma log rule.
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
+author: MILO
+date: 2026-12-11
+tags:
+    - attack.credential-access
+    - attack.t1003.001
+logsource:
+    category: process_access
+    product: windows
+detection:
+    selection:
+        TargetImage|endswith: '\lsass.exe'
+        SourceImage|endswith:
+            - '\w3wp.exe'
+            - '\wsmprovhost.exe'
+        GrantedAccess|contains:
+            - '0x1010'
+            - '0x1410'
+            - '0x1438'
+            - '0x143a'
+            - '0x1fffff'
+    condition: selection
+falsepositives:
+    - Some legitimate EDR/AV agents, backup software, or crash-dump utilities
+      also access lsass.exe with broad rights from auxiliary service
+      processes - verify GrantedAccess and the specific parent/calling module
+      against a known-good baseline before treating a hit as confirmed
+      compromise. w3wp.exe and wsmprovhost.exe have no legitimate reason to
+      read LSASS memory under normal IIS/WinRM operation, so a true-positive
+      base rate here should be high, but confirm GrantedAccess mask values
+      against your Sysmon config (mask values vary by Windows/Sysmon version).
+    - Requires Sysmon (or equivalent EDR) ProcessAccess telemetry on the
+      affected SharePoint/IIS/StoreFront/WinRM hosts; most orgs do not enable
+      this broadly due to log volume - deploy selectively on perimeter-facing
+      IIS/SharePoint/StoreFront servers rather than fleet-wide.
+level: high

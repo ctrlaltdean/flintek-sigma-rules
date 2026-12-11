@@ -1,0 +1,59 @@
+title: PLUME CASTLE FLASHHILL Bootkit - NetScaler File Artifacts
+id: 0826f987-51c7-4be7-96de-070391deb45d
+status: experimental
+description: |
+    Detects on-disk/in-RAM file artifacts of the FLASHHILL FreeBSD bootkit,
+    its SMOKEHILL trojanized tar utility, and the WINDHILL Apache backdoor
+    module deployed by the PRC-nexus cluster PLUME CASTLE (formerly UNC6851,
+    overlaps with Microsoft's Storm-2562) against Citrix NetScaler appliances.
+    FLASHHILL replaces /flash/boot/loader and re-infects the volatile RAM
+    root filesystem on every boot, surviving reboots, config resets, and
+    firmware upgrades. Requires file integrity monitoring / EDR agent
+    coverage capable of inspecting the NetScaler FreeBSD filesystem (most
+    orgs do NOT have this on appliance firmware - see falsepositives).
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
+author: MILO
+date: 2026-12-11
+tags:
+    - attack.persistence
+    - attack.t1542.003
+    - attack.defense-evasion
+    - attack.t1036
+logsource:
+    category: file_event
+detection:
+    selection_bootkit_paths:
+        TargetFilename|cased:
+            - '/flash/boot/loader'
+            - '/flash/boot/loader.bak'
+            - '/flash/nsconfig/.sigchk.disabled'
+            - '/netscaler/nsstart.sh'
+            - '/netscaler/nsstartpe.sh'
+            - '/var/python/bin/sh'
+            - '/var/python/bin/pyrs'
+            - '/var/netscaler/logon/LogonPoint/Logon.htm'
+            - '/var/netscaler/gui/vpn/mtmedia.html'
+    selection_windhill_module:
+        TargetFilename|cased|endswith:
+            - '/mod_auth_main.so'
+    selection_httpd_conf:
+        TargetFilename|cased:
+            - '/etc/httpd.conf'
+    condition: selection_bootkit_paths or selection_windhill_module or selection_httpd_conf
+falsepositives:
+    - /etc/httpd.conf modification alone is common during legitimate NetScaler
+      administration; treat as a signal only when combined with the other
+      bootkit paths above or when php_flag engine off / Require all denied
+      directives are specifically being commented out (see description for
+      the exact tamper pattern - this rule flags the file touch, not the
+      byte-level change, because standard file_event telemetry rarely carries
+      file content diffs).
+    - Most NetScaler appliances do not run a file-integrity-monitoring or EDR
+      agent capable of generating file_event telemetry on the FreeBSD
+      filesystem at all; this rule is only actionable where such coverage
+      (or NetScaler Console's built-in IoC scan) has been deployed.
+    - /var/python/bin/sh and /var/python/bin/pyrs do not exist in a clean
+      NetScaler install - creation of either path is high-confidence evidence
+      of this bootkit, not a benign administrative action.
+level: critical
