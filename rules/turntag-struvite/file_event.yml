@@ -1,0 +1,46 @@
+title: TURNTAG STRUVITE Attacker Tooling Hash - Identification Only
+id: 0ee8eae0-8dc4-479d-b10a-5121c485f181
+status: experimental
+description: |
+    Matches SHA-256 hashes of plc_read_write.py and plc_compare_tags.py, the two
+    Python scripts Dragos designates TURNTAG, the 10th known ICS-specific malware
+    family, attributed to the STRUVITE threat group. These scripts were run by the
+    attacker on THEIR OWN host to issue native CIP tag read/write requests against
+    internet-exposed Rockwell Automation CompactLogix/ControlLogix PLCs in the
+    second wave (July 28-31, 2026) of a campaign also affecting MicroLogix
+    controllers at 100+ US water utilities. Dragos explicitly states these hashes
+    are unlikely to appear in a victim environment, since the malware never
+    touches victim endpoints/EDR - it only speaks EtherNet/IP/CIP to controllers
+    over the network. This rule has low direct detection value on victim networks;
+    it exists for identification, attribution, and threat-intel correlation (e.g.
+    matching against threat-actor infrastructure, malware repositories, or
+    incident-response artifacts recovered from an attacker-controlled host), not
+    for expected hits in standard endpoint telemetry. See network_connection.yml
+    in this same folder for the actual victim-side behavioral detection logic.
+references:
+    - https://hub.dragos.com/hubfs/Reports/dragos-intel-brief-turntag-2026.pdf
+    - https://dragos.com/blog/turntag-ics-malware-struvite
+author: MILO
+date: 2026-12-10
+tags:
+    - attack.execution
+logsource:
+    category: file_event
+detection:
+    # SHA-256 hashes verified at exactly 64 hex chars each against the Dragos
+    # intel brief's hash table before publishing. These are attacker-host
+    # artifacts (identification/correlation use case), not expected victim
+    # endpoint events - see falsepositives/description above.
+    selection:
+        Hashes|contains:
+            - '4c0d67fdab92933c689ab94945bdf8d789aaded6ef280a153c5e103a342826d5'
+            - '185a1e95936d640b034a5ac66ad54fea1de4031b12aa16ebd42b331dc7cd3d1a'
+    condition: selection
+falsepositives:
+    - None expected to match on a victim network at all - these hashes are for
+      files run on the attacker's own host (not transferred to or executed on
+      victim endpoints). A hit on victim-side endpoint telemetry would be highly
+      unusual and worth investigating as a possible direct intrusion, but absence
+      of hits is the expected/default state; this rule's primary value is
+      identification and threat-intel correlation of recovered attacker artifacts.
+level: medium

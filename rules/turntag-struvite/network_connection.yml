@@ -1,0 +1,84 @@
+title: CIP Tag Write Service - TURNTAG/STRUVITE Pattern (Allowlist Required)
+id: 52bba162-f84c-454a-80a3-98d61212b0fe
+status: experimental
+description: |
+    Behavioral detection for the TURNTAG/STRUVITE technique: a Rockwell Automation
+    CompactLogix/ControlLogix controller will accept a CIP tag write from ANY host
+    that can reach it over EtherNet/IP (TCP 44818) if CIP Security is not enabled -
+    no exploit or credentials required. TURNTAG abuses this by issuing a Read Tag
+    (CIP service 0x4C) to record the current value, then a Write Tag (0x4D), Write
+    Tag Fragmented (0x53), or Read Modify Write Tag (0x4E) to overwrite it, usually
+    across a high number of tags in one session, followed by a second read pass
+    to verify the change stuck. This rule flags CIP write-class services (0x4D,
+    0x53, 0x4E) seen from any source host OUTSIDE the site's approved HMI /
+    engineering-workstation allowlist - the single most reliable discriminator
+    Dragos recommends, since legitimate operator traffic to these controllers
+    normally originates only from known engineering/HMI hosts.
+    FIELD NAMES ARE ILLUSTRATIVE. This logsource has no single standardized Sigma
+    taxonomy across OT monitoring tools (Dragos Platform, Claroty, Nozomi, Zeek
+    enip_cip.log, etc.) - map `cip_service`, `src_ip`, and `dst_port` to the actual
+    field names emitted by your ICS network monitoring/EDR product before
+    deploying.
+    The `allowed_engineering_hosts` filter below is commented out as a
+    documentation template, NOT a live selection - a literal placeholder
+    string in a src_ip-typed field would either fail conversion or never
+    match real IP values, silently defeating the filter and causing EVERY
+    CIP write-class request to alert (fail-open/alert-permissive) until a
+    site fills in its real allowlist and uncomments the filter. As shipped
+    this rule alerts on all qualifying CIP write-class traffic without that
+    filter - deploy only after adding your site's actual HMI/engineering-
+    workstation IP list and enabling the filter in the condition.
+    For the strongest signal, additionally correlate for a preceding Read Tag
+    (0x4C) on the same tags/session with a high per-session tag count, as Dragos
+    describes for TURNTAG's read-then-write-then-verify pattern; expressing that
+    multi-event session correlation is beyond plain Sigma detection-block syntax
+    and is left to the deploying SIEM's correlation/session-join capability.
+references:
+    - https://hub.dragos.com/hubfs/Reports/dragos-intel-brief-turntag-2026.pdf
+    - https://dragos.com/blog/turntag-ics-malware-struvite
+author: MILO
+date: 2026-12-10
+tags:
+    # Note: MITRE ATT&CK for ICS technique T0836 (Modify Parameter) is the
+    # conceptually correct mapping for this behavior, but the ICS-matrix
+    # technique IDs are not recognized by this repo's installed Sigma
+    # validator (sigma-cli/pySigma only loads Enterprise ATT&CK tactics/
+    # techniques at this version), so it is omitted here rather than
+    # published as a tag that fails `sigma check`. attack.impact (Enterprise)
+    # is used instead as the closest validator-accepted equivalent.
+    - attack.impact
+logsource:
+    category: network_connection
+    product: ics
+detection:
+    selection_cip_write_service:
+        protocol: 'tcp'
+        dst_port: 44818
+        cip_service:
+            - '0x4D'
+            - '0x53'
+            - '0x4E'
+    # --- SITE-SPECIFIC ALLOWLIST TEMPLATE (uncomment and populate before deploying) ---
+    # filter_allowed_engineering_hosts:
+    #     src_ip:
+    #         - '203.0.113.10'   # replace with real HMI host IP(s)
+    #         - '203.0.113.11'   # replace with real engineering workstation IP(s)
+    # condition: selection_cip_write_service and not filter_allowed_engineering_hosts
+    condition: selection_cip_write_service
+falsepositives:
+    - As shipped (allowlist filter commented out), this matches ALL CIP
+      write-class traffic to TCP/44818, including normal/approved HMI and
+      engineering-workstation writes - that is expected and by design until
+      the allowlist filter is populated and enabled. Severity below (medium)
+      reflects this as-shipped state; after enabling a real site allowlist
+      so only non-allowlisted sources alert, raise to high/critical per the
+      Dragos guidance that any CIP write-class request from outside the
+      approved engineering/HMI host list is a strong indicator of the
+      TURNTAG/STRUVITE technique.
+    - Legitimate engineering/maintenance activity (firmware updates, program
+      downloads, routine setpoint changes) from hosts not yet added to the
+      allowlist - keep the allowlist current to avoid alert fatigue.
+    - Third-party SCADA/HMI software performing normal tag writes from an
+      un-allowlisted jump host or new engineering workstation after IP reassignment.
+    - Vendor remote-support sessions conducted from outside the allowlist.
+level: medium
