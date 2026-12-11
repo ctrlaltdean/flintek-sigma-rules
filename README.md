@@ -1090,6 +1090,61 @@ until a site populates and enables a real HMI/engineering-workstation
 allowlist, and field names vary by ICS monitoring product (map before
 deploying).
 
+### NemesIIS - CVE-2026-142748 Mass IIS/ASP.NET Exploitation (Dec 2026)
+
+Critical unauthenticated RCE in classic ASP.NET on .NET Framework (IIS,
+Windows Server 2012-2025; ASP.NET Core/.NET 5+ not affected). Public exploit
+code and in-the-wild exploitation confirmed Dec 8-9 2026; mass exploitation
+across 2,200+ hosts reported within days. Post-exploitation includes
+ASP.NET machine-key theft, web shells, Cobalt Strike, and crypto miners.
+
+- `rules/nemesiis-cve-2026-142748/network_connection_c2.yml` - confirmed Cobalt Strike beacon C2 IP (critical)
+- `rules/nemesiis-cve-2026-142748/network_connection_threat_actor.yml` - Rapid7 confirmed threat-actor source IPs (high)
+- `rules/nemesiis-cve-2026-142748/network_connection_recon.yml` - single-edge scan-source IPs, high churn (medium)
+- `rules/nemesiis-cve-2026-142748/process_creation.yml` - w3wp.exe -> vbc.exe/cmd.exe exploit-compile chain, execution canary, machine-key registry theft
+- `rules/nemesiis-cve-2026-142748/webserver_requests.yml` - IIS request-path patterns (3-dot traversal, encoded Unicode quote chars, WinSxS references)
+
+**Sources:** Beazley Security (BSL-A1259), cyber-defence.io SIEM analysis, Rapid7 ETR.
+
+**Caveat:** recon/scan-source IPs are single-edge observations and churn fast - use for hunting context, not blocking.
+
+### PLUME CASTLE / FLASHHILL - SharePoint Zero-Day + NetScaler Firmware-Resistant Bootkit (Dec 2026)
+
+China-nexus espionage cluster (formerly UNC6851, Microsoft: Storm-2562)
+reported by GTIG/Mandiant Dec 10 2026. Exploited SharePoint CVE-2026-56164
+as a zero-day from May 2026, then pivoted into NetScaler/StoreFront to
+deploy FLASHHILL, a FreeBSD bootloader implant that survives reboots,
+config resets, and firmware upgrades, plus the in-memory-only COLDSTART
+Windows framework.
+
+- `rules/plume-castle-flashhill/file_event.yml` - FLASHHILL/SMOKEHILL/WINDHILL bootkit and webshell file paths
+- `rules/plume-castle-flashhill/proxy_sharepoint_exploit.yml` - SharePoint CVE-2026-56164 exploit request pattern
+- `rules/plume-castle-flashhill/network_connection_obfnet.yml` - suspected obfuscation-network source IPs
+- `rules/plume-castle-flashhill/process_access_coldstart_lsass.yml` - w3wp.exe/wsmprovhost.exe LSASS access (only log-visible side effect of memory-only COLDSTART)
+
+**Sources:** Google Cloud/GTIG blog (primary), The Hacker News, Security Affairs.
+
+**Caveat:** Google gated its full GTI IOC collection behind VirusTotal registered-user access; only openly-published indicators are covered here. COLDSTART itself has no static file/network signature (memory-only).
+
+### Contracon / Krybit - Exposed FortiGate Ransomware Staging Server (Dec 2026)
+
+SOCRadar found an unauthenticated ransomware staging server exposing stolen
+sessions/configs for 238 compromised FortiGate firewalls (27 countries),
+plus a previously-undocumented ransomware brand "Contracon" (modified
+The Gentlemen encryptor) and Krybit data-theft tooling. Persistence used a
+planted `forticloud-sync` admin account auto-restored daily via FortiOS
+Automation Stitches - a reused 2025 Fortinet auth-bypass TTP pattern
+(CVE-2024-55591/CVE-2025-24472), not a new vulnerability.
+
+- `rules/contracon-fortigate/fortios_admin_backdoor.yml` - planted `forticloud-sync` admin account / `Automatically Syncing` automation stitch
+- `rules/contracon-fortigate/file_event_ransomware.yml` - `.t3zkep` encrypted-file extension, `README-CONTRACON.txt` ransom note
+- `rules/contracon-fortigate/file_event_hashes.yml` - Contracon encryptor hashes
+- `rules/contracon-fortigate/network_connection.yml` - associated infrastructure
+
+**Sources:** BleepingComputer, SOCRadar.
+
+**Caveat:** initial access vector to the 238 firewalls is unconfirmed; the admin-account/automation-rule names are operator-chosen strings and could be renamed by a different actor.
+
 ## License
 
 Apache 2.0
