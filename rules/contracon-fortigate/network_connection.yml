@@ -1,0 +1,44 @@
+title: Contracon FortiGate Campaign - Operator Staging and Krybit Exfil Infrastructure
+id: e325b0a9-68d9-4a9b-bcca-ecd9efdd45ba
+status: experimental
+description: |
+    Detects outbound network connections to infrastructure SOCRadar identified
+    while analyzing the exposed Contracon ransomware affiliate's own staging
+    server: the staging server itself (185.103.164.75, AlexHost/AS200019,
+    PTR/reverse-DNS 'cling.com'), an address noted as the suspected destination
+    for a FortiGate automation exfiltration test (109.104.134.209), and the
+    Krybit data-theft client's upload server (65.108.233.211, observed on
+    TCP/8443). These are single-primary-source indicators (SOCRadar's own
+    report, republished by secondary aggregators) rather than independently
+    cross-confirmed by multiple vendors - treat hits as a strong lead to
+    investigate, not standalone proof of compromise. The staging server itself
+    is the researcher-discovered attacker workstation, not a mass C2 - a hit
+    against it indicates direct interaction with the operator's infrastructure
+    (e.g. from a compromised FortiGate performing an automation callout),
+    which did occur in the source dataset but is not something every
+    compromised device necessarily did.
+references:
+    - https://socradar.io/blog/contracon-ransomware-the-gentlemen-krybit/
+    - https://cyber.hendryadrian.com/article/21452/socradar-links-contracon-affiliate-operation-to-the-gentlemen-code-and-krybit
+    - https://cybersixt.com/a/dbVa4sjK8sKGStvesr56WF
+author: MILO
+date: 2026-12-11
+tags:
+    - attack.exfiltration
+    - attack.command-and-control
+    - attack.t1041
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp:
+            - '185.103.164.75'
+            - '109.104.134.209'
+    selection_krybit_port:
+        DestinationIp: '65.108.233.211'
+        DestinationPort: 8443
+    condition: selection or selection_krybit_port
+falsepositives:
+    - "Shared/rotated hosting IP space (AlexHost and similar low-cost VPS providers) could be reassigned to unrelated tenants after this campaign window - treat an old/stale hit with caution and corroborate with the FortiOS backdoor-account or ransomware-artifact rules in this same folder before escalating."
+    - "No independent second-vendor confirmation of these specific IPs was found at publish time (single primary source - SOCRadar). Validate liveness and ownership before using in a long-lived blocklist."
+level: high

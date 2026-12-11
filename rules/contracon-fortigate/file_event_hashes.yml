@@ -1,0 +1,37 @@
+title: Contracon FortiGate Campaign - Known EDR-Killer, ESXi Locker and Krybit Client Hashes
+id: b7638314-b592-4053-b03f-bc9de70c1c29
+status: experimental
+description: |
+    Detects known file hashes recovered from the exposed Contracon ransomware
+    affiliate staging server: an EDR-killing executable bundling vulnerable/
+    signed drivers (shared with The Gentlemen's toolset, used for BYOVD
+    endpoint-defense evasion), a Contracon-branded VMware ESXi locker derived
+    from The Gentlemen's codebase, and a Linux x86-64 build of the Krybit
+    data-exfiltration client. Requires hash-enriched file/process telemetry
+    (e.g. EDR with on-disk or on-execution hashing) - standard Windows/Linux
+    file-creation events typically do not carry a hash field, so this rule is
+    a no-op without that enrichment.
+references:
+    - https://cyber.hendryadrian.com/article/21452/socradar-links-contracon-affiliate-operation-to-the-gentlemen-code-and-krybit
+    - https://socradar.io/blog/contracon-ransomware-the-gentlemen-krybit/
+author: MILO
+date: 2026-12-11
+tags:
+    - attack.defense-impairment
+    - attack.t1685
+    - attack.exfiltration
+logsource:
+    category: file_event
+detection:
+    selection:
+        Hashes|contains:
+            - '14507130b07bba7199f96dc3da7aedfd230ec3bc3188378293cfb4c3314320c8'
+            - '470d681572ffde9b13e680d069be86bbba37120e4855e64efadc7aeb7cdf699d'
+            - '51589e0248f8362f2e5a99911ec6038e2551f6d5edc41b111a497258da6fffd0'
+    condition: selection
+falsepositives:
+    - None expected - these hashes are unique to the recovered attacker tooling.
+    - Single-primary-source (SOCRadar); not independently cross-confirmed by a
+      second vendor at publish time. Validate against a sandbox/VT lookup
+      before treating a hit as certain.
+level: critical

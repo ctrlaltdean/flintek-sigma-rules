@@ -1,0 +1,41 @@
+title: Contracon Ransomware - Encrypted File Extension and Ransom Note Artifacts
+id: 22f8b630-d0d0-4d06-b10a-f0a719c538b1
+status: experimental
+description: |
+    Detects file creation events matching the Contracon ransomware encryptor's
+    output: files renamed/appended with the '.t3zkep' extension (observed on
+    both Windows and VMware ESXi locker variants) and the ransom note filename
+    'README-CONTRACON.txt' (also deployed as an ESXi login-banner message on
+    29 observed hosts in the SOCRadar dataset). Contracon is a previously
+    undocumented affiliate brand whose Windows/ESXi encryptors are built on a
+    modified/rebranded copy of The Gentlemen's ransomware codebase; the
+    affiliate also used Krybit data-theft tooling for exfiltration prior to
+    encryption. Uses exact filename/extension matching, not bare substring
+    contains, to avoid matching unrelated files that merely mention the string.
+references:
+    - https://socradar.io/blog/contracon-ransomware-the-gentlemen-krybit/
+    - https://www.bleepingcomputer.com/news/security/exposed-ransomware-server-reveals-238-compromised-fortigate-firewalls/
+    - https://secnews.co.uk/2026/12/contracon-ransomware-exposed-server-238-fortigate-forticloud-sync-backdoor/
+author: MILO
+date: 2026-12-11
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    category: file_event
+detection:
+    selection_extension:
+        TargetFilename|endswith: '.t3zkep'
+    selection_ransomnote:
+        TargetFilename|endswith:
+            - '\README-CONTRACON.txt'
+            - '/README-CONTRACON.txt'
+    condition: selection_extension or selection_ransomnote
+falsepositives:
+    - None expected for the exact '.t3zkep' extension or exact 'README-CONTRACON.txt'
+      filename - these are attacker-chosen, non-standard strings not used by
+      legitimate software.
+    - A different affiliate reusing The Gentlemen's codebase could rebrand the
+      extension/note filename for a future campaign, in which case this rule
+      will not fire - treat a miss as inconclusive, not as evidence of a clean host.
+level: critical

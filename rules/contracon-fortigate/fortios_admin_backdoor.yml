@@ -1,0 +1,71 @@
+title: Contracon FortiGate Campaign - Planted forticloud-sync Backdoor Admin and Automation Stitch
+id: c65b8d55-f111-4f45-ac0e-d24fe389de20
+status: experimental
+description: |
+    Detects creation/use of a FortiOS super_admin account named "forticloud-sync"
+    (a service-impersonating name) or a FortiOS Automation Stitch/trigger named
+    "Automatically Syncing" / "Forticloud-Sync". SOCRadar documented this exact
+    persistence pattern on 18 of 60 recovered FortiGate configurations tied to
+    the Contracon ransomware affiliate's exposed staging server (Dec 2026): the
+    stitch fires daily (observed at 15:30) and silently recreates the backdoor
+    admin account and its fixed password even after deletion or password
+    rotation, surviving firmware updates and credential resets. A more
+    aggressive variant observed on one device re-triggers ~1 hour after any
+    configuration change and also re-enables external HTTPS/SSH/SNMP/FortiManager
+    management access.
+    This exact account/stitch naming also matches a March 2025 Forescout report
+    on the Mora_001/SuperBlack ransomware actor abusing the same pattern via
+    FortiOS auth-bypass CVE-2024-55591 and CVE-2025-24472 - SOCRadar treats this
+    as a REUSED TTP (technique-level match), not proof of common authorship, and
+    no exploit/brute-force tooling was found on the Contracon server to confirm
+    the actual initial-access vector into the 238 affected firewalls.
+references:
+    - https://socradar.io/blog/contracon-ransomware-the-gentlemen-krybit/
+    - https://www.bleepingcomputer.com/news/security/exposed-ransomware-server-reveals-238-compromised-fortigate-firewalls/
+    - https://secnews.co.uk/2026/12/contracon-ransomware-exposed-server-238-fortigate-forticloud-sync-backdoor/
+    - https://cyber.hendryadrian.com/article/21452/socradar-links-contracon-affiliate-operation-to-the-gentlemen-code-and-krybit
+author: MILO
+date: 2026-12-11
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.t1098
+logsource:
+    product: fortios
+    category: firewall
+detection:
+    selection_account:
+        # Exact match on the documented backdoor account name - operators can
+        # rename it, see falsepositives. Do not widen this to a bare `contains`.
+        user:
+            - 'forticloud-sync'
+        action:
+            - 'Add Local User'
+            - 'user_add'
+            - 'config_change'
+    selection_stitch:
+        # `msg|contains` is intentional, not an exact match: FortiOS
+        # automation-action log entries embed the stitch/trigger name inside
+        # a longer free-text message field. Note this also matches any
+        # extended/suffixed variant (e.g. 'Forticloud-Sync-Test') since
+        # |contains enforces no word boundary - treat a hit as a lead to
+        # manually confirm against the actual stitch/trigger object, not a
+        # guarantee the name is an exact copy of the documented string.
+        # Adjust the field name to match your ingest pipeline's actual schema.
+        msg|contains:
+            - 'Automatically Syncing'
+            - 'Forticloud-Sync'
+    condition: selection_account or selection_stitch
+falsepositives:
+    - A legitimate FortiCloud sync feature/integration exists and could coincidentally
+      use similar wording - verify the account's actual privilege level (this
+      backdoor is provisioned as super_admin) and whether it was provisioned
+      through FortiCloud's real workflow, not a locally-created local user/automation object.
+    - The operator can trivially rename the account or the stitch/trigger in a
+      different deployment of this TTP - SOCRadar explicitly frames these
+      names as "examples to search for, not an exhaustive list." A clean hit
+      on this rule is high-confidence; a miss does NOT mean the device is clean.
+      Pair with a manual audit of all local admin accounts and all Automation
+      Stitches/triggers, especially anything scheduled or firing on config-change
+      triggers, regardless of name.
+level: critical
