@@ -1045,6 +1045,51 @@ both cite Microsoft's original research - treat as corroborated
 republication, not independent discovery. OpenCode is legitimate software
 being abused; its mere presence on a host is not an indicator by itself.
 
+### Fortinet FortiManager/FortiAnalyzer Auth Bypass, CVE-2026-147577 (Dec 2026)
+
+Fortinet advisory FG-IR-26-290 (published Dec 9 2026, CVSS 9.6, CWE-287
+authentication bypass in the web admin GUI of FortiManager/FortiAnalyzer
+incl. Cloud variants) confirms in-the-wild exploitation on FortiManager via
+crafted HTTP/HTTPS requests, no login required. Affects 8.0.1-8.0.2 and
+7.6.8; fixed in 8.0.3/7.6.9. Added to CISA KEV Dec 10 2026, remediation due
+Dec 13. Fortinet published 4 confirmed attacker IPs and a dropped-file
+indicator directly in the advisory.
+
+- `rules/fortimanager-cve-2026-147577/network_connection.yml` - 4 confirmed attacker source IPs (critical)
+- `rules/fortimanager-cve-2026-147577/file_event.yml` - dropped file `/tmp/a_auth_keys.bak` (high)
+
+**Sources:** [Fortinet FG-IR-26-290](https://fortiguard.fortinet.com/psirt/FG-IR-26-290) (primary), SecurityWeek, SecurityAffairs.
+
+**Caveat:** IOCs are single-source (Fortinet's own advisory) though the
+advisory itself is authoritative/primary. No victim org named. Distinct
+from the separate, not-yet-exploited FG-IR-26-295 (CVE-2026-149137) on the
+same products.
+
+### TURNTAG ICS Malware / STRUVITE Threat Group - Rockwell PLC Campaign (Dec 2026)
+
+Dragos published an intel brief (Dec 9 2026) naming TURNTAG the 10th known
+ICS-specific malware family and STRUVITE the threat group behind it,
+covering a two-wave campaign from late July 2026: wave 1 locked operators
+out of ~1,800-2,000 MicroLogix controllers at 100+ US water utilities across
+12+ states (boil-water advisories, at least one plant offline); wave 2 (Jul
+28-31) used TURNTAG against 300+ CompactLogix controllers at water,
+wastewater, oil/gas, and manufacturing sites to silently alter stored tag
+values (97% of targeted controllers had at least one altered value).
+TURNTAG fails against CompactLogix with CIP Security enabled.
+
+- `rules/turntag-struvite/file_event.yml` - attacker-tooling SHA-256 hashes (identification/attribution only, not expected on victim networks - medium)
+- `rules/turntag-struvite/network_connection.yml` - behavioral CIP write-service detection (0x4D/0x53/0x4E on TCP 44818), requires a site-specific HMI/engineering-workstation allowlist before use (medium as-shipped)
+
+**Sources:** [Dragos intel brief](https://hub.dragos.com/hubfs/Reports/dragos-intel-brief-turntag-2026.pdf) / [Dragos blog](https://dragos.com/blog/turntag-ics-malware-struvite) (primary), SecurityWeek, The Hacker News, WIRED.
+
+**Caveat:** the hash rule has low direct victim-network detection value by
+design (attacker-host artifacts, not victim-side malware) - its purpose is
+threat-intel correlation. The behavioral CIP rule ships with its allowlist
+filter commented out as a template; it alerts on ALL qualifying CIP writes
+until a site populates and enables a real HMI/engineering-workstation
+allowlist, and field names vary by ICS monitoring product (map before
+deploying).
+
 ## License
 
 Apache 2.0
