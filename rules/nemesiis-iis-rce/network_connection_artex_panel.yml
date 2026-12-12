@@ -1,0 +1,39 @@
+title: NemesIIS - Confirmed ARTEX Panel and FleetAgent C2 Network Connection
+id: bb735242-46ba-4375-b439-a4634cf36a9e
+status: experimental
+description: |
+    Detects outbound connections to a specific ARTEX agentic-offensive-framework
+    panel and its FleetAgent V8 RAT C2 host, confirmed by eSentire TRU during
+    NemesIIS (CVE-2026-142748) exploitation. The panel at 179.43.140[.]215
+    served a self-signed TLS cert (CN=artex-panel, issued 2026-12-02) and
+    exploited 27 servers at 15 customers within ~4 hours on 2026-12-10,
+    dropping the same FleetAgent V8 RAT kit at two of those customers with C2
+    at 179.43.175[.]22 (already covered as a dropper host in
+    network_connection_delivery.yml - this rule narrows to the specific
+    confirmed-malicious role). 103.96.1[.]40 is a separate exploit source IP
+    tied to the same wave.
+references:
+    - https://www.esentire.com/blog/iis-it-over-yet-tracking-nemesiis-exploitation-and-post-compromise-activity
+author: MILO
+date: 2026-12-12
+tags:
+    - attack.command-and-control
+    - attack.t1105
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection_panel:
+        DestinationIp: '179.43.140.215'
+    selection_c2:
+        DestinationIp: '179.43.175.22'
+    selection_source:
+        DestinationIp: '103.96.1.40'
+    condition: 1 of selection_*
+falsepositives:
+    - None expected - these are attacker-controlled exploit/C2 infrastructure,
+      not shared/legitimate hosting. 179.43.175.22 may rotate; verify it is
+      still resolving/active before relying on this rule after a few days.
+level: critical

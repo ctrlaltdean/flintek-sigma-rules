@@ -1049,10 +1049,12 @@ deployment that persists past patching (Field Effect, Dec 10).
 
 - `rules/nemesiis-iis-rce/network_connection.yml` - cross-confirmed C2/mining-pool infrastructure (critical)
 - `rules/nemesiis-iis-rce/network_connection_delivery.yml` - payload-delivery/dropper hosts, lower confidence/fast-churning (medium)
+- `rules/nemesiis-iis-rce/network_connection_artex_panel.yml` - confirmed ARTEX agentic-offensive-framework panel + FleetAgent V8 RAT C2 (eSentire TRU, Dec 12 update; critical)
 - `rules/nemesiis-iis-rce/file_event.yml` - 19 known payload SHA-256 hashes
+- `rules/nemesiis-iis-rce/file_event_fleetagent.yml` - FleetAgent V8 RAT + stage-1 PowerShell stager hashes (eSentire TRU, Dec 12 update; critical)
 - `rules/nemesiis-iis-rce/webserver.yml` - exploit request pattern + web shell naming convention in IIS logs
 
-**Sources:** [Huntress](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet), [Field Effect](https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748), [Unit 42](https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/), [Bitdefender IOC CSV](https://github.com/bitdefender/malware-ioc/blob/master/2026_12-nemesiis-iocs.csv).
+**Sources:** [Huntress](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet), [Field Effect](https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748), [Unit 42](https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/), [Bitdefender IOC CSV](https://github.com/bitdefender/malware-ioc/blob/master/2026_12-nemesiis-iocs.csv), [eSentire TRU](https://www.esentire.com/blog/iis-it-over-yet-tracking-nemesiis-exploitation-and-post-compromise-activity).
 
 **Caveat:** this is mass, multi-actor opportunistic exploitation, not one
 campaign/one actor - the delivery-host IP population churns fast (days, not

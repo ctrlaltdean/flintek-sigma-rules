@@ -1,0 +1,34 @@
+title: NemesIIS - FleetAgent V8 RAT and PowerShell Stager File Hashes
+id: 99236635-aa97-49a2-812f-985c0a6b3c1a
+status: experimental
+description: |
+    Detects a new FleetAgent V8 RAT sample (dropped via a malicious WINMM.dll
+    side-loaded beside a genuine zoom.exe; a sibling WINMM.dll hash is already
+    covered in file_event.yml) and the stage-1 PowerShell stager, observed by
+    eSentire TRU during NemesIIS (CVE-2026-142748) exploitation by a confirmed
+    ARTEX agentic-offensive-framework panel. Requires
+    hash-enriched file telemetry (EDR with SHA-256 hashing enabled); standard
+    Windows Sysmon FileCreate events do not include hashes by default -
+    confirm your logsource actually populates the Hashes field before
+    relying on this rule.
+references:
+    - https://www.esentire.com/blog/iis-it-over-yet-tracking-nemesiis-exploitation-and-post-compromise-activity
+author: MILO
+date: 2026-12-12
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.stealth
+    - attack.t1574
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        Hashes|contains:
+            - '958313a5d79f9746dfc993f86b27f14a5b1afde8828c4ce6b1a250317eb2a93e'
+            - '49802358d111c1e28a9919f50cc3e42f146381ec27bf3135c32035866ff3f377'
+    condition: selection
+falsepositives:
+    - None expected for exact hash matches.
+level: critical

@@ -69,8 +69,22 @@ Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference
 - `aspnet_webadmin_b03f5f7f11d50a3a`
 - `/w[0-9a-f]{8}\.aspx$`
 
+## network_connection_artex_panel.yml — NemesIIS - Confirmed ARTEX Panel and FleetAgent C2 Network Connection
+
+**DestinationIp:**
+- `179.43.140.215` (ARTEX panel, self-signed cert CN=artex-panel, issued 2026-12-02)
+- `179.43.175.22` (FleetAgent C2; also listed as a dropper host above)
+- `103.96.1.40` (exploit source, same wave)
+
+## file_event_fleetagent.yml — NemesIIS - FleetAgent V8 RAT and PowerShell Stager File Hashes
+
+**Hashes:**
+- `958313a5d79f9746dfc993f86b27f14a5b1afde8828c4ce6b1a250317eb2a93e` (FleetAgent V8 RAT, winsvc.exe)
+- `49802358d111c1e28a9919f50cc3e42f146381ec27bf3135c32035866ff3f377` (stage-1 PowerShell stager)
+
 ## Sources
 
 - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
 - https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748
 - https://github.com/bitdefender/malware-ioc/blob/master/2026_12-nemesiis-iocs.csv
+- https://www.esentire.com/blog/iis-it-over-yet-tracking-nemesiis-exploitation-and-post-compromise-activity
