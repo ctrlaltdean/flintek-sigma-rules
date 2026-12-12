@@ -19,6 +19,47 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### Vite Dev Server Virtual-Module Injection RCE → Havoc (CVE-2026-140097, Dec 2026)
+
+Palo Alto Unit 42 observed in-the-wild exploitation of CVE-2026-140097 (CVSS
+9.1, on CISA KEV as of Dec 11 2026) against internet-exposed Vite dev
+servers. Attackers inject an `import` string via the
+`/@id/__vite-browser-external:`/`__vite-optional-peer-dep:` virtual-module
+endpoints for file read or RCE, then deliver a Rust loader (`cellbudget.exe`)
+that hides Stage-2 shellcode in a steganographic fake battery-chemistry
+dataset, ultimately running a customized Havoc Demon implant that beacons as
+fake Kubernetes API traffic and process-hollows a payload DLL into
+`dllhost.exe`.
+
+- `rules/vite-havoc-cve-2026-140097/webserver_requests.yml` - exploitation requests to the virtual-module/file-read endpoints
+- `rules/vite-havoc-cve-2026-140097/network_connection.yml` - exploit-source IP, Stage-1 staging IP, Stage-2 C2 domain
+- `rules/vite-havoc-cve-2026-140097/filehash.yml` - 5 SHA-256 hashes (loader, shellcode, dropper, 2 GodPotato builds)
+- `rules/vite-havoc-cve-2026-140097/process_creation.yml` - post-exploitation LOLBin chain + named payload execution
+
+**Caveat:** all indicators trace to a single primary source (Unit 42's Dec 10
+GitHub note); three secondary write-ups reproduce it verbatim, which
+confirms transcription accuracy, not independent vendor telemetry. Codex
+review passed on first pass, no fixes needed.
+
+### ShadowWraith & FrostyMorph — Secret Blizzard .NET tooling (Dec 2026)
+
+Microsoft Threat Intelligence published a reverse-engineering breakdown of
+Secret Blizzard (Turla/FSB Center 16) .NET espionage tooling: the
+ShadowWraith backdoor (used by sub-cluster Storm-2453, targeting Asia/Middle
+East) and the FrostyStash/STOCKSTAY multi-component framework (used by the
+Kazuar sub-cluster, targeting Europe/Asia/South America), both protected by
+a shared custom obfuscator, FrostyMorph/K1MORPHER.
+
+- `rules/secret-blizzard-shadowwraith-frostymorph/filehash.yml` - 6 SHA-256 hashes across ShadowWraith/FrostyStash components
+- `rules/secret-blizzard-shadowwraith-frostymorph/proxy_requests.yml` - ShadowWraith's config-reported C2 endpoint (compromised third-party WordPress site)
+
+**Caveat:** the C2 URL is not in Microsoft's own formal IOC table (hashes
+only) — it's reported by two independent secondary write-ups of the same
+Microsoft blog post, so treat it as medium confidence. Microsoft discloses
+no initial-access vector, IPs, file paths or process names. Codex flagged an
+overbroad split host/path selection on first pass, fixed to a single
+continuous-substring match and re-verified clean.
+
 ### Caspian Raven — Russia-linked cyber espionage campaign (Dec 2026)
 
 Suspected Russian state-aligned espionage actor tracked by Check Point

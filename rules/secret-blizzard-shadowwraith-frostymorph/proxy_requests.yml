@@ -1,0 +1,40 @@
+title: Secret Blizzard ShadowWraith Config-Reported C2 Endpoint
+id: c4b69911-9aad-4de7-b0e5-5de7d24fcae1
+status: experimental
+description: |
+    Detects outbound HTTP requests to the specific compromised-WordPress
+    subdomain and path that ShadowWraith's embedded configuration used as a
+    C2 endpoint, as reported by secondary analyses of Microsoft's 2026-12-11
+    write-up. The match is scoped to the exact subdomain + path, not the
+    parent domain smartrelease.jp, which is third-party legitimate
+    infrastructure the attacker abused and must not be blocklisted wholesale.
+    This indicator is single-source relative to Microsoft's own published IOC
+    table (Microsoft published only hashes in its official table; the C2 URL
+    comes from two independent secondary write-ups of the same report) -
+    validate against your own proxy/DNS logs before treating a hit as
+    confirmed compromise rather than a false positive from report transcription.
+references:
+    - https://threatnoir.com/article/shadowwraith-frostymorph-reverse-engineering-secret-blizzard-s-net-arsenal-370ab3
+    - https://kyberkit.com/clanky/secret-blizzard-turla-shadowwraith-frostystash-net-malware
+    - https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+author: MILO
+date: 2026-12-11
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    # Single continuous substring (host immediately followed by path) rather
+    # than two independently-ORed/ANDed fragments - matching the host or the
+    # path fragment alone would be overbroad (e.g. the path fragment is a
+    # stock ACF-Pro plugin path that exists on many unrelated WordPress sites).
+    selection:
+        c-uri|contains: 'ai104xrppc.smartrelease.jp/wcnnp/wp-content/plugins/advanced-custom-fields-pro/acd.php'
+    condition: selection
+falsepositives:
+    - Low risk of collision given the specificity of the subdomain and path,
+      but this is a compromised legitimate site; if the actor rotates off this
+      specific host/path the rule will miss follow-on activity. Do not block
+      the parent domain smartrelease.jp itself.
+level: high
