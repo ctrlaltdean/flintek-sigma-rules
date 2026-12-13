@@ -1,0 +1,33 @@
+title: StormBamboo Nepal-Tibet Flood Phishing - HEADACHE/SLIVER File Hash Match
+id: 3fcba9a2-51aa-46e1-8e34-505435924f52
+status: experimental
+description: |
+    Detects file creation/write of known StormBamboo HEADACHE loader and SLIVER
+    shellcode samples from the Sept 2026 Nepal-Tibet flood phishing campaign, by
+    SHA-256. Requires hash-enriched EDR telemetry (standard Windows Sysmon
+    FileCreate events do not include hashes by default) - confirm the source
+    logsource actually populates a hash field before relying on this rule.
+references:
+    - https://www.volexity.com/blog/2026/12/10/stormbamboo-exploits-a-disaster-in-nepal-for-targeted-spear-phishing/
+author: MILO
+date: 2026-12-13
+tags:
+    - attack.execution
+    - attack.t1027
+    - attack.defense-impairment
+    - attack.t1564.001
+logsource:
+    category: file_event
+detection:
+    selection:
+        Hashes|contains:
+            - '2DE6314CFCEE03ADADDA4CCF2DBDA18B8770E679019A84018DCB3DAAA726DF7E'
+            - '380B87F8D7E457734B55B2D855355EB720B143E5AE489D64FA40EE15A177A47F'
+            - '5ADD737BF1CCFB3C2C44B866FDF00804EDF831D3BA6E95E1E0D75993D597D897'
+            - 'D1616108289CDEE7AA306F2EEC5C3D443A277D793ABD16776C539F9AAEB08D8B'
+            - '8D6E11A67E154DBB6CB726879856094B150B01E8EB55BF5BD8BDD3A2B01ED703'
+            - 'C6C58005C9C4652A56DE670C1239C919E58C759E26245BA86A044A5E9F5F911F'
+    condition: selection
+falsepositives:
+    - None expected - SHA-256 match on attacker-authored malware samples.
+level: critical

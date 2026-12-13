@@ -1,0 +1,46 @@
+title: StormBamboo Nepal-Tibet Flood Phishing - Related Attributed Domains (Lower Confidence)
+id: 5075b52d-a3da-4f11-b85a-938f30fadce2
+status: experimental
+description: |
+    Detects DNS queries for domains Volexity's IOC export lists as attributed to
+    StormBamboo infrastructure, but without the same delivery-chain/C2 technical
+    detail given for the confirmed domains in dns_queries.yml. Single-source
+    (Volexity IOC CSV only, no narrative confirmation in the blog text). Kept
+    separate so a hit here is not mislabeled with the same severity as a
+    confirmed C2 domain hit.
+references:
+    - https://github.com/volexity/threat-intel/blob/main/2026/2026-12-10%20StormBamboo/iocs.csv
+author: MILO
+date: 2026-12-13
+tags:
+    - attack.command-and-control
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'ngawang-gaden.blog'
+            - 'www.ngawang-gaden.blog'
+            - 'prosperousera.com'
+            - 'dorje-shugden.com'
+            - 'tibethumanrights.com'
+            - 'chromehearts.live'
+            - 'niccenter.net'
+            - 'my-privostore.xyz'
+            - 'tibetanbuddhismindia.org'
+    selection_subdomain:
+        query|endswith:
+            - '.ngawang-gaden.blog'
+            - '.prosperousera.com'
+            - '.dorje-shugden.com'
+            - '.tibethumanrights.com'
+            - '.chromehearts.live'
+            - '.niccenter.net'
+            - '.my-privostore.xyz'
+            - '.tibetanbuddhismindia.org'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - Low but nonzero - these domains lack the direct delivery/C2 confirmation of the primary IOC
+      set and were not independently re-verified; treat a hit as a lead to investigate, not
+      confirmed compromise. Attribution relies solely on Volexity's registration-pattern analysis.
+level: medium

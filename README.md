@@ -19,6 +19,31 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### StormBamboo Nepal-Tibet Flood Phishing Campaign (Dec 2026)
+
+Volexity published full technical details (Dec 10, 2026) of a China-nexus
+threat actor, StormBamboo (overlaps Bronze Highland, Daggerfly, Evasive
+Panda), exploiting the deadly August 2026 Nepal-Tibet floods as spear-phishing
+bait against 200+ mostly Tibetan/Nepalese targets. A compromised Bagmati
+Provincial Government (Nepal) email account distributed a tar.gz-nested-ZIP
+(stripping Windows Mark-of-the-Web) delivering the HEADACHE loader, which
+downloads Donut-packed SLIVER shellcode for C2. The same 2026 toolset also
+includes VSHELL and NIMPLANT, distributed via a fake Lantern VPN site and a
+strategic web compromise of a Tibetan news organization.
+
+- `rules/stormbamboo-nepal-tibet-flood-dec2026/dns_queries.yml` - confirmed C2/delivery domains (blog.tibetanmonasteries.com, cloudshare.sbs, tibet-library.shop, lantern.it.com)
+- `rules/stormbamboo-nepal-tibet-flood-dec2026/dns_queries_related.yml` - lower-confidence attributed domains (single-source IOC list, no delivery-chain detail)
+- `rules/stormbamboo-nepal-tibet-flood-dec2026/network_connection.yml` - 4 C2/payload-hosting IPs
+- `rules/stormbamboo-nepal-tibet-flood-dec2026/filehash.yml` - 6 SHA-256 hashes (HEADACHE loader + SLIVER shellcode samples)
+- `rules/stormbamboo-nepal-tibet-flood-dec2026/proxy_requests.yml` - malicious archive paths on compromised legitimate government/telecom infrastructure (host+filename AND-gated; do not blocklist the bare parent domains)
+
+**Caveat:** all indicators single-sourced to Volexity (no independent second
+vendor had published on this specific Sept 2026 wave as of Dec 13, 2026,
+though Volexity is a long-time primary tracker of this actor). Codex flagged
+an overbroad `c-uri|contains` match on proxy_requests.yml and a redundant
+port-specific OR branch on network_connection.yml on first pass; both fixed
+(host+filename AND-gating; IP-only condition) and re-reviewed clean.
+
 ### Vite Dev Server Virtual-Module Injection RCE → Havoc (CVE-2026-140097, Dec 2026)
 
 Palo Alto Unit 42 observed in-the-wild exploitation of CVE-2026-140097 (CVSS

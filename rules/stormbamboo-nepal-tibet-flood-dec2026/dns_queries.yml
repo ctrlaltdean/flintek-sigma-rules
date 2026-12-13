@@ -1,0 +1,44 @@
+title: StormBamboo Nepal-Tibet Flood Phishing - Confirmed C2/Delivery DNS Lookup
+id: b5ecd3c0-cfa1-4100-878e-edf352818f5b
+status: experimental
+description: |
+    Detects DNS queries for domains Volexity confirmed as StormBamboo-controlled
+    SLIVER/VSHELL C2 and payload delivery infrastructure used in the Sept 2026
+    Nepal-Tibet flood-themed spear-phishing campaign (HEADACHE loader -> SLIVER)
+    and the related 2026 VSHELL/NIMPLANT distribution (fake Lantern VPN site,
+    Tibetan news site strategic web compromise). Exact-match plus endswith
+    subdomain match to avoid false positives on unrelated domains that merely
+    contain these strings.
+references:
+    - https://www.volexity.com/blog/2026/12/10/stormbamboo-exploits-a-disaster-in-nepal-for-targeted-spear-phishing/
+    - https://thehackernews.com/2026/12/china-linked-hackers-use-nepal-tibet.html
+author: MILO
+date: 2026-12-13
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.initial-access
+    - attack.t1566.002
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'blog.tibetanmonasteries.com'
+            - 'file.tibetanmonasteries.com'
+            - 'tibetanmonasteries.com'
+            - 'cloudshare.sbs'
+            - 'tibet-library.shop'
+            - 'lantern.it.com'
+    selection_subdomain:
+        query|endswith:
+            - '.tibetanmonasteries.com'
+            - '.cloudshare.sbs'
+            - '.tibet-library.shop'
+            - '.lantern.it.com'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - these are StormBamboo-registered/controlled domains with no legitimate use.
+      lantern.it.com specifically impersonates the unrelated legitimate Lantern VPN project; do not
+      confuse with legitimate getlantern.org infrastructure.
+level: critical

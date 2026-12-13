@@ -1,0 +1,100 @@
+title: StormBamboo Nepal-Tibet Flood Phishing - Malicious Delivery Path Request
+id: a1f2c4de-7b89-4e21-9c6a-3d8e5f0b2c17
+status: experimental
+description: |
+    Detects HTTP requests for the specific malicious archive paths used in the
+    Sept 2026 StormBamboo Nepal-Tibet flood phishing campaign and related 2026
+    waves. Each selection requires the host AND the exact archive filename to
+    both appear in the request (contains|all) rather than matching either alone,
+    so a coincidental substring hit on just the host or just a generic filename
+    does not fire. Several of these paths are served from LEGITIMATE, COMPROMISED
+    third-party infrastructure (Indian/Nepalese government and telecom sites) -
+    never block the bare parent domain (e.g. hr.aiimsraipur.edu.in, doca.gov.in,
+    oorja.bsnl.in, nird.gov.in, vizagcitypolice.gov.in, agaeapts.gov.in,
+    cdn.jazenetworks.com, it.dalailama.com are legitimate orgs whose infra was
+    abused for hosting).
+references:
+    - https://www.volexity.com/blog/2026/12/10/stormbamboo-exploits-a-disaster-in-nepal-for-targeted-spear-phishing/
+author: MILO
+date: 2026-12-13
+tags:
+    - attack.initial-access
+    - attack.t1566.002
+logsource:
+    category: proxy
+detection:
+    selection_aiimsraipur_deceased:
+        c-uri|contains|all:
+            - 'hr.aiimsraipur.edu.in'
+            - 'Information%20on%20the%20deceased.tar.gz'
+    selection_aiimsraipur_appform:
+        c-uri|contains|all:
+            - 'hr.aiimsraipur.edu.in'
+            - 'img/Application%20Form.zip'
+    selection_doca_reimbursement:
+        c-uri|contains|all:
+            - 'doca.gov.in'
+            - 'Reimbursement%20Plan.zip'
+    selection_doca_itinerary:
+        c-uri|contains|all:
+            - 'doca.gov.in'
+            - 'file/Itinerary'
+    selection_doca_appform:
+        c-uri|contains|all:
+            - 'doca.gov.in'
+            - 'img/Application%20Form.zip'
+    selection_nird_sms_appform:
+        c-uri|contains|all:
+            - 'nird.gov.in'
+            - 'SMS/PDF/Application%20Form.zip'
+    selection_nird_file_appform:
+        c-uri|contains|all:
+            - 'nird.gov.in'
+            - 'file/Application%20Form.zip'
+    selection_bsnl_billing:
+        c-uri|contains|all:
+            - 'oorja.bsnl.in'
+            - 'tmp/Billing%20Information.zip'
+    selection_jaze_billing:
+        c-uri|contains|all:
+            - 'cdn.jazenetworks.com'
+            - 'Billing%20Information.zip'
+    selection_jaze_appform:
+        c-uri|contains|all:
+            - 'cdn.jazenetworks.com'
+            - 'Application%20Form.zip'
+    selection_aiimsraipur_main_upload:
+        c-uri|contains|all:
+            - 'www.aiimsraipur.edu.in'
+            - 'upload/AIIMS_Raipur.zip'
+    selection_vizag_case:
+        c-uri|contains|all:
+            - 'vizagcitypolice.gov.in'
+            - 'file/Case%20Details.zip'
+    selection_agaeapts_sponsorship:
+        c-uri|contains|all:
+            - 'agaeapts.gov.in'
+            - 'Downloads/Sponsorship%20Details.zip'
+    selection_dalailama_cpresources:
+        c-uri|contains|all:
+            - 'it.dalailama.com'
+            - 'cpresources/application%20form.zip'
+    selection_dalailama_travels:
+        c-uri|contains|all:
+            - 'it.dalailama.com'
+            - '2009_Italy/Application-Form.zip'
+    selection_cloudshare_shellcode:
+        c-uri|contains|all:
+            - 'cdn.cloudshare.sbs'
+            - 'dsfds=15559'
+    selection_cloudshare_js:
+        c-uri|contains|all:
+            - 'cdn.cloudshare.sbs'
+            - 'adjust_static_windows.js'
+    condition: 1 of selection_*
+falsepositives:
+    - None expected - every selection requires both the host and a specific attacker-staged
+      filename/path together, not either alone. Do not widen any selection to a bare-domain
+      match on the compromised legitimate government/telecom hosts listed above; that would
+      false-positive on all of that org's unrelated legitimate traffic.
+level: high

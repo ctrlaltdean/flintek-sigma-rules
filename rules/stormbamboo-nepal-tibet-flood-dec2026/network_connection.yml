@@ -1,0 +1,34 @@
+title: StormBamboo Nepal-Tibet Flood Phishing - VSHELL/NIMPLANT/HEADACHE C2 IP Connection
+id: e9a56b41-8d1c-4e65-ade8-78fcc3ed164a
+status: experimental
+description: |
+    Detects outbound connections to IP:port pairs Volexity observed as StormBamboo
+    VSHELL/NIMPLANT C2 or HEADACHE payload-hosting infrastructure for the 2026
+    Nepal-Tibet flood phishing campaign and related VSHELL/NIMPLANT distribution
+    (fake Lantern VPN site, LNK-sideload chains).
+    92.38.178.53 was specifically observed on port 65532 for VSHELL C2 and
+    38.180.190.94 on port 55662 for stager retrieval - use those ports as a
+    hunting aid in log review, not as a rule condition, since IP-only matching
+    already catches the activity and ports/hosting can be reassigned over time.
+references:
+    - https://www.volexity.com/blog/2026/12/10/stormbamboo-exploits-a-disaster-in-nepal-for-targeted-spear-phishing/
+author: MILO
+date: 2026-12-13
+tags:
+    - attack.command-and-control
+    - attack.t1105
+logsource:
+    category: network_connection
+detection:
+    selection_ip:
+        DestinationIp:
+            - '92.38.178.53'
+            - '13.215.177.53'
+            - '38.180.190.94'
+            - '172.245.118.81'
+    condition: selection_ip
+falsepositives:
+    - None expected - these IPs were observed exclusively hosting/serving StormBamboo payloads and
+      C2 traffic at the time of Volexity's investigation. Reassignment risk increases over time;
+      re-verify liveness before treating an old hit as current compromise.
+level: critical
