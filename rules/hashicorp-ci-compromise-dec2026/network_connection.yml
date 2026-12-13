@@ -7,17 +7,24 @@ description: |
     hashibot-web) on 5 Dec 2026 to steal CI/CD secrets and cloud identity tokens from
     12 HashiCorp repositories (Vault, Packer, Consul, Terraform providers, dev-portal).
     Cross-sourced by Aikido Security and StepSecurity from independent reconstruction
-    of public GitHub run metadata.
+    of public GitHub run metadata. Updated 2026-12-12 to add the three IP indicators
+    HashiCorp itself published in HCSEC-2026-64 (154.192.25.245, 84.75.40.249, plus
+    the already-tracked 32.197.127.15) after the bulletin was expanded on 2026-12-09
+    to cover a second, related unauthorized-access incident in the HCP Terraform
+    environment.
 references:
     - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
     - https://www.stepsecurity.io/blog/hashicorp-ci-bot-compromise-timeline
+    - https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844
+    - https://www.kodemsecurity.com/resources/hashicorp-ci-breach
 author: MILO
 date: 2026-12-07
+modified: 2026-12-12
 tags:
     - attack.exfiltration
     - attack.t1041
     - attack.command-and-control
-    - attack.t1071-001
+    - attack.t1071.001
 logsource:
     category: network_connection
     product: linux
@@ -29,10 +36,18 @@ detection:
             - 18739
     selection_ip_test:
         DestinationIp: '82.47.0.124'
+    selection_ip_hashicorp_bulletin:
+        DestinationIp:
+            - '154.192.25.245'
+            - '84.75.40.249'
     condition: 1 of selection_*
 falsepositives:
     - Unlikely; these are attacker-controlled hosts observed only in this incident,
       not shared/legitimate infrastructure. 82.47.0.124 was a RedSwitches VPS used
       for a single test POST — verify it is still attacker-controlled before relying
-      on it long-term as IPs get reassigned.
+      on it long-term as IPs get reassigned. 154.192.25.245 is a Pakistani ISP
+      (Nayatel) fixed-line address and 84.75.40.249's geolocation is disputed across
+      sources — both came only from HashiCorp's own bulletin with no role given, so
+      confirm against your own CI/cloud logs rather than treating as self-evidently
+      malicious scanning infrastructure.
 level: high

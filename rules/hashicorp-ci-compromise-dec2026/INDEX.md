@@ -7,6 +7,8 @@ Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference
 **query:**
 - `7feffc3d6d4b50.app.lhr.life`
 - `196135808be492.app.lhr.life`
+- `euploading.com`
+- `.euploading.com`
 
 ## filehash.yml — HashiCorp CI/CD Compromise - Malicious Workflow File Hashes
 
@@ -22,6 +24,8 @@ Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference
 **DestinationIp:**
 - `32.197.127.15`
 - `82.47.0.124`
+- `154.192.25.245`
+- `84.75.40.249`
 
 **DestinationPort:**
 - `8443`
@@ -42,3 +46,6 @@ Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference
 
 - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
 - https://www.stepsecurity.io/blog/hashicorp-ci-bot-compromise-timeline
+- https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844
+- https://opensourcemalware.com/blog/hashicorp-suffers-multiple-hacks
+- https://www.kodemsecurity.com/resources/hashicorp-ci-breach
