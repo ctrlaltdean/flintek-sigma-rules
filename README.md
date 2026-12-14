@@ -44,6 +44,29 @@ an overbroad `c-uri|contains` match on proxy_requests.yml and a redundant
 port-specific OR branch on network_connection.yml on first pass; both fixed
 (host+filename AND-gating; IP-only condition) and re-reviewed clean.
 
+### Vite _sw_rpc AI-Credential Backdoor (CVE-2026-140097, Dec 2026)
+
+A second, distinct implant family for the same Vite virtual-module injection CVE
+(see the Havoc entry below for the first). Lupovis observed exploitation starting
+12 Dec 2026 15:41 UTC delivering a no-C2 implant that listens on a hidden
+`/_sw_rpc` path and hunts specifically for AI coding tool credentials (Claude
+Code, OpenAI Codex, Google Antigravity, Gemini CLI) before escalating to root via
+passwordless sudo or the Docker socket, then exfiltrating the victim's SSH
+private key. Results return inline in the HTTP response — there is no outbound
+C2 connection by design.
+
+- `rules/vite-sw-rpc-ai-credential-backdoor/webserver_requests.yml` - `/_sw_rpc` request pattern and virtual-module injection markers
+- `rules/vite-sw-rpc-ai-credential-backdoor/network_connection_relays.yml` - 48 inbound relay IPs observed by Lupovis (mostly compromised third-party servers, expect churn)
+- `rules/vite-sw-rpc-ai-credential-backdoor/file_event_persistence.yml` - sudoers drop file / operator SSH key appended to authorized_keys
+
+**Caveat:** all indicators single-sourced to Lupovis (13 Dec 2026); corroborated
+by The Hacker News' write-up, which itself cites the same Lupovis research
+(not a fully independent second source). CISA's KEV addition independently
+confirms active exploitation of the underlying CVE generally, not these
+specific 48 IPs. Codex review passed clean on first pass (valid UUIDv4s,
+correct SourceIp field direction for inbound traffic, no overbroad domain/IP
+substring matches, no hash-length issues).
+
 ### Vite Dev Server Virtual-Module Injection RCE → Havoc (CVE-2026-140097, Dec 2026)
 
 Palo Alto Unit 42 observed in-the-wild exploitation of CVE-2026-140097 (CVSS

@@ -1,0 +1,37 @@
+title: Vite _sw_rpc Backdoor Host Persistence Artifacts (CVE-2026-140097)
+id: fbdefe3e-7087-4a2b-903f-7e806e508817
+status: experimental
+description: |
+    Detects host-level persistence artifacts left by the _sw_rpc implant after
+    successful exploitation of CVE-2026-140097: a NOPASSWD sudoers drop file, or
+    the operator's known ed25519 public key appended to an authorized_keys file.
+    Requires file-integrity/EDR telemetry that captures file content or the
+    TargetFilename plus content match; a bare file-creation event without content
+    inspection will not catch the authorized_keys append (it modifies an existing
+    file rather than creating a new one).
+references:
+    - https://lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.persistence
+    - attack.t1098.004
+    - attack.privilege-escalation
+    - attack.t1548.003
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection_sudoers_drop:
+        TargetFilename|contains: '/sudoers.d/99-'
+    selection_ssh_key_append:
+        TargetFilename|endswith:
+            - '/.ssh/authorized_keys'
+        Content|contains: 'AAAAC3NzaC1lZDI1NTE5AAAAIP5tzeQzmweqOAYb4as9E+qLHetux71IlzpWhlT3hHat'
+    condition: selection_sudoers_drop or selection_ssh_key_append
+falsepositives:
+    - Legitimate sudoers/authorized_keys administration naming files similarly
+      (sudoers.d/99- prefix is not unique to this campaign) -- the SSH key content
+      match is the high-confidence half of this rule; the sudoers filename match
+      alone is lower confidence and should be reviewed, not auto-actioned.
+level: critical

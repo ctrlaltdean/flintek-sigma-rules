@@ -1,0 +1,44 @@
+title: Vite Dev Server _sw_rpc Backdoor Request Pattern (CVE-2026-140097)
+id: 3fcc8bcb-e04e-44ad-b66b-eb3d0270073b
+status: experimental
+description: |
+    Detects HTTP requests matching the _sw_rpc implant delivered through Vite's
+    CVE-2026-140097 virtual-module injection flaw. The implant hooks
+    http(s).Server.prototype.emit and listens on a hidden /_sw_rpc path; initial
+    delivery/fingerprinting requests use the __vite-browser-external and
+    __vite-optional-peer-dep virtual module paths with injected payload markers.
+    Distinct from the earlier Havoc/C2 payload on this same CVE (see
+    rules/vite-havoc-cve-2026-140097) -- this implant has no outbound C2, results
+    return inline in the HTTP response.
+references:
+    - https://lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity
+    - https://thehackernews.com/2026/12/attackers-exploit-critical-vite-bug-to.html
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.execution
+    - attack.t1059
+logsource:
+    category: webserver
+detection:
+    selection_sw_rpc_path:
+        cs-uri-stem|contains: '/_sw_rpc'
+    selection_sw_rpc_method:
+        cs-method: 'POST'
+    selection_injection_markers:
+        cs-uri-stem|contains:
+            - '/@id/__vite-browser-external:'
+            - '/@id/__vite-optional-peer-dep:'
+    selection_injection_payload_strings:
+        cs-uri-stem|contains:
+            - 'import.meta.glob'
+            - 'globalThis._swPostHooked'
+            - 'globalThis._swErrGuarded'
+    condition: (selection_sw_rpc_path and selection_sw_rpc_method) or (selection_injection_markers and selection_injection_payload_strings)
+falsepositives:
+    - Legitimate internal use of Vite virtual modules is extremely rare to see from
+      external/unexpected source IPs; review source IP context before escalating.
+    - Security researchers/scanners probing for this CVE on your own infrastructure.
+level: critical
