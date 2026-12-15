@@ -1,0 +1,31 @@
+title: UAC-0244 Ukrainian Queens - socks_tunnel and Lure Hosting Network Connection
+id: 47a6377e-58d5-4d60-ad31-9784aad24677
+status: experimental
+description: |
+    Detects outbound connections to the socks_tunnel Python SOCKS5 reverse
+    proxy implant's dedicated TLS C2 IP, and (lower confidence) to the IP
+    hosting the "Ukrainian Queens" lure page.
+references:
+    - https://blog.synapticsystems.de/swipe-right-for-silentloop-inside-uac-0244s-ukrainian-queens-campaign
+author: MILO
+date: 2026-12-15
+tags:
+    - attack.command-and-control
+    - attack.t1071
+    - attack.lateral-movement
+logsource:
+    category: network_connection
+detection:
+    selection_socks_tunnel_c2:
+        DestinationIp: '46.8.229.17'
+        DestinationPort: 8443
+    selection_lure_hosting:
+        DestinationIp: '92.223.84.254'
+    condition: selection_socks_tunnel_c2 or selection_lure_hosting
+falsepositives:
+    - 'selection_socks_tunnel_c2: none expected - dedicated, pinned-CA implant C2 IP:port pair.'
+    - 'selection_lure_hosting: higher false-positive risk - 92.223.84.254 is shared
+      hosting infrastructure (Gcore, AS199524), not an attacker-dedicated host. Treat
+      a hit here as supporting evidence (e.g. alongside the lure domain in the DNS
+      rule), not standalone proof of compromise.'
+level: high

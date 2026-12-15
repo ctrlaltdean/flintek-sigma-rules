@@ -1,0 +1,43 @@
+title: UAC-0244 Ukrainian Queens - Lure and SilentLoop C2 DNS Query
+id: 8683be43-fbdf-4098-aeb1-97b5682d310f
+status: experimental
+description: |
+    Detects DNS queries to UAC-0244 "Ukrainian Queens" / SilentLoop campaign
+    infrastructure: the re-registered lure domain used by both the Windows
+    dropper and the Android APK, SilentLoop's primary WebSocket C2 domain,
+    its Telegram-only fallback C2 domain (currently on registry serverHold
+    but kept for retro-hunting), and CamelSpy's Android exfil domain.
+references:
+    - https://blog.synapticsystems.de/swipe-right-for-silentloop-inside-uac-0244s-ukrainian-queens-campaign
+    - https://cert.gov.ua/article/6288271
+author: MILO
+date: 2026-12-15
+tags:
+    - attack.initial-access
+    - attack.t1566
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: dns
+detection:
+    # Exact match for the bare domain, |endswith for subdomains - never a
+    # bare |contains on a domain string (matches unrelated substrings).
+    selection_exact:
+        query:
+            - 'ukrainian-queens.com'
+            - 'fdghertherthrthertherthert.shop'
+            - 'akgdsakfnsdkfgnsdgnjanfjabgjsdnfkdsagjdanfsanf.top'
+            - 'mdm-server-update-telemetry-bbestlite.sbs'
+    selection_subdomain:
+        query|endswith:
+            - '.ukrainian-queens.com'
+            - '.fdghertherthrthertherthert.shop'
+            - '.akgdsakfnsdkfgnsdgnjanfjabgjsdnfkdsagjdanfsanf.top'
+            - '.mdm-server-update-telemetry-bbestlite.sbs'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - all four domains are attacker-registered/attacker-controlled
+      for this campaign. Note the .top domain was placed on registry serverHold
+      as of 2026-12-13 and currently does not resolve; the rule is kept for
+      retro-hunting against historical DNS logs.
+level: critical

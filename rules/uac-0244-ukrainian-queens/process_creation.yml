@@ -1,0 +1,45 @@
+title: UAC-0244 Ukrainian Queens - SilentLoop Scheduled Task PowerShell Execution
+id: 4b782c8a-b3f5-4616-9e5e-560c126f038a
+status: experimental
+description: |
+    Detects the concrete process-creation pattern the UAC-0244 "Ukrainian
+    Queens" dropper (UkrainianQueens.exe) registers for SilentLoop
+    persistence: a non-admin scheduled task named
+    "MicrosoftEdgeUpdateMachineUA" (mimicking the legitimate
+    "MicrosoftEdgeUpdateTaskMachineUA") that launches powershell.exe, parented
+    by conhost.exe --headless, against the script dropped to
+    C:\ProgramData\ua\client.ps1.
+references:
+    - https://blog.synapticsystems.de/swipe-right-for-silentloop-inside-uac-0244s-ukrainian-queens-campaign
+author: MILO
+date: 2026-12-15
+tags:
+    - attack.persistence
+    - attack.t1053.005
+    - attack.execution
+    - attack.t1059.001
+    - attack.stealth
+    - attack.t1036.004
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith: '\conhost.exe'
+        ParentCommandLine|contains: '--headless'
+    selection_child:
+        Image|endswith: '\powershell.exe'
+        CommandLine|contains|all:
+            - '-ExecutionPolicy Bypass'
+            - 'client.ps1'
+    selection_path:
+        CommandLine|contains: 'C:\ProgramData\ua\client.ps1'
+    condition: selection_parent and selection_child and selection_path
+falsepositives:
+    - None expected for the exact combination of conhost.exe --headless parent,
+      powershell.exe -ExecutionPolicy Bypass against client.ps1, and the
+      literal C:\ProgramData\ua\client.ps1 path together. Any one condition
+      alone (e.g. conhost --headless, or -ExecutionPolicy Bypass) is common
+      enough in legitimate scripting/automation to produce false positives if
+      split out on its own - this rule intentionally requires all three.
+level: high
