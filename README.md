@@ -1326,3 +1326,66 @@ Automation Stitches - a reused 2025 Fortinet auth-bypass TTP pattern
 ## License
 
 Apache 2.0
+
+### NemesIIS Autohunt - Self-Spreading IIS/ASP.NET Worm (Dec 2026)
+
+ESET-disclosed self-propagating worm exploiting CVE-2026-142748 (NemesIIS)
+to scan, exploit, and auto-infect internet-facing IIS/ASP.NET servers,
+pulling a payload (`iis.exe`) from 3 attacker domains. Distinct sub-campaign
+from the broader NemesIIS mass-exploitation wave already covered elsewhere
+in this repo (ransomware/miner payloads) - single-primary-sourced to ESET
+as of publish.
+
+- `rules/nemesiis-autohunt-worm/dns_queries.yml` - worm payload-host domains
+- `rules/nemesiis-autohunt-worm/proxy_requests.yml` - `/sys/iis.exe` download + C2 report path
+- `rules/nemesiis-autohunt-worm/file_event.yml` - `iis.exe`/`sihosts.exe` hashes
+
+**Sources:** ESET Research (X/Infosec.Exchange), SecurityAffairs.
+
+**Caveat:** single-primary-sourced to ESET; no independent vendor has separately confirmed this worm's specific infrastructure.
+
+### MIOU - Fake Crypto Tools and MCP Server Supply Chain Campaign (Dec 2026)
+
+Ongoing GitHub-hosted malware campaign (Apiiro, StepSecurity) distributing
+loaders via fake crypto utilities and MCP server repos across a fork farm;
+older than first reported (earliest activity Feb 2026). Funds 23+ tracked
+clipper wallets (~$114,500 observed, partly cashed out within days of
+disclosure).
+
+- `rules/miou-fake-crypto-tools/dns_queries.yml`, `proxy_requests.yml`, `network_connection.yml` - C2/exfil domains and IPs
+- `rules/miou-fake-crypto-tools/process_creation.yml` - loader execution pattern
+- `rules/miou-fake-crypto-tools/file_event.yml` - 17 SHA-256 loader hashes
+- `rules/miou-fake-crypto-tools/registry_event.yml` - persistence artifact
+
+**Sources:** OpenSourceMalware.com (Pass 3 update), Apiiro, StepSecurity.
+
+**Caveat:** wallet addresses and malicious repo/account names are real indicators but not directly SIEM-huntable; documented in INDEX.md as reference-only.
+
+### UAC-0244 SilentLoop - "Ukrainian Queens" Campaign (Dec 2026)
+
+CERT-UA-tracked cluster (merged UAC-0247/UAC-0244) running a fake dating/
+modelling site lure dropping SilentLoop (PowerShell RAT, C2 via Telegram),
+a Python SOCKS5 reverse proxy implant, and CamelSpy (Android info stealer).
+
+- `rules/uac-0244-ukrainian-queens/dns_queries.yml` - lure + C2 domains
+- `rules/uac-0244-ukrainian-queens/network_connection.yml` - SOCKS5 C2 IP
+- `rules/uac-0244-ukrainian-queens/file_event.yml` - 7 confirmed-malicious sample hashes
+- `rules/uac-0244-ukrainian-queens/process_creation.yml` - scheduled-task/PowerShell execution chain
+
+**Sources:** Synaptic Systems, CERT-UA, Malpedia, Mallory.ai.
+
+**Caveat:** per-build AES keys/certs are not durable IOCs (fresh per sample).
+
+### DEUTZ SerDia - Software Update Supply Chain Compromise (Dec 2026)
+
+Attackers hijacked the update channel for DEUTZ AG's SerDia engine
+diagnostic tool, delivering password-stealing malware (ZZStealer) to
+1,000+ Windows devices across hundreds of enterprises.
+
+- `rules/deutz-serdia-supply-chain/dns.yml`, `proxy.yml` - C2 domain + collector paths
+- `rules/deutz-serdia-supply-chain/file_event.yml` - staging dir/persistence paths + 21 hashes
+- `rules/deutz-serdia-supply-chain/process_creation.yml` - PowerShell/rundll32 DPAPI DLL loading
+
+**Sources:** Microsoft Threat Intelligence, Field Effect, Blackpoint Cyber, Security Affairs.
+
+**Caveat:** shared hosting IP `85.209.49.57` excluded as an indicator - it also serves DEUTZ's legitimate update channel.
