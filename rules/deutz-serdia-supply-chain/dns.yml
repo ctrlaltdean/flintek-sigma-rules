@@ -1,0 +1,38 @@
+title: DEUTZ SerDia Supply Chain - DNS Query to Compromised Update Domain
+id: 6473424a-3508-4f30-bfc3-a1e422078550
+status: experimental
+description: |
+  Detects DNS queries to deutz-diagnose[.]de, the DEUTZ SerDia update-content
+  domain that was breached in the December 2026 supply chain attack to host
+  credential-stealing malware (zz9911 toolkit, ZZStealer) and serve as the
+  exfiltration collector. This domain ALSO serves DEUTZ's legitimate SerDia
+  update channel, so a DNS hit here is a prioritization/triage signal, not
+  proof of compromise on its own - correlate with file/process indicators
+  (file_event.yml, process_creation.yml) or the specific malicious proxy
+  paths in proxy.yml before treating a host as confirmed compromised.
+references:
+  - https://microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds
+  - https://fieldeffect.com/blog/credential-stealing-vbs-malware-deutz
+  - https://blackpointcyber.com/blog/zzstealer-abusing-the-software-supply-chain-for-credential-theft
+author: MILO
+date: 2026-12-15
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+  - attack.exfiltration
+  - attack.t1041
+logsource:
+  category: dns_query
+  product: windows
+detection:
+  selection_exact:
+    QueryName: 'deutz-diagnose.de'
+  selection_subdomain:
+    QueryName|endswith: '.deutz-diagnose.de'
+  condition: 1 of selection_*
+falsepositives:
+  - Hosts running the legitimate, unmodified SerDia updater will also query
+    this domain for normal update checks - this rule alone cannot distinguish
+    legitimate update traffic from malicious collector traffic. Treat as a
+    triage signal and correlate with proxy.yml / file_event.yml.
+level: medium

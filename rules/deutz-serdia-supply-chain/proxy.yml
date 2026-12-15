@@ -1,0 +1,43 @@
+title: DEUTZ SerDia Supply Chain - Malicious Collector Path on deutz-diagnose.de
+id: 0c8cca23-bbeb-4b5b-933c-bcffad870fa8
+status: experimental
+description: |
+  Detects HTTP(S) requests to known attacker-planted collector/downloader paths
+  under the zz9911b directory on deutz-diagnose[.]de, used in the December 2026
+  DEUTZ SerDia supply chain attack to exfiltrate harvested credentials (c.php,
+  b.php) and to serve secondary payloads (g.php, p.ps1). deutz-diagnose.de is
+  DEUTZ's own legitimate update-content domain, breached by the attackers -
+  this rule intentionally requires BOTH the host AND a specific malicious path
+  together, since a bare domain match would also fire on normal, legitimate
+  SerDia update traffic to the same host.
+references:
+  - https://microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds
+  - https://fieldeffect.com/blog/credential-stealing-vbs-malware-deutz
+  - https://meterpreter.org/deutz-serdia-supply-chain-attack/
+author: MILO
+date: 2026-12-15
+tags:
+  - attack.exfiltration
+  - attack.t1041
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: proxy
+detection:
+  selection_host:
+    c-uri-host: 'deutz-diagnose.de'
+  selection_path_confirmed:
+    c-uri|contains: '/zz9911b/'
+  selection_path_update_channel:
+    c-uri|contains: '/Update-Server/Deutz/scripts/GetContentListWildcard.php'
+  condition: selection_host and (selection_path_confirmed or selection_path_update_channel)
+falsepositives:
+  - selection_path_update_channel targets the legitimate update endpoint that
+    Microsoft could NOT confirm was itself tampered with - it is the likely
+    delivery route based on circumstantial evidence only. Expect this branch
+    to fire on every normal SerDia update check from any host still running
+    the updater; treat hits on this branch alone as low-confidence and
+    prioritize selection_path_confirmed (zz9911b/*) hits, which have no
+    legitimate explanation.
+  - None expected for the zz9911b/* path on a fully patched/remediated host.
+level: high

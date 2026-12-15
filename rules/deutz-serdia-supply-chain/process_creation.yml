@@ -1,0 +1,56 @@
+title: DEUTZ SerDia Supply Chain - zz9911 Toolkit Execution Behavior
+id: 00799c5d-10f1-4996-9c6c-23083e693c90
+status: experimental
+description: |
+  Detects process-creation behavior associated with execution of the zz9911 /
+  ZZStealer credential-theft toolkit delivered via the compromised DEUTZ
+  SerDia updater: hidden/bypassed PowerShell launching zz9911.ps1, and
+  rundll32.exe loading the zzd32.dll/zzd64.dll DPAPI-unwrapping helper
+  libraries from the zz9911probe staging directory.
+references:
+  - https://microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds
+  - https://fieldeffect.com/blog/credential-stealing-vbs-malware-deutz
+  - https://searchandshield.com/news/deutz-serdia-supply-chain-attack
+author: MILO
+date: 2026-12-15
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.credential-access
+  - attack.t1555.003
+  - attack.defense-evasion
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_powershell_bypass:
+    Image|endswith: '\powershell.exe'
+    CommandLine|contains|all:
+      - '-ExecutionPolicy'
+      - 'Bypass'
+    CommandLine|contains: 'zz9911.ps1'
+  selection_powershell_hidden:
+    Image|endswith: '\powershell.exe'
+    CommandLine|contains|all:
+      - '-WindowStyle'
+      - 'Hidden'
+    CommandLine|contains: 'zz9911.ps1'
+  selection_rundll32_zzd32:
+    Image|endswith: '\rundll32.exe'
+    CommandLine|contains|all:
+      - '\ProgramData\zz9911probe\'
+      - 'zzd32.dll'
+  selection_rundll32_zzd64:
+    Image|endswith: '\rundll32.exe'
+    CommandLine|contains|all:
+      - '\ProgramData\zz9911probe\'
+      - 'zzd64.dll'
+  condition: 1 of selection_*
+falsepositives:
+  - Generic use of -ExecutionPolicy Bypass with PowerShell is common in
+    legitimate administration; this rule narrows to the specific zz9911.ps1
+    filename to reduce noise, but any unrelated script coincidentally sharing
+    that exact filename would also match.
+  - rundll32.exe loading an arbitrary DLL is common; this rule narrows to the
+    specific zzd32.dll/zzd64.dll filenames used by this campaign.
+level: high
