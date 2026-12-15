@@ -1,0 +1,35 @@
+title: Mailbird Next 4.38.2 Trojan - Primary C2 DNS Query (bleakmidnight.com)
+id: 0808243c-ee41-46a9-b64b-38346586b8f3
+status: experimental
+description: |
+    Detects DNS queries to bleakmidnight[.]com, the primary command-and-control
+    domain used by the MbLoader implant embedded in tampered Mailbird Next
+    4.38.2 Windows installers/in-app updates. Serves the loader status check,
+    second-stage (handle.zip) download, implant check-in, and remote-desktop
+    stream/control endpoints. High confidence - corroborated by both Mailbird's
+    own vendor security notice and an independent technical analysis.
+references:
+    - https://nextsupport.getmailbird.com/hc/en-us/articles/45749954894359-Security-notice-Mailbird-Next-for-Windows-4-38-2
+    - https://rogueauthority.org/mailbird-4-38-2-supply-chain-signed-dll
+    - https://shadowmap.com/threat-intel/mailbird-next-installers-malware/
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.t1105
+logsource:
+    category: dns
+detection:
+    # Exact match for the bare domain, |endswith for subdomains - never a bare
+    # |contains on a domain string (substring false positives in both directions).
+    selection_exact:
+        query:
+            - 'bleakmidnight.com'
+    selection_subdomain:
+        query|endswith:
+            - '.bleakmidnight.com'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - attacker-controlled C2 domain, not shared/legitimate infrastructure
+level: critical

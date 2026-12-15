@@ -1,0 +1,37 @@
+title: Mailbird Next 4.38.2 Trojan - Known Payload Hash Match
+id: 2c1f6a38-46de-48ff-a037-474881f4a396
+status: experimental
+description: |
+    Detects file-system write/creation events matching the SHA-256 hash of
+    either the tampered Mailbird-x64-4.38.2.exe installer or the tampered
+    Mailbird.dll (carrying the added Mailbird.Internal.MbLoader class) from
+    the Mailbird Next supply chain compromise. REQUIRES hash-enriched EDR
+    telemetry (e.g. Sysmon FileHashes config, EDR file-create events with
+    computed hash fields) - plain Windows Security-log file-creation events
+    (e.g. 4663) do not carry file hashes and cannot evaluate this rule.
+    Both files are validly signed with Mailbird's own (compromised)
+    code-signing certificate - do NOT substitute a signer-name-only
+    detection for this hash match, as that would false-positive on all
+    genuine Mailbird software.
+references:
+    - https://rogueauthority.org/mailbird-4-38-2-supply-chain-signed-dll
+    - https://nextsupport.getmailbird.com/hc/en-us/articles/45749954894359-Security-notice-Mailbird-Next-for-Windows-4-38-2
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.initial-access
+    - attack.t1195.002
+logsource:
+    category: file_event
+    product: windows
+detection:
+    # Every SHA-256 below is exactly 64 hex chars - verified by hand, not eyeballed.
+    selection:
+        Hashes|contains:
+            - '67d9798210bc4cd697856a794d58589d9a2209254bf036e773c282ab328ce91a'
+            - '0e8f640045571efc26502970826315aeaaa2719551dfd46f57c8e7da5277aade'
+    condition: selection
+falsepositives:
+    - None expected - these are exact hashes of the tampered files, not the
+      genuine Mailbird 4.38.2 release (which has different file content/hashes)
+level: critical

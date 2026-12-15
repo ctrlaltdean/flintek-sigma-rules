@@ -1,0 +1,36 @@
+title: Mailbird Next 4.38.2 Trojan - bleakmidnight.com C2 URL/Path Request
+id: 8aab1e4b-774a-4332-965c-9809cdad6905
+status: experimental
+description: |
+    Detects HTTP(S)/WebSocket requests to the specific bleakmidnight[.]com
+    paths used by the Mailbird Next 4.38.2 MbLoader implant: loader status
+    check, second-stage payload (handle.zip) download, implant check-in, and
+    hidden remote-desktop stream/control traffic. Requires full-URL (host +
+    path) visibility, e.g. proxy/firewall logs or TLS-inspected traffic - a
+    host-only match on bleakmidnight.com is covered separately by the DNS
+    rule in this folder.
+references:
+    - https://rogueauthority.org/mailbird-4-38-2-supply-chain-signed-dll
+    - https://nextsupport.getmailbird.com/hc/en-us/articles/45749954894359-Security-notice-Mailbird-Next-for-Windows-4-38-2
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.t1219
+logsource:
+    category: proxy
+detection:
+    # Single anchored regex: scheme + exact host boundary ('/' or end) + one
+    # of the known implant paths + optional query string, fully anchored at
+    # both ends. This rejects host-spoofing ('bleakmidnight.com.evil.example'),
+    # query-string smuggling ('?next=https://bleakmidnight.com/data'), and
+    # path-prefix collisions ('/database' vs '/data') that a plain |contains
+    # substring match would miss.
+    selection:
+        c-uri|re: '^(https?|wss?)://bleakmidnight\.com/(handle/exe/status|handle/exe|data|viewer/post|viewer/ctl)(\?.*)?$'
+    condition: selection
+falsepositives:
+    - None expected - bleakmidnight.com is attacker-controlled infrastructure and
+      these paths are specific to the implant's known API surface
+level: critical

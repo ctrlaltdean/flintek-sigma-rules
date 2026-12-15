@@ -1,0 +1,40 @@
+title: Mailbird Next 4.38.2 Trojan - Secondary RustDesk Domain DNS Query (lower confidence)
+id: 389b03ad-b430-4a8f-b690-adf6e43919e5
+status: experimental
+description: |
+    Detects DNS queries to addwfdf[.]jkiuy[.]shop, the default/fallback
+    remote-desktop server domain hardcoded into librustdesk.dll (the
+    RustDesk-based remote-access module shipped inside the Mailbird Next
+    4.38.2 trojanized installer payload). Mailbird's own vendor notice lists
+    this domain but explicitly states its actual use by the attacker is
+    UNCONFIRMED - treat any hit as an investigative lead, not confirmed C2
+    traffic. Kept as a separate, lower-severity rule from the primary
+    bleakmidnight.com C2 domain per confidence-tier separation.
+references:
+    - https://nextsupport.getmailbird.com/hc/en-us/articles/45749954894359-Security-notice-Mailbird-Next-for-Windows-4-38-2
+    - https://rogueauthority.org/mailbird-4-38-2-supply-chain-signed-dll
+    - https://shadowmap.com/threat-intel/mailbird-next-installers-malware/
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: dns
+detection:
+    # Scoped to the specific reported subdomain, not the whole jkiuy.shop
+    # parent domain - no evidence the rest of that registrar-shop domain is
+    # attacker-controlled.
+    selection_exact:
+        query:
+            - 'addwfdf.jkiuy.shop'
+    selection_subdomain:
+        query|endswith:
+            - '.addwfdf.jkiuy.shop'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected to be legitimate, but the vendor notice itself flags usage as
+      unconfirmed - this domain may never actually be contacted by the implant
+      in practice. A hit still warrants investigation but carries lower
+      evidentiary weight than a bleakmidnight.com hit.
+level: medium
