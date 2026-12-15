@@ -1,0 +1,64 @@
+title: MIOU Campaign - Loader Process Behavior (Stdin Stager / Hidden PowerShell / Clipper Launch)
+id: 99e10e78-7435-4a71-9f24-9dbf76d57223
+status: experimental
+description: |
+  Detects process-creation patterns documented for the MIOU loader chain:
+  (1) a hidden python.exe whose parent is another python.exe, with a command
+  line reading the decrypted PE payload from stdin (the payload is piped in,
+  never written to disk); (2) a windowless PowerShell process using
+  Invoke-RestMethod to reach the loader's C2 handshake, which is how the
+  loader's first network contact appears in process telemetry on Windows
+  even though the loader itself is Python; (3) rundll32.exe launching the
+  dropped clipboard clipper DLL by ordinal.
+references:
+  - https://apiiro.com/blog/malicious-mcp-servers-miou
+  - https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure
+  - https://opensourcemalware.com/blog/miou-malware-fake-tools
+author: MILO
+date: 2026-12-15
+tags:
+  - attack.defense-impairment
+  - attack.t1055
+  - attack.execution
+  - attack.t1059.001
+  - attack.t1059.006
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_stdin_stager:
+    Image|endswith: '\python.exe'
+    ParentImage|endswith: '\python.exe'
+    CommandLine|contains: 'sys.stdin.buffer.read()'
+  selection_powershell_c2:
+    Image|endswith: '\powershell.exe'
+    CommandLine|contains|all:
+      - '-NoProfile'
+      - 'Invoke-RestMethod'
+    CommandLine|re: "(?i)://(api\\.)?(nailproxy|failproxy)\\.space([/\"'\\s]|:[0-9]+[/\\s]|$)"
+  selection_rundll32_clipper:
+    Image|endswith: '\rundll32.exe'
+    CommandLine|contains|all:
+      - 'msedgeview.dll'
+      - ',#3'
+  condition: selection_stdin_stager or selection_powershell_c2 or selection_rundll32_clipper
+falsepositives:
+  - selection_stdin_stager and selection_powershell_c2 should be rare outside
+    this campaign; investigate any hit.
+  - Known residual limitation of selection_powershell_c2's CommandLine regex,
+    this repo's sigma-cli uses RE2, which has no lookaround or recursion, so
+    the pattern cannot fully parse nested URLs. A command line containing
+    the C2 domain as a substring of an embedded or query-parameter URL
+    value, such as a redirect-style next-URL parameter pointing at a
+    benign host that itself embeds the C2 domain string later in the same
+    argument, will still match even though the literal outer request
+    target is a different host. This is a narrow, contrived edge case for
+    a PowerShell Invoke-RestMethod command line; treat any hit as worth
+    investigating rather than auto-closing, and confirm the actual
+    destination in the full command line before declaring it a false
+    positive.
+  - selection_rundll32_clipper could theoretically false-positive on an
+    unrelated, legitimately named msedgeview.dll if an organization uses a
+    different WebView2 deployment path — verify the parent process and
+    HKCU CLSID registration (see registry_event.yml) before dismissing.
+level: high

@@ -1,0 +1,41 @@
+title: MIOU Campaign - HTTP Request to Loader Handshake/Delivery Endpoint
+id: fc644f09-dfc4-490a-9312-2812303e6467
+status: experimental
+description: |
+  Detects HTTP requests to the MIOU loader's handshake and payload-delivery
+  API paths on its known C2 domains. The loader performs an HMAC-SHA256
+  signed handshake against /api/v1/auth/session, then fetches an AES-GCM
+  encrypted Windows PE payload from /api/v1/data/sync. Gated on BOTH host
+  and path so the generic path strings alone cannot cause unrelated hits.
+references:
+  - https://apiiro.com/blog/malicious-mcp-servers-miou
+  - https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure
+  - https://opensourcemalware.com/blog/miou-malware-fake-tools
+author: MILO
+date: 2026-12-15
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: proxy
+detection:
+  selection_host_exact:
+    cs-host:
+      - 'api.failproxy.space'
+      - 'api.nailproxy.space'
+  selection_host_subdomain:
+    cs-host|endswith:
+      - '.failproxy.space'
+      - '.nailproxy.space'
+  selection_path:
+    c-uri|contains:
+      - '/api/v1/auth/session'
+      - '/api/v1/data/sync'
+  condition: (selection_host_exact or selection_host_subdomain) and selection_path
+falsepositives:
+  - None known. The hostnames are campaign-exclusive; the path strings alone
+    are generic and must only fire when gated to these hosts. Field names
+    (cs-host, c-uri) follow the Sigma taxonomy appendix for category=proxy;
+    confirm your pipeline maps your proxy product's actual log fields to
+    these before deploying.
+level: critical

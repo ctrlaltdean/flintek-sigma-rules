@@ -1,0 +1,37 @@
+title: MIOU Campaign - DNS Query for Fake Crypto Tool / MCP Server C2 Domain
+id: 6d7c874c-1297-4574-9eac-23749b1cfa72
+status: experimental
+description: |
+  Detects DNS queries for domains used as delivery/C2 infrastructure by the
+  MIOU campaign, which distributes trojanized Python crypto tools and MCP
+  (Model Context Protocol) servers on GitHub. The loader resolves these
+  domains to fetch an encrypted, in-memory Windows PE payload (Beretta
+  infostealer + clipboard clipper).
+references:
+  - https://apiiro.com/blog/malicious-mcp-servers-miou
+  - https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure
+  - https://opensourcemalware.com/blog/miou-malware-fake-tools
+author: MILO
+date: 2026-12-15
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: dns
+detection:
+  selection_exact:
+    query:
+      - 'api.failproxy.space'
+      - 'api.nailproxy.space'
+      - 'shaftgaft.click'
+      - 'spellmarketplace.club'
+  selection_subdomain:
+    query|endswith:
+      - '.failproxy.space'
+      - '.nailproxy.space'
+      - '.shaftgaft.click'
+      - '.spellmarketplace.club'
+  condition: selection_exact or selection_subdomain
+falsepositives:
+  - None known. These domains have no legitimate purpose.
+level: critical

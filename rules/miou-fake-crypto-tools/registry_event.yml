@@ -1,0 +1,40 @@
+title: MIOU Campaign - Clipper Persistence via Per-User COM Hijack
+id: ec8f7d53-4aa4-4c4e-ad36-16c8a8027e63
+status: experimental
+description: |
+  Detects registry writes that register the MIOU clipboard clipper DLL as
+  the in-process COM server for a hijacked CLSID under HKCU, which the
+  campaign uses for reboot persistence. The same CLSID and mutex were
+  observed in both the February 2026 and April 2026 samples in addition to
+  the November-December 2026 wave, so this persistence mechanism should
+  also catch earlier infections predating the public disclosures.
+references:
+  - https://apiiro.com/blog/malicious-mcp-servers-miou
+  - https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure
+  - https://opensourcemalware.com/blog/miou-malware-fake-tools
+author: MILO
+date: 2026-12-15
+tags:
+  - attack.persistence
+  - attack.t1546.015
+logsource:
+  category: registry_event
+  product: windows
+detection:
+  selection_hkcu_prefix:
+    TargetObject|endswith: 'Software\Classes\CLSID\{D9144DCD-E998-4ECA-AB6A-DCD83CCBA16D}\InprocServer32\(Default)'
+  selection_hive_scope:
+    TargetObject|startswith:
+      - 'HKU\'
+      - '\REGISTRY\USER\'
+  selection_value:
+    Details|endswith: '\msedgeview.dll'
+  condition: selection_hkcu_prefix and selection_hive_scope and selection_value
+falsepositives:
+  - None known; this CLSID has no legitimate association with msedgeview.dll.
+    The hive-scope selection intentionally requires a normalized per-user
+    hive path (HKU/\REGISTRY\USER\) rather than a bare "Run" value, since a
+    value name alone would also match the equivalent HKLM path and
+    over-claim machine-wide scope for what is documented as a per-user
+    hijack.
+level: critical

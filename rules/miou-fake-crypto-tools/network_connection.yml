@@ -1,0 +1,48 @@
+title: MIOU Campaign - Outbound Connection to Beretta Exfiltration Infrastructure
+id: 663d6b39-93ab-49d0-8221-00e307d86822
+status: experimental
+description: |
+  Detects outbound network connections to the IP:port used by the Beretta
+  infostealer component of the MIOU campaign to exfiltrate browser data,
+  wallet extension data, and credential-manager files, and its domain
+  fallback. High-confidence, vendor-corroborated C2/exfil infrastructure
+  (confirmed by Apiiro and StepSecurity, IP previously tagged by ThreatFox
+  as StealC infrastructure since 2025-12-15).
+references:
+  - https://apiiro.com/blog/malicious-mcp-servers-miou
+  - https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure
+  - https://opensourcemalware.com/blog/miou-malware-fake-tools
+author: MILO
+date: 2026-12-15
+tags:
+  - attack.exfiltration
+  - attack.t1041
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection_ip_port:
+    Initiated: true
+    DestinationIp: '62.60.226.113'
+    DestinationPort: 6673
+  selection_domain_exact:
+    Initiated: true
+    DestinationHostname: 'spellmarketplace.club'
+  selection_domain_subdomain:
+    Initiated: true
+    DestinationHostname|endswith: '.spellmarketplace.club'
+  condition: selection_ip_port or selection_domain_exact or selection_domain_subdomain
+falsepositives:
+  - The IP/port pair should not false-positive. 104.21.0.1 and 172.67.0.1
+    are shared Cloudflare relay IPs used by the loader as a DNS-fallback
+    resolve target for the proxy.space domains and are deliberately NOT
+    included here as standalone indicators, since they are legitimate
+    Cloudflare infrastructure; only correlate them together with the MIOU
+    domains (see dns_queries.yml / proxy_requests.yml), never alert on
+    them alone.
+  - This rule requires Initiated true (the Sysmon Event ID 3 convention
+    for a process-initiated outbound connection) to structurally enforce
+    outbound direction. A telemetry source without an equivalent
+    initiation field will need a pipeline mapping, or this selection will
+    simply never fire.
+level: critical
