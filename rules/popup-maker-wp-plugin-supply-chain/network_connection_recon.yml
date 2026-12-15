@@ -1,0 +1,40 @@
+title: Popup Maker Supply Chain - Incident-Specific Stolen-Credential Login Source IP Activity
+id: 8b4d1f6e-5a2c-49d3-b7e8-1c6f3a9d5b07
+status: experimental
+description: |
+  Detects WordPress authentication attempts (successful or failed - this
+  logsource category has no standardized failure-status field, so the
+  selection below cannot itself distinguish them; filter by your SIEM's
+  own auth-result field before alerting) from two IP addresses Wordfence
+  observed using stolen administrator credentials obtained via the Popup
+  Maker supply-chain backdoor's credential-beacon functionality. Wordfence
+  reported these specifically as FAILED login attempts in its own
+  investigation. Wordfence itself flags these as incident-specific
+  indicators tied to one investigated case, not proof that every request
+  from them is malicious or that they identify the attacker's full
+  infrastructure - treat hits as lower-confidence/contextual, not
+  standalone proof of this campaign.
+references:
+    - https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/
+    - https://dev.to/hackerme/popup-maker-supply-chain-attack-update-without-wp-admin-3mm9
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    category: authentication
+    product: wordpress
+detection:
+    selection:
+        src_ip:
+            - '161.97.157.182'
+            - '120.24.47.192'
+    condition: selection
+falsepositives:
+    - These IPs may be shared hosting/VPN/proxy infrastructure reused by
+      unrelated traffic; Wordfence explicitly calls them incident-specific,
+      not an actor fingerprint. Corroborate with other indicators (notice
+      ID 491648, wpopupmakerr domain hits, xjox_ persistence artifacts)
+      before treating a hit here as confirmed compromise.
+level: medium

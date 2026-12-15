@@ -1,0 +1,76 @@
+title: Popup Maker Supply Chain - Malicious wpopupmakerr Domain Request
+id: 2f6e2f9b-4e8e-4f7a-9c2d-1b7a2c6d9e3f
+status: experimental
+description: |
+  Detects outbound/inbound HTTP requests to wpopupmakerr[.]com, the
+  attacker-controlled typosquat domain (double "r") of the legitimate
+  Popup Maker vendor domain wppopupmaker.com. This domain served a malicious
+  loader.js and a secondary PHP probe to WordPress admins via a compromised
+  Popup Maker Core (1.17.1-1.24.0) admin-notice feed, Dec 13-14 2026.
+  wppopupmaker.com (single "r") is the LEGITIMATE vendor domain and is
+  explicitly NOT an indicator - do not blocklist it.
+references:
+    - https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/
+    - https://dev.to/hackerme/popup-maker-supply-chain-attack-update-without-wp-admin-3mm9
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.initial-access
+    - attack.t1195.002
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    # Exact match for the bare domain plus |endswith for subdomains -
+    # never a bare |contains, it would match wpopupmakerr.com.example.org
+    # or substrings of unrelated hosts. Deliberately host-only: any request
+    # to this domain regardless of path is malicious, since the domain
+    # itself has no legitimate use.
+    selection_domain_exact:
+        c-uri-host:
+            - 'wpopupmakerr.com'
+    selection_domain_subdomain:
+        c-uri-host|endswith:
+            - '.wpopupmakerr.com'
+    condition: selection_domain_exact or selection_domain_subdomain
+falsepositives:
+    - None expected - wpopupmakerr[.]com is an attacker-registered typosquat
+      domain with no legitimate use.
+level: critical
+---
+title: Popup Maker Supply Chain - Server-Side Fetch to Malicious Loader/Probe Path
+id: 9a1d4c7e-6b3f-4a2d-8e5c-3f7b1d9a6c42
+status: experimental
+description: |
+  Detects the specific malicious Popup Maker loader and probe URLs on
+  wpopupmakerr[.]com in OUTBOUND/egress HTTP telemetry captured on the
+  WordPress host itself (e.g. an outbound forward-proxy log, a host-based
+  firewall/EDR network log, or NGINX/Apache upstream logging configured to
+  record server-initiated requests) - NOT a standard inbound Apache/NGINX
+  access log, which records requests arriving at the server, not the
+  server's own outbound fetch of loader.js triggered when an admin opens
+  wp-admin. Use this logsource field naming only if your pipeline actually
+  captures that egress traffic; otherwise this selection will never fire
+  and the DNS/network_connection telemetry is the more realistic detection
+  point for the same request. The regex is fully anchored (scheme + exact
+  host + exact path, start to end) so it cannot match the attacker URL
+  embedded in an unrelated host's query string or path segment.
+references:
+    - https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/
+    - https://dev.to/hackerme/popup-maker-supply-chain-attack-update-without-wp-admin-3mm9
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.initial-access
+    - attack.t1195.002
+logsource:
+    category: proxy
+detection:
+    selection_uri_anchored:
+        cs-uri|re: '^https?://wpopupmakerr\.com/(c-assets/loader\.js|07ca0686dde1/wp-cron-health\.php)$'
+    condition: selection_uri_anchored
+falsepositives:
+    - None expected - these are full attacker-controlled URIs with no
+      legitimate overlap.
+level: critical

@@ -1,0 +1,44 @@
+title: Popup Maker Supply Chain - WordPress Persistence Option/Cron Naming Pattern
+id: 6f2c8e4a-3b9d-47f1-a5c6-8d1e0b4f7a92
+status: experimental
+description: |
+  Detects the WordPress-internal persistence artifacts left by the Popup
+  Maker supply-chain backdoor: a scheduled cron event named xjox_hb, and
+  wp_options rows matching xjox_[0-9a-f]{6}_cfg. These are not standard
+  OS/network telemetry fields - WordPress itself does not emit a security
+  event log for cron/option changes by default. This rule assumes a WP
+  audit-logging plugin (e.g. WP Activity Log, Simple History) or a custom
+  wp_options/wp-cron export pipeline feeding option_name/cron_hook fields
+  into the SIEM. Validate field names against your actual WordPress
+  audit-log schema before enabling - they will not match out of the box
+  on most log sources.
+references:
+    - https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/
+    - https://dev.to/hackerme/popup-maker-supply-chain-attack-update-without-wp-admin-3mm9
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.persistence
+    - attack.t1053.003
+logsource:
+    category: application
+    product: wordpress
+detection:
+    selection_cron:
+        cron_hook: 'xjox_hb'
+    selection_option:
+        option_name|re: '^xjox_[0-9a-f]{6}_cfg$'
+    condition: selection_cron or selection_option
+falsepositives:
+    - The xjox_ cron event and option naming pattern has no known
+      legitimate WordPress or plugin use; a hit there is high-confidence.
+    - "NOTE: the pum_plugin_notices / _transient_pum_plugin_notices
+      transient was deliberately removed from this rule's condition -
+      it is normal, legitimate Popup Maker plugin state on EVERY site
+      running the plugin and firing on it alone would be pure noise, not
+      a high-confidence persistence indicator. Inspect that transient's
+      CONTENT for notice ID 491648 / FZ_N10 / pum-cache-repair-js /
+      wpopupmakerr separately (see the vault note) - that is a
+      content-match problem, not something this naming-pattern rule
+      covers."
+level: high

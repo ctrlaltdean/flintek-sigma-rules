@@ -1,0 +1,92 @@
+title: Popup Maker Supply Chain - Malicious PHP Probe File Under wp-content/uploads
+id: 7c3e8f1a-2d9b-4e6c-a1f7-5b8d2c4e9a63
+status: experimental
+description: |
+  Detects creation of a PHP probe file matching the fz[0-9a-z]{6}.php naming
+  pattern under wp-content/uploads, planted by the malicious loader served
+  via the compromised Popup Maker admin-notice feed (Dec 13-14 2026). This
+  requires a working file-manager endpoint/token from the attacker-selected
+  fake plugin. Needs filesystem/file-integrity or EDR file-creation telemetry
+  on the WordPress webroot; standard Windows file-creation events on a
+  typical EDR do not cover Linux web-hosting filesystems by default.
+references:
+    - https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/
+    - https://dev.to/hackerme/popup-maker-supply-chain-attack-update-without-wp-admin-3mm9
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    category: file_event
+detection:
+    selection_probe_path:
+        TargetFilename|contains: 'wp-content/uploads/'
+    selection_probe_name:
+        TargetFilename|re: '.*/fz[0-9a-z]{6}\.php$'
+    condition: selection_probe_path and selection_probe_name
+falsepositives:
+    - None expected - this naming convention (fz + 6 alphanumeric + .php
+      directly under wp-content/uploads, a directory that should never
+      contain executable PHP under a sane webserver config) has no known
+      legitimate use.
+level: critical
+---
+title: Popup Maker Supply Chain - Fake WP Uploads Manager Plugin File Artifacts
+id: 4d6a9f2c-8b1e-4c7d-9a3f-6e2b5d8c1f94
+status: experimental
+description: |
+  Detects file creation under a plugin directory named wp-uploads-manager,
+  or files named with the xjox- prefix, matching the fake backdoor plugin
+  that the Popup Maker supply-chain loader installs. The plugin creates
+  hidden admin accounts and provides passwordless login, file management,
+  PHP execution, self-repair, and credential-beacon functionality.
+references:
+    - https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/
+    - https://dev.to/hackerme/popup-maker-supply-chain-attack-update-without-wp-admin-3mm9
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.persistence
+    - attack.t1505.003
+    - attack.t1136
+logsource:
+    category: file_event
+detection:
+    selection_plugin_dir:
+        TargetFilename|contains: 'wp-content/plugins/wp-uploads-manager/'
+    selection_xjox_files:
+        TargetFilename|contains: '/xjox-'
+    condition: selection_plugin_dir or selection_xjox_files
+falsepositives:
+    - A legitimate, unrelated plugin or theme happening to use the literal
+      string "xjox-" in a filename is theoretically possible but has not
+      been observed; "wp-uploads-manager" is not a real plugin on
+      WordPress.org and has no legitimate source.
+level: critical
+---
+title: Popup Maker Supply Chain - Recovered Malicious Loader Hash Match
+id: 1e5b7a3d-9c4f-48a1-b6d2-7f0e3a9c5d81
+status: experimental
+description: |
+  Detects the known SHA-256 hash of the recovered wpopupmakerr[.]com
+  loader.js payload served via the compromised Popup Maker admin-notice
+  feed. Requires hash-enriched file-event/EDR telemetry (e.g. Sysmon
+  FileExecutableDetected, or a web-integrity scanner that hashes files on
+  write) - standard webserver access logs do not carry file hashes.
+references:
+    - https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.initial-access
+    - attack.t1195.002
+logsource:
+    category: file_event
+detection:
+    selection:
+        Hashes|contains: 'b587b7d74b3d09e07f50fa413abdd6d16a73b3724bfac60cebc3cb80bc8f5589'
+    condition: selection
+falsepositives:
+    - None expected - this is a campaign-specific payload hash.
+level: critical
