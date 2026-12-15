@@ -1,0 +1,44 @@
+title: DNS Query to NemesIIS Autohunt Worm Payload/C2 Domains
+id: 1e196563-df77-4e0f-b242-ec1d5f97de57
+status: experimental
+description: |
+  Detects DNS queries to domains used by the "NemesIIS Autohunt" self-spreading
+  worm (exploits CVE-2026-142748, the NemesIIS IIS/ASP.NET RCE) to host its
+  iis.exe downloader payload and to serve as command-and-control. Disclosed by
+  ESET Research, Dec 14-15 2026. Distinct from prior NemesIIS ransomware/miner
+  campaign coverage - this worm's payload is a downloader for next-stage
+  malware, not ransomware/miner itself.
+references:
+  - https://x.com/ESETresearch/status/2132531261348487376
+  - https://infosec.exchange/@ESETresearch/117785889975120696
+  - https://securityaffairs.com/205607/hacking/eset-identified-a-self-spreading-worm-that-exploits-the-nemesiis-vulnerability.html
+author: MILO
+date: 2026-12-15
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+  - attack.resource-development
+  - attack.t1583.001
+logsource:
+  category: dns
+detection:
+  selection_exact:
+    query:
+      - 'i.jiancai008.com'
+      - 'ftp.jiancai008.com'
+      - 'jiancai008.com'
+      - 'i.zhzy999.net'
+      - 'zhzy999.net'
+      - 'x.trustx.cc'
+      - 'trustx.cc'
+  selection_suffix:
+    query|endswith:
+      - '.jiancai008.com'
+      - '.zhzy999.net'
+      - '.trustx.cc'
+  condition: selection_exact or selection_suffix
+falsepositives:
+  - None expected. These are attacker-registered domains tied specifically to
+    this worm's payload hosting and C2; legitimate traffic should never query
+    them.
+level: high

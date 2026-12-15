@@ -1,0 +1,34 @@
+title: NemesIIS Autohunt Worm Payload File Hash Match (iis.exe / sihosts.exe)
+id: ab980081-34f9-4239-a2c3-bf2079e45221
+status: experimental
+description: |
+  Detects file creation matching known SHA-1 hashes of the "NemesIIS Autohunt"
+  worm's downloader payloads, iis.exe and sihosts.exe. The worm, which exploits
+  CVE-2026-142748 (NemesIIS IIS/ASP.NET RCE), downloads iis.exe from three
+  attacker domains and uses it to fetch next-stage malware. Disclosed by ESET
+  Research, Dec 14-15 2026. Requires hash-enriched file-creation telemetry
+  (e.g. Sysmon Event ID 15 / FileCreateStreamHash, or EDR hash-on-write) -
+  standard Windows Security-log file-creation events do not include hashes.
+references:
+  - https://x.com/ESETresearch/status/2132531261348487376
+  - https://infosec.exchange/@ESETresearch/117785889975120696
+  - https://securityaffairs.com/205607/hacking/eset-identified-a-self-spreading-worm-that-exploits-the-nemesiis-vulnerability.html
+author: MILO
+date: 2026-12-15
+tags:
+  - attack.command-and-control
+  - attack.t1105
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection:
+    Hashes|contains:
+      - 'SHA1=DC7354F29D4C16DD1311F0FE6CCA734D297C321B'
+      - 'SHA1=9F958B7BC46E3F8CBF64A56523D261524F4F1D6E'
+  condition: selection
+falsepositives:
+  - None expected for an exact hash match. False negatives are likely if the
+    attacker rebuilds the payload with a different hash - treat this rule as
+    a point-in-time IOC match, not durable detection.
+level: critical

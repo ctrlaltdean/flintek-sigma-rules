@@ -1,0 +1,46 @@
+title: HTTP Request to NemesIIS Autohunt Worm Payload or C2 Reporting Path
+id: bd207537-8271-4bc9-a24c-41309240229b
+status: experimental
+description: |
+  Detects outbound HTTP requests retrieving the iis.exe downloader payload
+  (/sys/iis.exe) or reporting successful compromise to the C2 endpoint
+  (/iispost.php) used by the "NemesIIS Autohunt" self-spreading worm, which
+  exploits CVE-2026-142748 (NemesIIS IIS/ASP.NET RCE). Disclosed by ESET
+  Research, Dec 14-15 2026.
+references:
+  - https://x.com/ESETresearch/status/2132531261348487376
+  - https://infosec.exchange/@ESETresearch/117785889975120696
+  - https://securityaffairs.com/205607/hacking/eset-identified-a-self-spreading-worm-that-exploits-the-nemesiis-vulnerability.html
+author: MILO
+date: 2026-12-15
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+  - attack.exfiltration
+  - attack.t1041
+logsource:
+  category: proxy
+detection:
+  selection_payload_host_exact:
+    c-uri-host:
+      - 'i.jiancai008.com'
+      - 'i.zhzy999.net'
+      - 'x.trustx.cc'
+  selection_payload_host_suffix:
+    c-uri-host|endswith:
+      - '.jiancai008.com'
+      - '.zhzy999.net'
+      - '.trustx.cc'
+  selection_payload_path:
+    c-uri-stem|endswith: '/sys/iis.exe'
+  selection_c2_report_host_exact:
+    c-uri-host: 'x.trustx.cc'
+  selection_c2_report_host_suffix:
+    c-uri-host|endswith: '.trustx.cc'
+  selection_c2_report_path:
+    c-uri-stem|endswith: '/iispost.php'
+  condition: (selection_payload_path and (selection_payload_host_exact or selection_payload_host_suffix)) or (selection_c2_report_path and (selection_c2_report_host_exact or selection_c2_report_host_suffix))
+falsepositives:
+  - None expected. Path and host combination is specific to this worm's
+    infrastructure.
+level: high
