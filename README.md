@@ -19,6 +19,93 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### zotero-mcp-server PyPI Maintainer Account Hijack (Dec 2026)
+
+A hijacked maintainer GitHub/PyPI account pushed malicious `zotero-mcp-server`
+releases 0.18.1 and 0.18.2 (an MCP server with ~43K monthly downloads)
+carrying macOS and Windows droppers. Windows payload checks for sandbox/
+analysis environments before proceeding; Socket's dynamic analysis found
+both payloads malfunctioning/incomplete in practice, which tempers but
+doesn't eliminate the hunt value of the indicators. Fixed in 0.18.0 (reverted)
+per vendor guidance.
+
+- `rules/zotero-mcp-server-pypi-compromise/file_event.yml` - 8 SHA-256 hashes (wheel, sdist, r1.cmd, rich-cf-2.exe/.zip, Mach-O, decrypted loader, embedded PE) - requires hash-enriched EDR telemetry
+- `rules/zotero-mcp-server-pypi-compromise/process_creation.yml` - Windows cmd.exe staging/download pattern for rich-cf-2.exe
+- `rules/zotero-mcp-server-pypi-compromise/dns_queries.yml` - macOS/Windows C2 domains (adoptionsanjose.com family, x132v.com)
+
+**Caveat:** wheel/sdist hashes and the adoptionsanjose.com domain are
+cross-confirmed by 2+ vendors (Endor Labs, StepSecurity); r1.cmd hash, the
+4 Socket-only binary hashes, and x132v.com are single-source. Codex flagged
+and fixed a wrong ATT&CK tactic for T1195.002, an overbroad `CommandLine|contains`
+vulnerable to look-alike-host spoofing, and a weak C2-success tag on DNS-only
+evidence; clean on re-review.
+
+### Mailbird Next 4.38.2 Trojanized Installer Supply Chain Compromise (Dec 2026)
+
+Official 64-bit Windows installers and in-app updates for Mailbird Next
+4.38.2 (released 19 Nov 2026) were tampered to include a general-purpose
+backdoor, with genuine and tampered packages sharing the same version
+number. Malware and loader are signed with Mailbird's own legitimate
+(compromised) code-signing certificate - do not blocklist by signer name.
+Fixed in 4.39.1.
+
+- `rules/mailbird-next-trojanized-installer/dns_queries.yml` - bleakmidnight.com (primary C2, high confidence)
+- `rules/mailbird-next-trojanized-installer/dns_queries_secondary.yml` - addwfdf.jkiuy.shop (secondary, usage unconfirmed per vendor)
+- `rules/mailbird-next-trojanized-installer/proxy_network_connection.yml` - bleakmidnight.com URL paths (anchored regex)
+- `rules/mailbird-next-trojanized-installer/file_event.yml` - installer + Mailbird.dll SHA-256 hashes
+
+**Caveat:** vendor notice page was Cloudflare-blocked for direct fetch;
+relied on corroborating secondary coverage (shadowmap.com confirms the
+vendor's own narrower 2-domain/1-hash claim). Only the 2 domains + installer
+hash are vendor+secondary double-sourced; the Mailbird.dll hash and URL
+paths are single-sourced to a deep technical writeup (rogueauthority.org).
+Codex caught and fixed a secondary-domain rule matching the whole parent
+domain instead of just the subdomain, and an overbroad host+path AND-logic
+proxy rule replaced with an anchored regex.
+
+### Popup Maker WordPress Plugin Notification-Feed Supply Chain Compromise (Dec 2026)
+
+Attackers poisoned the vendor-controlled admin-notice feed for the Popup
+Maker WordPress plugin (600,000+ installs, Core 1.17.1-1.24.0 affected),
+serving malicious JavaScript to logged-in wp-admin sessions that installed
+a fake "WP Uploads Manager" plugin granting hidden admin accounts, PHP
+execution, and credential theft via a typosquat domain (wpopupmakerr[.]com,
+note the double r vs legitimate wppopupmaker.com). Fixed in 1.25.0 (removed
+the notices feature entirely).
+
+- `rules/popup-maker-wp-plugin-supply-chain/proxy_webserver.yml` - malicious domain requests + egress fetch to loader/probe paths
+- `rules/popup-maker-wp-plugin-supply-chain/file_event.yml` - PHP probe files, fake plugin artifacts, recovered loader hash
+- `rules/popup-maker-wp-plugin-supply-chain/wordpress_persistence_behavioral.yml` - cron/option naming pattern (xjox_hb / xjox_[hex]_cfg)
+- `rules/popup-maker-wp-plugin-supply-chain/network_connection_recon.yml` - incident-specific stolen-credential login source IPs (contextual, not independently malicious)
+
+**Caveat:** BleepingComputer and Heise were access-walled during research;
+Wordfence (primary) and an independent dev.to re-verification of the live
+feed were used instead. Codex review (2 rounds) fixed a domain-restriction
+bypass, an unanchored substring match, a missing trailing slash allowing a
+look-alike plugin directory match, an overclaimed "failed-login-only"
+description, a persistence rule wrongly including the benign
+`pum_plugin_notices` transient as noise, and reclassified the egress-fetch
+rule's telemetry source (standard inbound webserver logs can't see it).
+
+### CrushFTP CVE-2025-54309 Exploitation to INC Ransomware (Dec 2026)
+
+The DFIR Report detailed a full intrusion chain starting with an AS2
+validation race-condition exploit (CVE-2025-54309) against a public-facing
+CrushFTP server, creating a rogue admin account, through SimpleHelp/AnyDesk
+persistence, Mimikatz/DonPAPI/Zerologon credential theft, Restic exfiltration
+to Wasabi S3 (renamed winupdate.exe), and INC ransomware deployment ~94 hours
+after initial access.
+
+- `rules/crushftp-cve-2025-54309-inc-ransomware/process_creation.yml` - win.exe, winupdate.exe, Mimikatz/DonPAPI, SoftPerfect NetScan, Zerologon tooling
+- `rules/crushftp-cve-2025-54309-inc-ransomware/network_connection.yml` - confirmed actor infra (exploit source, CrushFTP logons, SimpleHelp C2/server, AnyDesk relay)
+- `rules/crushftp-cve-2025-54309-inc-ransomware/network_connection_wasabi_shared_infra.yml` - Wasabi shared S3 IPs/domains, separated with falsepositive notes (shared cloud infra, correlate with Restic activity only - do not blocklist outright)
+- `rules/crushftp-cve-2025-54309-inc-ransomware/file_event.yml` - INC-README.txt, winupdate.exe/magick.exe filenames, desk.exe/magick.exe hashes
+
+**Caveat:** indicators verified against the full DFIR Report page (not the
+truncated search snippet); cross-referenced with NVD, CVE.org, ReliaQuest,
+Rapid7, CERT-EU and NHS England background on the underlying CVE. Codex
+review passed clean on first pass across all 4 files.
+
 ### StormBamboo Nepal-Tibet Flood Phishing Campaign (Dec 2026)
 
 Volexity published full technical details (Dec 10, 2026) of a China-nexus
