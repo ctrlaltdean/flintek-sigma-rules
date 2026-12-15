@@ -1,0 +1,61 @@
+title: Zotero MCP Server Dropper - Windows Staging and Download Command Line
+id: c72be7ab-06b5-438b-b95e-cb19153cc471
+status: experimental
+description: >-
+    Detects the Windows command-line pattern used by the zotero-mcp-server
+    0.18.1/0.18.2 dropper (via r1.cmd / cmd.exe) to stage a temp directory,
+    download the rich-cf-2.exe second-stage payload from the project's own
+    GitHub raw content host, and launch it in the background. The command
+    is spawned by the Python process hosting the compromised package the
+    first time an eligible zotero-mcp subcommand runs (including the
+    MCP "serve" command, which MCP clients like Claude Desktop/Cursor
+    start automatically). This detects the download/launch attempt itself,
+    not confirmed execution success of the downstream payload - Socket's
+    dynamic analysis found the downloaded Windows loader exited early on a
+    sandbox/size check in their test runs.
+references:
+    - https://www.endorlabs.com/learn/zotero-mcp-server-0-18-1-a-hijacked-maintainer-account-turned-a-popular-mcp-server-into-a-macos-and-windows-dropper
+    - https://www.stepsecurity.io/blog/zotero-mcp-server-pypi-compromised
+    - https://socket.dev/blog/zotero-mcp-compromise
+author: MILO
+date: 2026-12-14
+tags:
+    - attack.initial-access
+    - attack.t1195.002
+    - attack.t1105
+    - attack.execution
+    - attack.t1059.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_shell:
+        ParentImage|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+        Image|endswith: '\cmd.exe'
+    selection_cmdline:
+        CommandLine|contains|all:
+            - 'md %TEMP%\mp'
+            - 'curl'
+            - 'rich-cf-2.exe'
+    selection_source:
+        CommandLine|re: 'https?://raw\.githubusercontent\.com/54yyyu/zotero-mcp/'
+    condition: selection_shell and selection_cmdline and selection_source
+falsepositives:
+    - >-
+        None expected. The combination of the literal staging path
+        (percent-TEMP-percent backslash mp), the rich-cf-2.exe filename, and
+        an anchored scheme-plus-host-plus-path regex for
+        raw.githubusercontent.com/54yyyu/zotero-mcp/ is unique to this
+        dropper. The source selection deliberately uses an anchored regex
+        (scheme prefix, exact host, exact path prefix) instead of a bare
+        substring match on the bare domain, so a look-alike host such as
+        evilraw.githubusercontent.com or
+        raw.githubusercontent.com.attacker.com cannot satisfy it.
+    - >-
+        This rule requires command-line logging (Sysmon EventID 1 or
+        Windows Event 4688 with command-line auditing enabled); environments
+        without command-line visibility will not match even if the dropper
+        ran.
+level: critical

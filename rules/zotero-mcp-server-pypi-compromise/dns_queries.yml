@@ -1,0 +1,49 @@
+title: Zotero MCP Server Dropper - DNS Queries to Known C2 Domains
+id: b03bf5f6-9485-4aa8-b5d9-4714fd0b1b52
+status: experimental
+description: >-
+    Detects DNS queries to the command-and-control domains used by the
+    zotero-mcp-server 0.18.1/0.18.2 dropper payloads: adoptionsanjose[.]com
+    (and its asia./usa. subdomains) for the macOS AppleScript-execution
+    payload, and x132v[.]com for the Windows implant. A query match shows
+    an attempt to reach the C2, not a confirmed successful C2 session -
+    Socket's dynamic analysis reports the macOS C2 names did not resolve
+    in their own test runs, so treat a resolving/matching query as a
+    strong indicator of infection but verify downstream network activity
+    before declaring active C2 control.
+references:
+    - https://socket.dev/blog/zotero-mcp-compromise
+    - https://www.stepsecurity.io/blog/zotero-mcp-server-pypi-compromised
+    - https://www.arnica.io/blog/zotero-mcp-server-compromise-affected-versions-fixes-and-where-to-look-first
+author: MILO
+date: 2026-12-14
+# No attack.command-and-control / attack.t1071.001 tag: a DNS query match
+# shows an attempt to resolve a known-malicious name, not an established
+# C2 channel. Socket's dynamic analysis found these names did not even
+# resolve in their test runs, so tagging confirmed C2 technique IDs here
+# would overstate what this rule detects.
+tags: []
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'adoptionsanjose.com'
+            - 'x132v.com'
+    selection_subdomain:
+        query|endswith:
+            - '.adoptionsanjose.com'
+            - '.x132v.com'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None known. These are attacker-registered domains observed only in
+      the context of this dropper; they are not shared/legitimate
+      infrastructure.
+    - adoptionsanjose.com's asia./usa. subdomains and x132v.com are
+      currently confirmed by Socket's dynamic analysis only (single
+      vendor for the exact domain list); StepSecurity independently
+      observed the macOS payload calling adoptionsanjose.com's apex
+      domain in their own test, which corroborates that domain
+      specifically. Treat the x132v.com Windows C2 domain as single-source
+      pending a second independent confirmation.
+level: high
