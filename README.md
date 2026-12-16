@@ -46,6 +46,33 @@ Boots" is ESET's own new/unlinked cluster name. Codex review passed both
 rules clean after one fix: dropped an overly-strict `|cased` modifier from
 Windows `TargetFilename` selections (Windows path matching should stay
 case-insensitive by default).
+### ONLYOFFICE Workspace/Community Server CVE-2026-142119 ViewState RCE (Dec 2026)
+
+Unauthenticated remote code execution in ONLYOFFICE Workspace/Community
+Server (1.0-12.8.0) running on Mono (Linux packages, official
+`onlyoffice/communityserver` Docker image). Shipped `Web.config` sets
+`enableViewStateMac="false"` with no `machineKey`; Mono (unlike .NET
+Framework on Windows) honors this, so an unauthenticated POST of a crafted
+`__VIEWSTATE` to `/Auth.aspx` deserializes via `ObjectStateFormatter` and a
+public .NET gadget chain into OS command execution as the `onlyoffice`
+service account. CVSS 9.8, CISA KEV (added 2026-12-15, due 2026-12-18).
+Fixed in 12.9.0. Discovered independently by Barricade Cyber Solutions
+(live intrusion, Oct 2026) and Mattéo Ricordeau of Airbus Security Lab
+(the CVE's CNA). A companion hard-coded-key CVE (CVE-2026-142118) was fixed
+in the same release but has no reported exploitation and no rule here.
+
+- `rules/onlyoffice-cve-2026-142119/webserver_viewstate_rce.yml` - oversized/anomalous `__VIEWSTATE` POST to `/Auth.aspx` or `/Wizard.aspx`
+- `rules/onlyoffice-cve-2026-142119/process_creation_worker_shell.yml` - Mono/HyperFastCgi/onlyoffice worker spawning a shell or recon tool, parent-gated
+- `rules/onlyoffice-cve-2026-142119/file_event_webroot_dropped_files.yml` - web shell/config files dropped under `/var/www/onlyoffice/` (case-sensitive)
+- `rules/onlyoffice-cve-2026-142119/file_event_implant_hash.yml` - Barricade's observed reverse_ssh implant hash/path
+- `rules/onlyoffice-cve-2026-142119/network_connection_c2.yml` - Barricade's observed C2 `46.8.102.144:443`
+
+**Caveat:** every concrete IOC (C2 IP:port, implant SHA-256, drop path, SSH
+host key fingerprint) is single-source from Barricade's one documented
+intrusion - only the CVE/KEV/patch facts are independently multi-sourced.
+Codex review fixed a logic bug where the oversized-ViewState branch didn't
+actually require an oversized value, and tightened an overbroad parent-process
+substring match in the process_creation rule.
 
 ### zotero-mcp-server PyPI Maintainer Account Hijack (Dec 2026)
 
