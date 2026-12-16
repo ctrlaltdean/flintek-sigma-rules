@@ -1,0 +1,148 @@
+title: Banco do Brasil Firefox Add-on Campaign - C2 Domain DNS Query
+id: 94623971-6fcf-4948-bcb2-d391f490bd82
+status: experimental
+description: |
+    Detects DNS queries to C2/threat-actor domains used by 19 malicious Firefox
+    add-ons (89 builds, Feb-Dec 2026) that impersonate Banco do Brasil bank-support
+    "diagnostic" tools to steal corporate (PJ) internet banking credentials,
+    session cookies and one-time codes. C2 pattern observed: hxxps://api.<domain>/api/.
+    All domains registered at NameCheap on Cloudflare nameservers
+    elisabeth.ns.cloudflare.com / simon.ns.cloudflare.com. One domain in this list,
+    conexaoprotocolo.com, is attacker-owned and appears in add-on code but was
+    never observed by the source as a live C2 host - still worth alerting on for
+    early pivoting/reconnaissance value, flagged separately in falsepositives.
+references:
+    - https://socket.dev/blog/malicious-firefox-add-ons-banco-do-brasil
+    - https://thehackernews.com/2026/12/19-malicious-firefox-extensions-target.html
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.command-and-control
+    - attack.t1071.004
+    - attack.credential-access
+    - attack.t1056.003
+logsource:
+    category: dns
+detection:
+    # Exact match for the bare domain, plus |endswith for subdomains - NEVER a
+    # bare |contains on a domain string (matches substrings in unrelated domains).
+    selection_exact:
+        query:
+            - 'chavejdiagnosticoib.com'
+            - 'chavejdiagnosticos.com'
+            - 'chavejdiagnosticopj.com'
+            - 'chavejverificacao.com'
+            - 'autodiagnosticopj.com'
+            - 'diagnosticoacesso.com'
+            - 'diagnosticonet.com'
+            - 'diagnosticoportal.com'
+            - 'clienteeusuario.com'
+            - 'usuariodeacesso.com'
+            - 'portalsessiondiagnostic.com'
+            - 'sessionstateanalyzer.com'
+            - 'websessiondiagnostic.com'
+            - 'conexaoliberada.com'
+            - 'conexaoprotocolo.com'
+            - 'conexaousuario.com'
+            - 'cloud-layer-labs.com'
+            - 'core-dataflow.com'
+            - 'global-route-hub.com'
+            - 'aureonwatchwes.com'
+            - 'chronvera.com'
+            - 'maisondutempsa.com'
+            - 'corsasedan.com'
+            - 'temprasedan.com'
+            - 'unosedan.com'
+            - 'dubaipordosul.com'
+            - 'floripapordosul.com'
+            - 'mikonospordosul.com'
+            - 'balneariopapordosul.com'
+            - 'globalfactwire.com'
+            - 'primepriefing.com'
+            - 'metricnewsdaily.com'
+            - 'axisreports.com'
+            - 'vertexlnsights.com'
+            - 'lumvinox.com'
+            - 'nexocra.com'
+            - 'vareltrix.com'
+            - 'zensatia.com'
+            - 'kyantos.com'
+            - 'kryzloa.com'
+            - 'olyxias.com'
+            - 'viacntora.com'
+            - 'thrysveo.com'
+            - 'zelsora.com'
+            - 'rubytavern.com'
+            - 'turboember.com'
+            - 'biosincronia.com'
+            - 'terrafluxo.com'
+            - 'veridiaecso.com'
+            - 'ecoluamen.com'
+            - 'sustentiahub.com'
+            - 'biodinamixnet.com'
+            - 'orizonverde.com'
+            - 'partbela.com'
+    selection_subdomain:
+        query|endswith:
+            - '.chavejdiagnosticoib.com'
+            - '.chavejdiagnosticos.com'
+            - '.chavejdiagnosticopj.com'
+            - '.chavejverificacao.com'
+            - '.autodiagnosticopj.com'
+            - '.diagnosticoacesso.com'
+            - '.diagnosticonet.com'
+            - '.diagnosticoportal.com'
+            - '.clienteeusuario.com'
+            - '.usuariodeacesso.com'
+            - '.portalsessiondiagnostic.com'
+            - '.sessionstateanalyzer.com'
+            - '.websessiondiagnostic.com'
+            - '.conexaoliberada.com'
+            - '.conexaoprotocolo.com'
+            - '.conexaousuario.com'
+            - '.cloud-layer-labs.com'
+            - '.core-dataflow.com'
+            - '.global-route-hub.com'
+            - '.aureonwatchwes.com'
+            - '.chronvera.com'
+            - '.maisondutempsa.com'
+            - '.corsasedan.com'
+            - '.temprasedan.com'
+            - '.unosedan.com'
+            - '.dubaipordosul.com'
+            - '.floripapordosul.com'
+            - '.mikonospordosul.com'
+            - '.balneariopapordosul.com'
+            - '.globalfactwire.com'
+            - '.primepriefing.com'
+            - '.metricnewsdaily.com'
+            - '.axisreports.com'
+            - '.vertexlnsights.com'
+            - '.lumvinox.com'
+            - '.nexocra.com'
+            - '.vareltrix.com'
+            - '.zensatia.com'
+            - '.kyantos.com'
+            - '.kryzloa.com'
+            - '.olyxias.com'
+            - '.viacntora.com'
+            - '.thrysveo.com'
+            - '.zelsora.com'
+            - '.rubytavern.com'
+            - '.turboember.com'
+            - '.biosincronia.com'
+            - '.terrafluxo.com'
+            - '.veridiaecso.com'
+            - '.ecoluamen.com'
+            - '.sustentiahub.com'
+            - '.biodinamixnet.com'
+            - '.orizonverde.com'
+            - '.partbela.com'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected for the 53 confirmed C2 domains - attacker-registered,
+      throwaway infrastructure with no legitimate use.
+    - conexaoprotocolo.com is attacker-owned but not confirmed as a live C2
+      host by the source; a hit here warrants investigation but carries
+      slightly lower confidence than the other 53 domains.
+level: critical

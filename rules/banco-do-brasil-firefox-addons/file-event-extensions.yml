@@ -1,0 +1,63 @@
+title: Banco do Brasil Firefox Add-on Campaign - Known Malicious Extension ID
+id: 9265524b-dcac-4389-917f-5b11b69a800d
+status: experimental
+description: |
+    Detects the on-disk presence of one of the 19 known-malicious Firefox
+    add-on IDs from the Banco do Brasil bank-support "diagnostic tool" campaign
+    (89 builds, Feb-Dec 2026). Firefox stores installed add-ons under the
+    profile's extensions/ directory as <addon-id>.xpi (packed) or an
+    <addon-id> folder (unpacked); this rule matches the packed .xpi filename
+    on endpoint file-event telemetry. Includes the historical add-on ID
+    diagnostico-usuario@websessiondiagnostic.com, soft-blocked by Mozilla on
+    Aug 28, 2026 (same code/C2 family) - a hit here means a previously
+    installed, now-disabled copy, not necessarily an active infection.
+    Ten of the 19 IDs end in @bb.com.br, impersonating the bank's own domain;
+    per Socket's own advice, treat ANY add-on ID ending in @bb.com.br as
+    suspect even beyond this exact list.
+    If this rule's logsource doesn't map cleanly to your actual EDR/browser
+    telemetry schema, use it as a hunting query instead: search Firefox
+    profiles' extensions.json for these add-on IDs directly (see vault note
+    for the full ID-to-listing-name table and AMO IDs).
+references:
+    - https://socket.dev/blog/malicious-firefox-add-ons-banco-do-brasil
+    - https://thehackernews.com/2026/12/19-malicious-firefox-extensions-target.html
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.credential-access
+    - attack.t1539
+    - attack.collection
+    - attack.t1185
+logsource:
+    category: file_event
+detection:
+    selection:
+        TargetFilename|contains:
+            - 'verificacao-chavej@chavejverificacao.com.xpi'
+            - 'chavej-verificacao-completa@chavejverificacao.com.xpi'
+            - 'diagnostico-usuario@chavejverificacao.com.xpi'
+            - 'diagnostico-usuarios@websessiondiagnostic.com.xpi'
+            - 'cliente-usuario@chavejverificacao.com.xpi'
+            - 'empresas@diagnosticoweb.com.xpi'
+            - 'cliente@chronvera.com.xpi'
+            - 'chronverasedan@unosedan.com.xpi'
+            - 'corsasedan@corsasedan.com.xpi'
+            - 'cliente@bb.com.br.xpi'
+            - 'auditoria@bb.com.br.xpi'
+            - 'portal@bb.com.br.xpi'
+            - 'gestor@bb.com.br.xpi'
+            - 'parte@bb.com.br.xpi'
+            - 'juridica@bb.com.br.xpi'
+            - 'aporte@bb.com.br.xpi'
+            - 'grupo@bb.com.br.xpi'
+            - 'seg@bb.com.br.xpi'
+            - 'portalcliente@bb.com.br.xpi'
+            - 'diagnostico-usuario@websessiondiagnostic.com.xpi'
+    condition: selection
+falsepositives:
+    - None expected - these are throwaway, attacker-registered AMO developer
+      account add-on IDs with no legitimate reuse.
+    - A hit on diagnostico-usuario@websessiondiagnostic.com.xpi may reflect a
+      stale, Mozilla-disabled copy rather than active collection; still worth
+      remediating but lower urgency than the 19 still-live IDs.
+level: critical
