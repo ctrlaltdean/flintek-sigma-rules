@@ -1,0 +1,57 @@
+title: Hostile Harbor AitM Phishing Kit - Takeover/Relay IP Network Connection
+id: ccc3ee4b-66cd-4392-adee-7f7a5853baf6
+status: experimental
+description: |
+    Detects outbound network connections to the Hostile Harbor AitM phishing
+    kit's takeover hosts (where stolen passwords/MFA tokens are relayed and the
+    rogue 'NO_DEVICE' authenticator is registered) and its earlier Namecheap
+    (AS22612) password-relay IPs. Huntress explicitly calls the takeover host
+    "the most stable piece of the kit" relative to the fast-rotating landing
+    domains and residential-proxy password relays, which it says are close to
+    useless to block by IP. Do NOT build detections around the residential
+    proxy exit IPs mentioned in the source reporting (Proxy-Seller/NodeMaven/
+    Shifter/Luminati/SOAX/Oxylabs pools, or the session-replay exits on
+    Psychz/GSL Networks/Latitude.sh/Evolus/Hyonix address space) - those rotate
+    per victim/session and Huntress itself flags them as lower-confidence,
+    non-durable indicators.
+references:
+    - https://www.huntress.com/blog/hostile-harbor-phishing-kit
+    - https://www.bleepingcomputer.com/news/security/hostile-harbor-phishing-kit-hijacks-microsoft-365-accounts-in-seconds/
+    - https://intel.threadlinqs.com/threat/TL-2026-8272
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.command-and-control
+    - attack.t1090.002
+    - attack.resource-development
+    - attack.t1583.003
+    - attack.credential-access
+    - attack.t1557
+logsource:
+    category: network_connection
+detection:
+    # Takeover host: current active IPv6 (Hostinger) plus the earlier IPv4
+    # (Namecheap) that preceded it on the same kit fingerprint.
+    selection_takeover_v4:
+        DestinationIp: '159.198.75.197'
+    # IPv6 literal - break out as its own selection in case the target
+    # backend/schema needs a distinct field or normalization for IPv6
+    # (e.g. compressed vs. expanded notation) versus the IPv4 field above.
+    selection_takeover_v6:
+        DestinationIp: '2a02:4780:75:359a::1'
+    # Namecheap AS22612 password-stage relays, active Nov 9-23, then quiet.
+    selection_password_relay:
+        DestinationIp:
+            - '203.161.62.196'
+            - '199.192.16.96'
+            - '209.74.64.63'
+            - '203.161.52.116'
+            - '203.161.44.206'
+            - '104.207.65.209'
+    condition: 1 of selection_*
+falsepositives:
+    - None expected for selection_takeover_v6 (2a02:4780:75:359a::1) - reported active as of 2026-12-11, attacker-controlled.
+    - selection_takeover_v4 (159.198.75.197) is reported quiet since 2026-11-14; Namecheap can reassign a released IP to an unrelated customer, so a fresh hit on this address alone (without the v6 address or other kit behavior) should be corroborated, not treated as high-confidence on its own.
+    - selection_password_relay IPs are reported quiet since 2026-11-23 for the same reason - datacenter IPs in shared hosting ranges get reassigned. Investigate rather than auto-block on these alone once well past the quiet date.
+    - Do not extend this rule to residential-proxy or session-replay exit IPs from the source reporting (Proxy-Seller-sourced residential exits, or Hyonix/Psychz/GSL Networks/Latitude.sh/Evolus follow-on replay addresses) - these are shared with legitimate traffic and/or rotate per session, and Huntress explicitly warns against broad range blocks on them.
+level: high

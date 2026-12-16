@@ -1,0 +1,124 @@
+title: Hostile Harbor AitM Phishing Kit - Malicious Landing/C2 Domain DNS Query
+id: b0e68084-710c-440b-8da5-730a54dbd125
+status: experimental
+description: |
+    Detects DNS queries to domains tied to the Hostile Harbor adversary-in-the-middle
+    (AitM) Microsoft 365 / Entra ID phishing kit: its Socket.IO relay/C2 backend and
+    its disposable Cloudflare-fronted landing pages. Huntress ties this kit to 2,890+
+    successful logins across 286 identities in 265 partner organizations as of
+    2026-12-14 and assesses moderate-to-high confidence it is a variant of the
+    RedLogin kit reported by Push Security. Domains are grouped by confirmed
+    current/undated activity vs. explicitly retired/historical, since the operator
+    rotates landing infrastructure on the order of days.
+references:
+    - https://www.huntress.com/blog/hostile-harbor-phishing-kit
+    - https://www.bleepingcomputer.com/news/security/hostile-harbor-phishing-kit-hijacks-microsoft-365-accounts-in-seconds/
+    - https://intel.threadlinqs.com/threat/TL-2026-8272
+    - https://intel.threadlinqs.com/threat/TL-2026-8369
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.resource-development
+    - attack.t1583.001
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.initial-access
+    - attack.t1566.002
+logsource:
+    category: dns
+detection:
+    # Active C2/relay backend and current/undated landing pages.
+    selection_active_exact:
+        query:
+            - 'deck-luck.com'
+            - 'yjmssdxcsi.jacobsncompany.com'
+            - 'pvfzfufzek.plandekl.pl'
+            - 'thdferjgfq.zimageeditor.com'
+            - '1cb1532c.doc-expired.pages.dev'
+            - 'shelngroup.com'
+    selection_active_subdomain:
+        query|endswith:
+            - '.deck-luck.com'
+            - '.yjmssdxcsi.jacobsncompany.com'
+            - '.pvfzfufzek.plandekl.pl'
+            - '.thdferjgfq.zimageeditor.com'
+            - '.1cb1532c.doc-expired.pages.dev'
+            - '.shelngroup.com'
+    # Explicitly retired/historical C2 backend and landing domains (Huntress
+    # reports these quiet as of the dates in falsepositives below). Kept for
+    # retrospective hunting - see falsepositives for the re-registration caveat.
+    selection_historical_exact:
+        query:
+            - 'manlivep.org'
+            - 'gqitipysyn.xavofflence.com'
+            - 'fenimoraxu.com'
+            - 'samoaworshipcentre.shop'
+            - 'knjigovodstvo-actormm.com'
+            - 'kvmfindr.xyz'
+    selection_historical_subdomain:
+        query|endswith:
+            - '.manlivep.org'
+            - '.gqitipysyn.xavofflence.com'
+            - '.fenimoraxu.com'
+            - '.samoaworshipcentre.shop'
+            - '.knjigovodstvo-actormm.com'
+            - '.kvmfindr.xyz'
+    # marutizeolite.com is reported by Huntress as a likely-COMPROMISED
+    # third-party site repurposed as a redirector in the OAuth-bounce chain,
+    # not attacker-registered infrastructure - see falsepositives.
+    selection_compromised_redirector_exact:
+        query:
+            - 'marutizeolite.com'
+    selection_compromised_redirector_subdomain:
+        query|endswith:
+            - '.marutizeolite.com'
+    # Observed once in Huntress's RedLogin-overlap discussion (no explicit
+    # active/retired date given) - single-source-dated, corroborate before
+    # high-confidence action. See falsepositives.
+    selection_overlap_observed_exact:
+        query:
+            - 'uvqyzxjggd.prestigewaterestate.com'
+    selection_overlap_observed_subdomain:
+        query|endswith:
+            - '.uvqyzxjggd.prestigewaterestate.com'
+    condition: 1 of selection_*
+falsepositives:
+    - None expected for selection_active_* - these are attacker-registered, disposable throwaway domains.
+    - selection_historical_* domains are reported quiet/retired by Huntress (gqitipysyn.xavofflence.com since Dec 3; manlivep.org since early September; others undated but superseded). A quiet domain can be re-registered by an unrelated party after expiry - verify current WHOIS/registration before treating a fresh hit as live Hostile Harbor activity, not just historical/retro-hunt matching.
+    - selection_compromised_redirector_* (marutizeolite.com) is reported as a compromised legitimate third-party site, not attacker-owned - any residual legitimate traffic to it is plausible and a hit should be investigated as a redirector hop, not assumed malicious on its own.
+    - selection_overlap_observed_* (uvqyzxjggd.prestigewaterestate.com) was noted once, in a RedLogin-infrastructure-overlap comparison, without an explicit activity window - corroborate against a second source before high-confidence action.
+level: high
+---
+title: Hostile Harbor AitM Phishing Kit - Malicious Lure/Landing URL Request
+id: 1b1cf6a2-3fa4-4f2d-9c3f-6f2a0e1f84f0
+status: experimental
+description: |
+    Detects HTTP(S) requests to the specific first-hop lure URL path tied to the
+    Hostile Harbor AitM phishing kit (grupocapp.com/sharedDir), observed by
+    Huntress as a redirector into the kit's landing infrastructure and reported
+    retired as of 2026-12-08. Kept for retrospective proxy-log hunting.
+references:
+    - https://www.huntress.com/blog/hostile-harbor-phishing-kit
+    - https://www.bleepingcomputer.com/news/security/hostile-harbor-phishing-kit-hijacks-microsoft-365-accounts-in-seconds/
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.initial-access
+    - attack.t1566.002
+    - attack.resource-development
+    - attack.t1608.005
+logsource:
+    category: proxy
+detection:
+    # Boundary-anchored on the scheme separator so this cannot match a
+    # lookalike host such as evilgrupocapp.com/sharedDir or the string
+    # appearing unrelated inside a query parameter without the '//' host
+    # boundary in front of it (Codex review flagged the earlier bare
+    # 'grupocapp.com/sharedDir' contains-match for exactly this gap).
+    selection:
+        c-uri|contains: '//grupocapp.com/sharedDir'
+    condition: selection
+falsepositives:
+    - None expected under normal traffic - this is a specific, attacker-controlled redirector host+path pinned to the '//' scheme boundary, not a bare domain substring. Note it is reported retired since 2026-12-08, so a fresh hit should be treated as retrospective/possibly-recurring activity and corroborated.
+    - Residual edge case inherent to single full-URL `contains` matching on this logsource: a URL that legitimately carries this string embedded in a query parameter (e.g. `https://example.com/?next=https://grupocapp.com/sharedDir`) would also match. If your proxy schema exposes separate host/path fields, split this into an exact-host + path-contains AND condition instead; this single-field version is a reasonable first pass given the specificity of the path, not a guarantee against that scenario.
+level: medium

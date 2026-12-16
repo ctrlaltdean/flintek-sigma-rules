@@ -1,0 +1,101 @@
+title: Hostile Harbor AitM - Rogue NO_DEVICE TOTP Authenticator Registration
+id: cb197f28-56d7-458d-ada9-f00d56753bee
+status: experimental
+description: |
+    Detects the Hostile Harbor adversary-in-the-middle (AitM) Microsoft 365 /
+    Entra ID phishing kit's signature persistence move: within roughly 18
+    seconds of relaying a victim's genuine sign-in (including a genuine MFA
+    approval), the kit opens the My Sign-Ins / Account Controls V2 apps with
+    the stolen session and registers a code-only, attacker-controlled TOTP
+    (software OATH) authenticator named exactly 'NO_DEVICE'. This authenticator
+    survives a password reset and session revocation alone, so Huntress calls
+    it the highest-fidelity behavioral signal of this kit's takeover. Huntress
+    also observed 'iPhone'/'iPad'-named authenticators registered after the
+    initial NO_DEVICE takeover in some incidents; this rule focuses on the
+    specific, near-unique 'NO_DEVICE' name plus the generic
+    SoftwareTokenActivated method type as a broader net. Tune the time-window
+    correlation (registration within ~1-2 minutes of a risky/datacenter
+    My Sign-Ins sign-in) in your SIEM if your pipeline supports sequencing;
+    this rule alone fires on the registration event itself.
+references:
+    - https://www.huntress.com/blog/hostile-harbor-phishing-kit
+    - https://www.bleepingcomputer.com/news/security/hostile-harbor-phishing-kit-hijacks-microsoft-365-accounts-in-seconds/
+    - https://intel.threadlinqs.com/threat/TL-2026-8272
+    - https://intel.threadlinqs.com/threat/TL-2026-8369
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.persistence
+    - attack.t1098.005
+    - attack.lateral-movement
+    - attack.t1550.001
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    # Entra ID audit log, operation "Update user" / "User registered security
+    # info" style events for security-info/authenticator-method registration.
+    # Field names vary by ingestion pipeline (raw Graph/AuditLogs vs. Sentinel
+    # AuditLogs table vs. Splunk/KQL add-on) - adjust to your schema; this is
+    # written against the common AuditLogs shape (OperationName + TargetResources).
+    selection_no_device_name:
+        OperationName: 'Register security info'
+        AdditionalDetails|contains: 'NO_DEVICE'
+    selection_no_device_target:
+        OperationName: 'Register security info'
+        TargetResources|contains: 'NO_DEVICE'
+    selection_software_token_method:
+        OperationName: 'Register security info'
+        AuthMethodType: 'SoftwareOneTimePasscode'
+    condition: 1 of selection_*
+falsepositives:
+    - None expected for the 'NO_DEVICE' name specifically - this is an attacker-chosen literal string, not a Microsoft default authenticator name, and legitimate users/admins have no reason to name a device this.
+    - selection_software_token_method (any software OATH TOTP registration) is broader and WILL also match legitimate self-service registration of third-party authenticator apps (e.g. a user adding Google Authenticator or a hardware OATH token) - treat a hit on this selection alone as medium-confidence and corroborate with timing (registration within ~2 minutes of a risky/unfamiliar sign-in) or the NO_DEVICE name before escalating to critical.
+level: critical
+---
+title: Hostile Harbor AitM - Lure-App Silent Sign-In Failures (prompt=none bounce)
+id: 2724e787-2747-4910-b08e-3ea5219519a6
+status: experimental
+description: |
+    Detects the OAuth-redirect "lure app" variant of the Hostile Harbor AitM
+    phishing kit. The kit links victims to Microsoft's genuine authorize
+    endpoint (login.microsoft.com or login.microsoftonline.com) with
+    prompt=none and the client_id of a disposable, attacker-registered
+    multitenant "lure" application that the victim's tenant has never
+    consented to. Microsoft cannot complete the request silently, so it fails
+    and bounces the browser to the lure app's own redirect URI with an error -
+    which the kit uses purely to extract the victim's email address, not to
+    gain a token. This surfaces in Entra ID sign-in logs as AADSTS7000229
+    (user has an active session but the app/resource isn't provisioned for
+    the tenant) or AADSTS50058 (no existing session found) for an application
+    ID the tenant has never seen. Huntress ties 11 distinct lure app IDs to
+    this kit, each used for roughly 2 weeks before rotation, so alert on the
+    PATTERN (one unfamiliar app ID failing for multiple users in a short
+    window), not on any single hardcoded app ID. These error codes have
+    benign causes too (misconfigured legitimate apps, expired consent) - set
+    level accordingly and tune the "distinct users" threshold to your tenant
+    size.
+references:
+    - https://www.huntress.com/blog/hostile-harbor-phishing-kit
+    - https://intel.threadlinqs.com/threat/TL-2026-8369
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.initial-access
+    - attack.t1566.002
+    - attack.credential-access
+    - attack.t1528
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection:
+        ResultType:
+            - '7000229'
+            - '50058'
+        AuthenticationRequirement: 'none'
+    condition: selection
+falsepositives:
+    - AADSTS7000229 and AADSTS50058 are generic OAuth/OIDC errors that also fire for misconfigured legitimate multitenant apps, expired or revoked app registrations, and users clicking stale/expired legitimate "sign in with Microsoft" links - do not treat a single occurrence as confirmed Hostile Harbor activity.
+    - High-fidelity escalation requires the pattern Huntress describes - one previously-unseen application ID producing this failure for 3+ distinct users/identities within about an hour - rather than the raw error code alone. Build that aggregation in your SIEM's correlation layer; this rule flags the qualifying raw events.
+level: medium
