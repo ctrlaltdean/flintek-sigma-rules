@@ -1,0 +1,33 @@
+title: Bex GitHub Actions Compromise - C2 Network Connection
+id: ee737200-b370-489a-a795-4e3c80a49aa5
+status: experimental
+description: |
+    Detects outbound connections to the Generation 1 exfiltration server used in
+    the Dec 2026 bex-co/bex GitHub Actions CI secrets-exfiltration compromise.
+    The attacker's hooks gzip+base64 the CI runner environment and kubeconfig
+    and POST them in plaintext HTTP to this IP:port with header X-I126-Tag.
+    This is the network-exfil (Generation 1) indicator only; Generations 2 and 3
+    exfiltrate via public CI logs with no network connection - see the
+    log-marker rule in this same folder for that detection surface.
+references:
+    - https://www.stepsecurity.io/blog/bex-co-bex-compromise
+    - https://socket.dev/blog/bex-compromise
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.exfiltration
+    - attack.t1041
+    - attack.t1567
+logsource:
+    category: network_connection
+detection:
+    # Match on the destination IP alone - port 46001 is the only port seen
+    # carrying the exfil POST, but the host also exposes other services
+    # (22/8200/9000/9047/18084/18112 per source writeups), so any connection
+    # to this attacker-controlled IP is worth flagging regardless of port.
+    selection:
+        DestinationIp: '109.238.87.4'
+    condition: selection
+falsepositives:
+    - None expected - attacker-controlled exfiltration server, not shared cloud infrastructure at time of writing
+level: critical

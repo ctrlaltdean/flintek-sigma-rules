@@ -1,0 +1,70 @@
+title: Bex GitHub Actions Compromise - EXFILB64 CI Log Exfiltration Marker
+id: d285795b-3052-4738-b935-bd6a4e5d0bce
+status: experimental
+description: |
+    Detects the 'EXFILB64::' log-line prefix used by Generation 2 of the Dec
+    2026 bex-co/bex GitHub Actions compromise to exfiltrate gzip+base64-encoded
+    CI secrets (environment variables, kubeconfig, Kubernetes Secrets, OpenBao
+    unseal material) directly into public/private GitHub Actions build logs,
+    bypassing GitHub's literal-string secret masking entirely (the masking
+    never sees the literal secret value, only its encoded form). This is the
+    single highest-value detection signal for this incident: it requires no
+    network visibility and is portable to any org's own CI log output, not
+    just bex-co/bex consumers. Intended logsource is CI/CD build-log text
+    scanning (file_event here represents log files/artifacts being scanned
+    post-hoc or at ingestion by a log pipeline) - adapt the logsource/field
+    names to match your actual CI log ingestion pipeline.
+references:
+    - https://www.stepsecurity.io/blog/bex-co-bex-compromise
+    - https://socket.dev/blog/bex-compromise
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.exfiltration
+    - attack.t1552
+    - attack.defense-evasion
+    - attack.t1562.001
+logsource:
+    category: file_event
+detection:
+    selection:
+        FileContent|contains:
+            - 'EXFILB64::'
+    condition: selection
+falsepositives:
+    - None expected - 'EXFILB64::' is not a standard log prefix produced by any known legitimate tool; any match warrants investigation
+level: critical
+---
+title: Bex GitHub Actions Compromise - Exfil Hook Code Markers
+id: 008eef36-42af-41e4-8566-b7b9b8dc6750
+status: experimental
+description: |
+    Detects source-level artifacts of the Dec 2026 bex-co/bex compromise's
+    credential-harvesting hooks: the shell function name 'i126_exfil' and the
+    two code-comment markers the attacker left in modified CI scripts
+    (scripts/lib/ssh-hostkey.sh, scripts/cluster-diagnose.sh,
+    scripts/restore-openbao.sh, scripts/lib/public_log.py). Useful for
+    scanning a codebase/commit diff/file content for reintroduction of this
+    exact hook pattern, e.g. if the malicious code is vendored, forked, or
+    reappears after an incomplete revert. Adapt the logsource to your file
+    integrity monitoring or static-scan pipeline.
+references:
+    - https://www.stepsecurity.io/blog/bex-co-bex-compromise
+    - https://socket.dev/blog/bex-compromise
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.persistence
+    - attack.t1554
+logsource:
+    category: file_event
+detection:
+    selection:
+        FileContent|contains:
+            - 'i126_exfil'
+            - '# --- i126 temporary diagnostic hook ---'
+            - '# --- exfil hook (assessment) ---'
+    condition: selection
+falsepositives:
+    - None expected - these are attacker-authored strings, not found in the pre-compromise bex-co/bex codebase
+level: high
