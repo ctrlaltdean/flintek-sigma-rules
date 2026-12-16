@@ -1389,3 +1389,78 @@ diagnostic tool, delivering password-stealing malware (ZZStealer) to
 **Sources:** Microsoft Threat Intelligence, Field Effect, Blackpoint Cyber, Security Affairs.
 
 **Caveat:** shared hosting IP `85.209.49.57` excluded as an indicator - it also serves DEUTZ's legitimate update channel.
+
+### Hostile Harbor - AitM Microsoft 365 Phishing Kit (Dec 2026)
+
+Huntress-tracked adversary-in-the-middle (AitM) phishing kit relaying genuine
+M365/Entra ID sign-ins (including MFA) and, ~18 seconds after a successful
+sign-in, scripting registration of a persistent attacker-controlled TOTP
+authenticator named "NO_DEVICE" that survives password reset. 2,890+
+successful logins across 286 identities in 265 partner orgs. Moderate-high
+confidence variant of RedLogin (Push Security).
+
+- `rules/hostile-harbor-aitm-phishing/dns_proxy_domains.yml` - active vs. historical landing/C2 domains, proxy URL-path rule for a retired lure path
+- `rules/hostile-harbor-aitm-phishing/network_connection_ips.yml` - takeover host (historical IPv4 + active IPv6) and password-relay IPs
+- `rules/hostile-harbor-aitm-phishing/entra_id_signin.yml` - NO_DEVICE authenticator registration (critical, highest-fidelity signal) + AADSTS7000229/50058 lure-app silent sign-in pattern (medium)
+
+**Sources:** [Huntress](https://www.huntress.com/blog/hostile-harbor-phishing-kit) (primary), BleepingComputer, badgersignal.com, Threadlinqs (TL-2026-8272/8369).
+
+**Caveat:** residential-proxy password-relay IPs are explicitly described by Huntress as near-useless to block (constant rotation) and are excluded; two domains (a compromised third-party redirector and one single-source historical domain) are flagged lower-confidence in the rule falsepositives. Codex fixed a bare-host `contains` match missing a boundary anchor and a logsource/service mismatch on the Entra ID rule.
+
+### LILITH_VITE_V3 - Vite Dev Server CVE-2026-140097 Exploitation (Dec 2026)
+
+A third, distinct implant family (alongside the already-covered `_sw_rpc` and
+Havoc implants) exploiting the same Vite dev-server virtual-module injection
+CVE. Lupovis's sensors caught LILITH_VITE_V3 in the wild from Nov 15 2026 -
+15 days before the CVE was publicly disclosed (Nov 10 advisory, Unit42
+observed exploitation from Dec 2). It is a header-triggered, in-memory
+Node HTTP-hook RCE with anti-rival/anti-scan logic; unlike its sibling
+implants it has no SSH-key-drop, no Docker escalation, and no recovered
+payload hash.
+
+- `rules/lilith-vite-cve-2026-140097/webserver_requests.yml` - generic CVE-2026-140097 exploitation pattern + LILITH_VITE_V3-specific trigger header/markers
+- `rules/lilith-vite-cve-2026-140097/network_connection_sources.yml` - 27 Lupovis-observed exploit-source IPs (single-source, rented infra - expect churn)
+- `rules/lilith-vite-cve-2026-140097/file_event.yml` - `/tmp/.ls1a` second-stage drop
+
+**Sources:** [Lupovis](https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity) (primary, single-source for all LILITH_VITE_V3-specific indicators), HelpNetSecurity, SecurityWeek, CISA KEV (added Dec 11 2026, due Dec 14).
+
+**Caveat:** CVE is patched (6.4.6/7.3.8/8.1.7/8.2.5/8.3.7) but patching does not remediate already-exploited hosts since the implant hides from scans. All LILITH_VITE_V3-specific indicators are single-sourced to Lupovis; other outlets cite Lupovis without independent telemetry. Codex fixed an unescaped `?` wildcard in a marker string.
+
+### Bex (bex-co/bex) GitHub Actions CI Secrets Exfiltration (Dec 2026)
+
+Attacker compromised bex-co/bex (open source deployment platform, ~2,000
+stars) via its maintainer account and later its GitHub App bot identity,
+pushing malicious commits to `main`. Three generations: network exfil of
+env+kubeconfig to a remote server, exfil via PUBLIC GitHub Actions build
+logs with a redactor bypass (the `EXFILB64::` prefix evades GitHub's
+literal-string secret masking entirely), and dedicated secret-dumping
+workflows on short-lived (<30s) branches via the compromised bot identity.
+**As of publication the malicious code was still live on `main`** (issue
+#516) - an active, unremediated compromise, not yet resolved.
+
+- `rules/bex-github-actions-exfil/network_connection.yml` - exfil server IP `109.238.87.4`
+- `rules/bex-github-actions-exfil/file_event.yml` - `EXFILB64::` log-marker (network-independent, highest value) + `i126_exfil`/hook comment code strings
+
+**Sources:** [StepSecurity](https://www.stepsecurity.io/blog/bex-co-bex-compromise) and [Socket](https://socket.dev/blog/bex-compromise) (both independent primary technical writeups, cross-confirmed), github.com/bex-co/bex/issues/516.
+
+**Caveat:** malicious commit hashes are documented in the vault note's IOC table only, not built into Sigma selections (one-off, not reusable detection). The branch-lifetime attacker pattern (`ops/i<NNN>-*`, bot-pushed sub-30-second branches) has no valid Sigma VCS/github logsource in this backend - documented as a detection recommendation in the vault note, not forced into an invalid rule. Socket's attribution link to the earlier Novu compromise (via the same C2 IP) is single-source/speculative. Codex fixed a redundant OR-branch that made a port restriction dead logic.
+
+### Banco do Brasil - Malicious Firefox Add-ons Campaign (Dec 2026)
+
+Socket Threat Research found 19 malicious Firefox add-ons on Mozilla's
+official AMO store, posing as bank-support "diagnostic tools," stealing
+internet banking credentials, session cookies, and OTP codes from corporate
+(PJ) customers of Banco do Brasil. 89 versions across 19 throwaway developer
+accounts, Feb-Dec 2026; grew from a login/password sniffer (Manifest V3,
+phase one) into a full remote-controlled man-in-the-browser trojan with
+OTP-overlay phishing and AES-256-GCM-encrypted C2 (Manifest V2, phase two).
+Portuguese-language code/personas point to a Brazil-focused threat actor.
+
+- `rules/banco-do-brasil-firefox-addons/dns.yml` - 54 C2/threat-actor domains (exact + subdomain)
+- `rules/banco-do-brasil-firefox-addons/proxy.yml` - HTTP requests to the same domains + X-Transport-Enc/X-Cache-Tag header match
+- `rules/banco-do-brasil-firefox-addons/file-event-hashes.yml` - 90 verified SHA-256 hashes (89 package versions + 1 landing page)
+- `rules/banco-do-brasil-firefox-addons/file-event-extensions.yml` - 19 live + 1 historical add-on IDs as `.xpi` filenames
+
+**Sources:** [Socket](https://socket.dev/blog/malicious-firefox-add-ons-banco-do-brasil) (primary), The Hacker News, cybersecuritynews.com, cvenewsdaily.com (all 19 add-on IDs cross-confirmed).
+
+**Caveat:** `conexaoprotocolo.com` is attacker-owned but never confirmed as a live C2 host (flagged separately). The bank's own real portal (`autoatendimento.bb.com.br`) is the impersonation target, not an indicator, and is excluded. Codex review passed clean on all 4 files (including a programmatic 64-char check against every hash).
