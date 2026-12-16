@@ -1,0 +1,58 @@
+title: RandReaper Rusty Boots - Installer, Wiper and Wallpaper File Artifacts
+id: a1d12e4d-5eb6-4541-a3a5-0894767d8284
+status: experimental
+description: |
+    Detects known RandReaper installer and UEFI wiper hashes on disk, the
+    observed non-ESP drop paths for uefi_eraser.efi (the installer failed to
+    properly deploy to the EFI System Partition and the wiper was instead
+    manually copied to ad hoc filesystem paths), and the consistent dropped
+    wallpaper image. Requires hash-enriched EDR telemetry (standard Windows
+    Sysmon/file-creation events without hash enrichment will not match the
+    hash selections; path-based selections work on plain file-event telemetry).
+references:
+    - https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/
+    - https://github.com/eset/malware-ioc/tree/master/randreaper
+    - https://thehackernews.com/2026/12/new-randreaper-uefi-wiper-targets.html
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.impact
+    - attack.t1561.001
+    - attack.t1491.001
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_hash_installer:
+        Hashes|contains:
+            - 'SHA1=F0900A55ABBC0CEACA9954127BC3BA60309AD3C6'
+            - 'SHA256=d044b0b4883ac69edc316d8d7f56b63c314214d695320a64902a6b340865b379'
+            - 'MD5=4371356e9304cdb5754b29bb75326451'
+    selection_hash_wiper:
+        Hashes|contains:
+            - 'SHA1=EED5DD20BA44C51D284A76604C30A731B0907B01'
+            - 'SHA256=300b40d860ef86051adf760423df9a36f9efaec4c3e35811d673605e23d6148c'
+            - 'MD5=719baf7a99ce0613339d6ca94bdf34c3'
+    selection_path_installer:
+        TargetFilename|endswith: '\Desktop\Outlook_Installer.exe'
+    selection_path_wiper:
+        TargetFilename:
+            - 'C:\test\uefi_eraser.efi'
+            - 'C:\uefi_eraser.efi'
+    selection_path_wiper_userprofile:
+        TargetFilename|endswith:
+            - '\Desktop\uefi_eraser.efi'
+            - '\Documents\___\uefi_eraser.efi'
+    selection_wallpaper:
+        TargetFilename|endswith: '\received_file.png'
+    condition: 1 of selection_*
+falsepositives:
+    - Legitimate files named uefi_eraser.efi or Outlook_Installer.exe are
+      extremely unlikely but path/filename selections alone (without the
+      hash match) could theoretically collide with unrelated files sharing
+      the same name; the hash selections are attacker-exclusive.
+    - The wallpaper filename `received_file.png` is a generic name a
+      legitimate application could use - treat the wallpaper selection as
+      lower-confidence corroboration, not standalone proof of compromise.
+    - Single-vendor source (ESET) - no independent sample analysis published.
+level: critical

@@ -19,6 +19,34 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### RandReaper - Rusty Boots UEFI Wiper (Dec 2026)
+
+ESET Research disclosed RandReaper, a Rust-based UEFI data-wiping malware
+deployed against an Israeli construction/device-manufacturing company with
+indirect defense-industry ties in late March 2026. ESET attributes the
+activity to a newly-tracked, suspected Iran-aligned cluster it calls
+"Rusty Boots" (not linked to any known APT), in the context of Operation
+Epic Fury. The Rust installer (`Outlook_Installer.exe`) branches on
+`GetFirmwareType`: on legacy BIOS it zeroes `PhysicalDrive0` and rewrites
+the MBR; on UEFI it intends to overwrite the EFI System Partition's
+`bootx64.efi`/`bootmgfw.efi` with the embedded wiper, but a handle bug broke
+ESP discovery, so the wiper (`uefi_eraser.efi`) was observed manually
+dropped at ad hoc filesystem paths instead. The wiper overwrites all
+`EFI_BLOCK_IO_PROTOCOL` block devices using RDRAND-generated data (skips if
+RDRAND unsupported) behind a fake CHKDSK screen. No network C2 IOCs exist
+(non-networked destructive wiper); initial access vector is unconfirmed.
+
+- `rules/randreaper-rusty-boots/file_event.yml` - installer/wiper SHA-1/SHA-256/MD5 hashes (pulled from ESET's raw GitHub IOC repo, not just the blog prose) plus observed non-ESP drop paths and the dropped wallpaper image
+- `rules/randreaper-rusty-boots/boot_chain.yml` - ESP bootloader tampering targets (bootx64.efi / bootmgfw.efi) for the installer's intended-but-unachieved behavior and any future working variant
+
+**Caveat:** single-vendor source - all public reporting (ESET blog, ESET
+newsroom, The Hacker News, secondary outlets) traces back to ESET's own
+research; no independent sample analysis published. Attribution to "Rusty
+Boots" is ESET's own new/unlinked cluster name. Codex review passed both
+rules clean after one fix: dropped an overly-strict `|cased` modifier from
+Windows `TargetFilename` selections (Windows path matching should stay
+case-insensitive by default).
+
 ### zotero-mcp-server PyPI Maintainer Account Hijack (Dec 2026)
 
 A hijacked maintainer GitHub/PyPI account pushed malicious `zotero-mcp-server`

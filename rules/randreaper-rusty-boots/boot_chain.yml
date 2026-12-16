@@ -1,0 +1,40 @@
+title: RandReaper Rusty Boots - EFI System Partition Bootloader Tampering
+id: e7d894a5-a388-493a-aa09-726f795dc002
+status: experimental
+description: |
+    Detects write/modification events to the two EFI System Partition
+    bootloader files the RandReaper installer is designed to overwrite with
+    the embedded UEFI wiper binary: the UEFI Boot Manager fallback path and
+    the default Windows Boot Manager path. In the observed March 2026
+    incident a bug in the installer's EFI System Partition discovery logic
+    meant these specific files were NOT actually overwritten (the wiper was
+    instead copied to ad hoc non-ESP paths, covered in file_event.yml) - this
+    rule targets the installer's intended behavior and any future/working
+    variant of the same technique, not confirmed behavior from this incident.
+references:
+    - https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/
+    - https://github.com/eset/malware-ioc/tree/master/randreaper
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.stealth
+    - attack.t1542.003
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_esp_bootmgr:
+        TargetFilename|endswith: '\EFI\Boot\bootx64.efi'
+    selection_esp_winbootmgr:
+        TargetFilename|endswith: '\EFI\Microsoft\Boot\bootmgfw.efi'
+    condition: 1 of selection_*
+falsepositives:
+    - Legitimate Windows Update, firmware update utilities, or OEM recovery
+      tools can rewrite bootmgfw.efi/bootx64.efi during normal patching -
+      correlate with the file_event.yml hash/path hits and any unexpected
+      process context before treating a hit here as malicious on its own.
+    - Standard Windows file-creation telemetry without ESP/EFI partition
+      visibility enabled on the host may not surface these paths at all;
+      requires EDR telemetry with EFI System Partition monitoring coverage.
+    - Single-vendor source (ESET) - no independent sample analysis published.
+level: high
