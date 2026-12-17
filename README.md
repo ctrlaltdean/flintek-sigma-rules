@@ -19,6 +19,58 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### Pendlock - Rust Implant with Operator-Approval Gate (Dec 2026)
+
+Bitdefender Labs (published Dec 15 2026) documented Pendlock, a two-stage
+Rust implant found in intrusions at a UK org (Oct 2026) and an Italian org
+(Sep 2026), assessed as successor to an older C++ "OpsAgent" RAT from the
+same toolkit/operator. A stager fingerprints the host and holds in
+"pending" until the operator approves the target (defeats sandboxes); the
+final implant is environment-keyed to the victim's AD domain and re-encrypted
+per download, so its own hash is not a durable IOC - only the loader/stager
+hashes and C2 infrastructure (CloudFront-fronted domains, a DigitalOcean
+"Orion" C2, a dead-drop /23 block) are stable and reusable.
+
+- `rules/pendlock-rust-backdoor/dns_queries.yml` - 5 C2/dead-drop hostnames
+- `rules/pendlock-rust-backdoor/network_connection.yml` - Orion/OpsAgent C2 IPs + confirmed 157.20.104.0/23 dead-drop block
+- `rules/pendlock-rust-backdoor/proxy_requests.yml` - fake cloud-SDK User-Agent + exact C2 API paths
+- `rules/pendlock-rust-backdoor/file_event.yml` - verified 64-char SHA-256 loader hashes + sideloaded `KcInst32.dll` path
+- `rules/pendlock-rust-backdoor/process_creation.yml` - getsystem temp-service execution pattern
+
+**Sources:** [Bitdefender Labs](https://www.bitdefender.com/en-us/blog/businessinsights/pendlock-rust-implant-malware-research) (primary, incl. its [public IOC CSV](https://github.com/bitdefender/malware-ioc/blob/master/2026_12-pendlock-iocs.csv)), cybersecuritynews.com, breachnews.com, Threadlinqs (TL-2026-8428).
+
+**Caveat:** final-implant file hashes are explicitly excluded - Bitdefender
+confirms each download is re-keyed per victim, so they're retro-hunt-only,
+not durable. One GANK-panel IP (45.76.191.94) is single-source/unverified
+and was deliberately left out of the rules. Codex fixed a case-sensitive
+Windows path match, an outbound-direction gate missing from the network
+rule, a trailing-slash gap on the sideload path, and an overbroad path
+match in the proxy rule.
+
+### FortiWeb CVE-2026-142383 Authentication-Bypass Exploitation (Dec 2026)
+
+Fortinet FG-IR-26-280 (published Dec 9 2026, CVSS 9.8) is a path-traversal
+auth bypass in the FortiWeb management GUI - a bypass of the fix for the
+earlier CVE-2025-64446 zero-day. Lava Security put a honeypot online Dec 15
+2026 and recorded exploitation by 8+ distinct threat actors within 24-48
+hours, independently confirmed by Help Net Security, SecurityWeek and other
+outlets; CISA added it to KEV on Dec 16 2026 (due Dec 19).
+
+- `rules/fortiweb-cve-2026-142383/webserver_exploit_request.yml` - the path-traversal exploit request pattern (critical)
+- `rules/fortiweb-cve-2026-142383/network_connection_confirmed.yml` - 7 source IPs that created/used backdoor admin accounts (critical)
+- `rules/fortiweb-cve-2026-142383/network_connection_recon.yml` - 3 source IPs that only probed, no confirmed account creation (medium)
+- `rules/fortiweb-cve-2026-142383/account_creation_naming_pattern.yml` - backdoor admin account naming patterns, explicitly weak/corroborating-only signal (low)
+
+**Sources:** [Lava Security](https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild) (primary), Help Net Security, SecurityWeek, Fortinet FG-IR-26-280, CISA KEV.
+
+**Caveat:** admin account names (`wafadmin`, `sys_admin`, etc.) are weak
+IOCs alone - an account with that name isn't inherently malicious, hence
+the separate low-confidence rule. Attribution is multiple unrelated actors
+scanning opportunistically, not one campaign/one actor. Codex fixed a
+deprecated ATT&CK tag, an overly loose account-name substring match, a
+wrong log field in the webserver rule, and added destination-scoping
+guidance to both network_connection rules.
+
 ### RandReaper - Rusty Boots UEFI Wiper (Dec 2026)
 
 ESET Research disclosed RandReaper, a Rust-based UEFI data-wiping malware
