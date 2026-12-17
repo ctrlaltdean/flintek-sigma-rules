@@ -1,0 +1,43 @@
+title: Pendlock / OpsAgent / Orion Toolkit - C2 Network Connection
+id: 999885d9-07e8-4021-a285-7825420b2dcc
+status: experimental
+description: |
+    Detects outbound network connections to confirmed C2/dead-drop IP
+    infrastructure for the Pendlock Rust implant, OpsAgent (C++ predecessor)
+    and Orion (Go Linux RAT sibling), all run from the same operator back end
+    per Bitdefender Labs research published 15 Dec 2026. Includes the
+    confirmed 157.20.104.0/23 block that Bitdefender identifies as shared
+    operator infrastructure across all three implant families. The
+    45.76.191.94 "GANK" login panel IP is single-source (external research,
+    not independently verified by Bitdefender) and is intentionally omitted
+    from this rule - see the vault note for that caveat.
+references:
+    - https://www.bitdefender.com/en-us/blog/businessinsights/pendlock-rust-implant-malware-research
+    - https://github.com/bitdefender/malware-ioc/blob/master/2026_12-pendlock-iocs.csv
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.command-and-control
+    - attack.t1071
+    - attack.t1102
+logsource:
+    category: network_connection
+detection:
+    selection_exact_ips:
+        DestinationIp:
+            - '178.128.208.35'
+            - '13.250.45.121'
+    selection_shared_block:
+        DestinationIp|cidr: '157.20.104.0/23'
+    # Initiated: outbound connection originated by the local host, consistent
+    # with this rule describing outbound C2 traffic rather than inbound scans.
+    selection_outbound:
+        Initiated: 'true'
+    condition: (selection_exact_ips or selection_shared_block) and selection_outbound
+falsepositives:
+    - Shared cloud/VPS IP space (DigitalOcean, AWS) could theoretically host
+      unrelated services, but the /23 block and exact IPs here are the exact
+      ranges Bitdefender confirmed as operator-controlled dead-drop/C2 hosts
+    - If the log source does not populate an Initiated/direction field, drop
+      selection_outbound from the condition (treat as inbound+outbound combined)
+level: high

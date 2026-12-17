@@ -1,0 +1,40 @@
+title: Pendlock Rust Implant - Fake Cloud SDK C2 Traffic
+id: 1b267f11-fcb7-4f9c-a281-bc8166c54f1d
+status: experimental
+description: |
+    Detects HTTP(S) requests disguised as a legitimate cloud SDK that are
+    actually Pendlock stager/implant check-in and tasking traffic. Pendlock
+    uses a fixed User-Agent (WorkspaceCloud-SDK/4.2.1) and a small fixed set
+    of API-style paths for registration, sync and telemetry, per Bitdefender
+    Labs research published 15 Dec 2026. Requires BOTH the User-Agent and one
+    of the known paths to reduce false positives from any legitimate client
+    that happens to reuse a generic-looking path alone.
+references:
+    - https://www.bitdefender.com/en-us/blog/businessinsights/pendlock-rust-implant-malware-research
+    - https://github.com/bitdefender/malware-ioc/blob/master/2026_12-pendlock-iocs.csv
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.t1036.005
+logsource:
+    category: proxy
+detection:
+    selection_ua:
+        c-useragent: 'WorkspaceCloud-SDK/4.2.1'
+    # Exact equality on the known full paths - no startswith/contains, since
+    # these are the complete URI stems observed, and a modifier here would
+    # also match an unrelated longer path sharing the same prefix.
+    selection_path:
+        cs-uri-stem:
+            - '/api/v2/sdk/init'
+            - '/api/v2/sync/pull'
+            - '/api/v2/telemetry/batch'
+            - '/api/v2/stream'
+    condition: selection_ua and selection_path
+falsepositives:
+    - None expected - this exact User-Agent string paired with these exact
+      paths is not a published/legitimate SDK; a generic client using one of
+      the path fragments alone without this User-Agent will not match
+level: high

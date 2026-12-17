@@ -1,0 +1,48 @@
+title: Pendlock Rust Implant - Sideloaded Loader DLL and Known Loader Hashes
+id: 127ca5b5-de7c-455a-90aa-9a2f6da17888
+status: experimental
+description: |
+    Detects the file-system side of the Pendlock UK sideloading chain: a
+    legitimate-looking kcinst.exe starting from C:\Users\Public and loading
+    KcInst32.dll, with fake PE version info posing as ctfmon.dll or
+    sihost.dll, per Bitdefender Labs research published 15 Dec 2026.
+    Bitdefender confirms the FINAL IMPLANT is re-encrypted with a fresh key
+    on every download, so implant file hashes are NOT reliable for blocking
+    future copies (retro-hunt only, intentionally excluded here). The loader
+    (stager-delivery) hashes below are built once per campaign/victim and are
+    NOT re-keyed per download, so they remain valid stable IOCs. Both hashes
+    were re-verified against Bitdefender's own public IOC CSV as exactly 64
+    hex characters (SHA-256) before inclusion.
+references:
+    - https://www.bitdefender.com/en-us/blog/businessinsights/pendlock-rust-implant-malware-research
+    - https://github.com/bitdefender/malware-ioc/blob/master/2026_12-pendlock-iocs.csv
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.stealth
+    - attack.t1574
+    - attack.t1036.005
+logsource:
+    category: file_event
+detection:
+    # Hash-enriched EDR telemetry required for selection_loader_hash - plain
+    # Windows file-creation events typically lack a hash field unless the
+    # collector/EDR is explicitly configured to compute and attach one.
+    # Windows filesystem paths are case-insensitive, so no |cased modifier -
+    # this matches "KcInst32.dll" as reported by Bitdefender regardless of case.
+    selection_sideload_path:
+        TargetFilename:
+            - 'C:\Users\Public\kcinst32.dll'
+            - 'C:\Users\Public\kcinst.exe'
+            - 'C:\Users\Public\unknown.ico'
+    selection_loader_hash:
+        Hashes|contains:
+            - 'd9848d9e0615acc52626f144529a69147b341c9d662ba30775f820417f1fd825'
+            - '959c9e6338aa50748cec160f6c80c866dc440a009faf8c67bf2b868a24d5ef6c'
+    condition: selection_sideload_path or selection_loader_hash
+falsepositives:
+    - A legitimate file named kcinst.exe/kcinst32.dll is unlikely but not
+      impossible in C:\Users\Public, a world-writable path rarely used by
+      legitimate installers for persistent binaries; the hash selection has
+      no expected false positives
+level: critical

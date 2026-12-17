@@ -1,0 +1,43 @@
+title: Pendlock / OpsAgent / Orion Toolkit - Malicious C2 Domain DNS Query
+id: 74d781da-f066-4d65-89dc-416bb8439486
+status: experimental
+description: |
+    Detects DNS queries to known CloudFront-fronted and Cloudflare-Tunnel C2
+    hostnames used by the Pendlock Rust implant (UK and Italy victims), its
+    C++ predecessor OpsAgent, and the shared operator back end, per
+    Bitdefender Labs research published 15 Dec 2026. These are exact
+    attacker-registered/attacker-abused hostnames, not the shared CDN parent
+    domains - do not block bare cloudfront.net or trycloudflare.com.
+references:
+    - https://www.bitdefender.com/en-us/blog/businessinsights/pendlock-rust-implant-malware-research
+    - https://github.com/bitdefender/malware-ioc/blob/master/2026_12-pendlock-iocs.csv
+author: MILO
+date: 2026-12-16
+tags:
+    - attack.command-and-control
+    - attack.t1071.004
+    - attack.t1568
+logsource:
+    category: dns
+detection:
+    # Exact match for the bare hostname, |endswith for any subdomain beneath
+    # it - never a bare |contains, it matches unrelated domains by substring.
+    selection_exact:
+        query:
+            - 'd26sgldutjtny4.cloudfront.net'
+            - 'd35htktbyt7nxc.cloudfront.net'
+            - 'd19v1tntmz2i98.cloudfront.net'
+            - 'd39xdw70idetkz.cloudfront.net'
+            - 'sec-journalists-customize-engines.trycloudflare.com'
+    selection_subdomain:
+        query|endswith:
+            - '.d26sgldutjtny4.cloudfront.net'
+            - '.d35htktbyt7nxc.cloudfront.net'
+            - '.d19v1tntmz2i98.cloudfront.net'
+            - '.d39xdw70idetkz.cloudfront.net'
+            - '.sec-journalists-customize-engines.trycloudflare.com'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - these are specific attacker-controlled hostnames behind
+      shared CDN infrastructure, not the CDN providers themselves
+level: critical
