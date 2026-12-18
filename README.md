@@ -19,6 +19,37 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### WebRTC CDN Card-Skimmer Campaign - PaperCut/Lowe's/UserWay (Nov-Dec 2026)
+
+A Magecart-style operator abused trusted CDN delivery paths (jsDelivr's `/gh/` GitHub
+passthrough, Lowe's own CDN, the UserWay accessibility widget) to serve JavaScript card
+skimmers, exfiltrating stolen card data over an encrypted WebRTC data channel instead of
+a normal HTTP request so it never appears in the browser's Network tab. Three sub-
+incidents (PaperCut hitting ~80 US newspaper checkouts, Lowe's own CDN tampered for
+~9.5 hours, and a separate jsDelivr fake-library wave across 8 sites) share a loader
+pattern, control-domain style, and RSA key per Guardio Labs, though not every link is
+independently confirmed.
+
+- `rules/webrtc-cdn-skimmer-dec2026/dns_queries.yml` - attacker C2/control domains (topadi.com, bigbullmarketing.com)
+- `rules/webrtc-cdn-skimmer-dec2026/proxy_requests.yml` - jsDelivr `/gh/` abuse of attacker GitHub account `fs82g9omml`
+- `rules/webrtc-cdn-skimmer-dec2026/network_connection.yml` - confirmed WebRTC C2 IPs
+- `rules/webrtc-cdn-skimmer-dec2026/file_event_loader_hash.yml` - fake `vue.global.prod.js` loader SHA-256
+
+**Sources:** [The Hacker News](https://thehackernews.com/2026/12/hackers-abuse-jsdelivr-and-lowes-cdns.html), [Report URI](https://blog.report-uri.com/magecart-hits-the-fortune-100-lowes-infected-with-a-payment-card-skimmer/), [Reflectiz](https://www.reflectiz.com/blog/webrtc-skimmer-github-jsdelivr/), [Corgea](https://corgea.com/research/userway-widget-webrtc-card-skimmer-supply-chain-december-2026).
+
+### Joomla 3 Regular Labs Library LFI - CVE-2026-149344 (Dec 2026)
+
+Unauthenticated local file inclusion in the Joomla 3 build of the Regular Labs Library
+system plugin (end-of-life, no fix coming) lets attackers abuse PHP's own `pearcmd.php`
+to write webshells to the web root. Two campaigns observed (5-8 Dec, 16 Dec 2026) dropping
+PHP webshells via the plugin's `com_ajax` AJAX endpoint. Joomla 4/5/6 builds of the same
+library are unaffected.
+
+- `rules/joomla-regularlabs-lfi-cve-2026-149344/file_event_webshell_drop.yml` - observed webshell filenames
+- `rules/joomla-regularlabs-lfi-cve-2026-149344/webserver_requests.yml` - LFI exploitation request signature (com_ajax + rlatt_ + pearcmd config-)
+
+**Sources:** [mySites.guru](https://mysites.guru/blog/regular-labs-library-joomla-3-file-include-cve-2026-149344/) (primary), [ForeThreat](https://forethreat.com/news/regular-labs-library-joomla-3-cve-2026-149344-file-inclusion-exploited-no-fix/), [GitHub Advisory GHSA-9m4q-8g56-fvjj](https://github.com/advisories/GHSA-9m4q-8g56-fvjj).
+
 ### Pendlock - Rust Implant with Operator-Approval Gate (Dec 2026)
 
 Bitdefender Labs (published Dec 15 2026) documented Pendlock, a two-stage

@@ -1,0 +1,38 @@
+title: WebRTC Card-Skimmer Campaign - Malicious C2 Domain Resolution
+id: 1698e142-14c7-47d6-bfca-40abede70af7
+status: experimental
+description: |
+  Detects DNS queries for domains used to stage or control the December 2026
+  WebRTC-based payment card skimmer campaign (PaperCut / Lowe's CDN / UserWay
+  incidents). topadi[.]com served the Lowe's checkout loader and
+  lowes.bigbullmarketing[.]com acted as the TURN-relay/ICE control host for
+  the WebRTC exfiltration channel. Both domains are attacker-registered
+  infrastructure, not the abused legitimate CDNs (jsDelivr, lowescdn.com,
+  userway.org, Cloudflare TURN) which must NOT be blocklisted.
+references:
+  - https://thehackernews.com/2026/12/hackers-abuse-jsdelivr-and-lowes-cdns.html
+  - https://blog.report-uri.com/magecart-hits-the-fortune-100-lowes-infected-with-a-payment-card-skimmer/
+  - https://corgea.com/research/userway-widget-webrtc-card-skimmer-supply-chain-december-2026
+  - https://www.reflectiz.com/blog/webrtc-skimmer-github-jsdelivr/
+author: MILO
+date: 2026-12-17
+tags:
+  - attack.command-and-control
+  - attack.t1071
+falsepositives:
+  - None expected; these are attacker-registered domains with no legitimate use.
+level: high
+logsource:
+  category: dns
+  product: windows
+detection:
+  selection_exact:
+    query:
+      - 'topadi.com'
+      - 'lowes.bigbullmarketing.com'
+      - 'bigbullmarketing.com'
+  selection_suffix:
+    query|endswith:
+      - '.topadi.com'
+      - '.bigbullmarketing.com'
+  condition: selection_exact or selection_suffix

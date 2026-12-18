@@ -1,0 +1,37 @@
+# webrtc-cdn-skimmer-dec2026 — IOC Index
+
+Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference only — see each `.yml` for full rule logic, `falsepositives`, and `references`.
+
+## dns_queries.yml — WebRTC Card-Skimmer Campaign - Malicious C2 Domain Resolution
+
+**query:**
+- `topadi.com`
+- `lowes.bigbullmarketing.com`
+- `bigbullmarketing.com`
+- `.topadi.com`
+- `.bigbullmarketing.com`
+
+## file_event_loader_hash.yml — WebRTC Card-Skimmer Campaign - Fake Vue Loader File Hash
+
+**Hashes:**
+- `c96423e1cf2b1296e27ee61685f16154839366bdbf9b973cb090892b314633d2`
+
+## network_connection.yml — WebRTC Card-Skimmer Campaign - C2 Network Connection
+
+**DestinationIp:**
+- `89.116.171.109`
+- `89.117.134.66`
+
+## proxy_requests.yml — WebRTC Card-Skimmer Campaign - jsDelivr GitHub-Path Abuse
+
+**c-uri:**
+- `/gh/fs82g9omml/`
+
+## Sources
+
+- https://thehackernews.com/2026/12/hackers-abuse-jsdelivr-and-lowes-cdns.html
+- https://blog.report-uri.com/magecart-hits-the-fortune-100-lowes-infected-with-a-payment-card-skimmer/
+- https://corgea.com/research/userway-widget-webrtc-card-skimmer-supply-chain-december-2026
+- https://www.reflectiz.com/blog/webrtc-skimmer-github-jsdelivr/
+- https://hol.org/blog/jsdelivr-webrtc-skimmer
+- https://intel.threadlinqs.com/threat/TL-2026-8693

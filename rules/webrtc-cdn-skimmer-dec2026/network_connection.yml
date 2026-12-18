@@ -1,0 +1,32 @@
+title: WebRTC Card-Skimmer Campaign - C2 Network Connection
+id: ddee0f15-3977-4c4c-ac31-072fa7c04bac
+status: experimental
+description: |
+  Detects outbound connections to confirmed WebRTC C2 hosts for the
+  November 2026 PaperCut card-skimmer campaign (Guardio Labs). The loader
+  (disguised as a "chat SDK") opens a WebRTC data channel to these IPs on
+  UDP 40000 roughly 5 seconds after page load. Earlier build used
+  89.117.134.66 before moving to 89.116.171.109.
+references:
+  - https://intel.threadlinqs.com/threat/TL-2026-8693
+  - https://thehackernews.com/2026/12/hackers-abuse-jsdelivr-and-lowes-cdns.html
+author: MILO
+date: 2026-12-17
+tags:
+  - attack.command-and-control
+  - attack.exfiltration
+  - attack.t1071
+  - attack.t1041
+falsepositives:
+  - None expected; both IPs are dedicated attacker C2 infrastructure with no
+    known legitimate use.
+level: critical
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection_ip:
+    DestinationIp:
+      - '89.116.171.109'
+      - '89.117.134.66'
+  condition: selection_ip

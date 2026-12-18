@@ -1,0 +1,29 @@
+title: WebRTC Card-Skimmer Campaign - Fake Vue Loader File Hash
+id: 534dd1f5-0a83-46e0-b6b4-edb1ee4ea2aa
+status: experimental
+description: |
+  Detects the fake "vue.global.prod.js" skimmer loader file (SHA-256) served
+  from the attacker's GitHub account via jsDelivr in six confirmed regional
+  sites of the December 2026 WebRTC card-skimmer campaign. The file begins
+  with Vue's real license header but contains no Vue code. Requires
+  hash-enriched file-creation/download telemetry (e.g. EDR Sysmon with
+  hashing enabled, or a web proxy that computes response-body hashes) -
+  standard Windows file-creation events do not carry file hashes by default.
+references:
+  - https://hol.org/blog/jsdelivr-webrtc-skimmer
+  - https://www.reflectiz.com/blog/webrtc-skimmer-github-jsdelivr/
+author: MILO
+date: 2026-12-17
+tags:
+  - attack.initial-access
+  - attack.t1190
+falsepositives:
+  - None expected; this hash does not match the legitimate Vue.js release.
+level: high
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection:
+    Hashes|contains: 'c96423e1cf2b1296e27ee61685f16154839366bdbf9b973cb090892b314633d2'
+  condition: selection

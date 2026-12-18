@@ -1,0 +1,34 @@
+title: WebRTC Card-Skimmer Campaign - jsDelivr GitHub-Path Abuse
+id: 7334f02b-f4e3-430d-bc24-7de1950d65a5
+status: experimental
+description: |
+  Detects HTTP requests to the legitimate jsDelivr CDN's /gh/ path fetching
+  files from the attacker-controlled GitHub account "fs82g9omml", used in the
+  November-December 2026 PaperCut WebRTC card-skimmer campaign to serve a
+  loader disguised as jQuery/Vue/Bootstrap (e.g. jQuery.1.3.1.js at an
+  unpinned @main ref). cdn.jsdelivr.net itself is legitimate infrastructure
+  and must NOT be blocklisted - only the specific abused GitHub account path
+  is the indicator.
+references:
+  - https://www.reflectiz.com/blog/webrtc-skimmer-github-jsdelivr/
+  - https://thehackernews.com/2026/12/hackers-abuse-jsdelivr-and-lowes-cdns.html
+  - https://intel.threadlinqs.com/threat/TL-2026-8693
+author: MILO
+date: 2026-12-17
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.t1105
+falsepositives:
+  - None expected for this specific GitHub account path; legitimate jsDelivr
+    /gh/ traffic to other accounts is common and must not be matched by this
+    rule (it targets the exact path segment, not the jsdelivr.net host).
+level: high
+logsource:
+  category: proxy
+  product: windows
+detection:
+  selection:
+    c-uri|contains: '/gh/fs82g9omml/'
+    cs-host: 'cdn.jsdelivr.net'
+  condition: selection
