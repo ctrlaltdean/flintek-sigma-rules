@@ -1,0 +1,41 @@
+title: Fake Meta Muse iOS App - Phishing Backend HTTP/TLS Connection
+id: ffb258cf-b909-4cda-811d-543ef9e64519
+status: experimental
+description: |
+    Detects HTTP requests or TLS connections (SNI/Host header) to
+    support-url.fly.dev, the multi-tenant backend behind the Fake Meta Muse iOS
+    App Store campaign. The backend exposes a config endpoint
+    (/p/<token>/v1/model/<bundle id>), a realtime SSE channel
+    (/p/<token>/v1/model/<bundle id>/stream), and an unauthenticated admin UI
+    (/admin, /ui/login.html, /settings) used by the operator to remotely flip
+    infected apps into a Facebook-session-stealing login kit.
+references:
+    - https://husseinsaleh.com/2026/12/17/fake-meta-muse-ai-apps-steal-facebook-accounts/
+    - https://husseinsaleh.com/fake-meta-apps-tracker/
+    - https://thehackernews.com/2026/12/five-fake-meta-muse-apps-on-apples-app.html
+    - https://cyber.hendryadrian.com/article/22200/researcher-says-five-fake-meta-muse-apps-stole-facebook-sessions-despite-2fa
+author: MILO
+date: 2026-12-19
+tags:
+    - attack.command-and-control
+    - attack.t1071
+logsource:
+    category: proxy
+detection:
+    # Exact match on the Host/SNI value only. Never a bare |contains: 'fly.dev' -
+    # that is Fly.io's shared hosting domain used by many unrelated customers and
+    # would false-positive on all of them. support-url.fly.dev is this attacker's
+    # own unique Fly.io application subdomain.
+    selection_host:
+        c-uri-host: 'support-url.fly.dev'
+    selection_sni:
+        dst_host: 'support-url.fly.dev'
+    condition: 1 of selection_*
+falsepositives:
+    - None expected for the exact hostname match. Do NOT widen this to match any
+      '*.fly.dev' or 'fly.dev' substring - Fly.io is a mainstream multi-tenant
+      hosting platform and the shared edge IPs/certificate serve many unrelated
+      legitimate applications. Only the specific subdomain support-url.fly.dev is
+      attacker-controlled; block/alert on the hostname, never the underlying
+      Fly.io edge IPs or a wildcard fly.dev pattern.
+level: high
