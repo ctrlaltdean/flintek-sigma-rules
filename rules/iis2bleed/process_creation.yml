@@ -1,0 +1,57 @@
+title: IIS2Bleed CVE-2026-145705 - w3wp.exe Post-Exploitation Process Chain
+id: db66ca21-d160-43d3-bdef-b7e5dcf79000
+status: experimental
+description: |
+    Detects IIS worker process (w3wp.exe) spawning command interpreters running
+    credential-dumping/staging commands observed in confirmed IIS2Bleed/NemesIIS
+    operator post-exploitation activity: certutil-based payload staging/decoding,
+    registry hive saves, VSS-backed hash extraction via esentutl, and Domain
+    Admins group enumeration/modification. Also flags the specific scheduled
+    task name and domain account name observed being created by one confirmed
+    operator.
+references:
+    - https://www.lupovis.io/blog/iis2bleed-attacker-toolkits-60488-targets-five-request-probe
+    - https://www.lupovis.io/blog/iis2bleed-inside-the-network-internal-iis-servers
+author: MILO
+date: 2026-12-19
+tags:
+    - attack.execution
+    - attack.credential-access
+    - attack.persistence
+    - attack.t1003.002
+    - attack.t1053.005
+    - attack.t1136.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith: '\w3wp.exe'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+    selection_cmdline:
+        CommandLine|contains:
+            - 'certutil -urlcache -split -f'
+            - 'certutil -decode'
+            - 'reg save HKLM'
+            - 'esentutl /y /vss'
+            - 'net group "Domain Admins"'
+    selection_scheduled_task:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains|all:
+            - '/create'
+            - 'chp'
+    selection_account_name:
+        Image|endswith:
+            - '\net.exe'
+            - '\net1.exe'
+        CommandLine|contains|all:
+            - 'user'
+            - 'svcprobe1'
+            - '/add'
+    condition: (selection_parent and selection_cmdline) or selection_scheduled_task or selection_account_name
+falsepositives:
+    - Legitimate IIS administration scripts rarely run certutil/esentutl/reg save from the worker process; review any hit carefully, but false positives are expected to be rare
+    - The scheduled task name 'chp' and account name 'svcprobe1' are specific to the observed operator tooling; a coincidental pre-existing 'net user ... svcprobe1' or 'schtasks /create ...chp...' command referencing unrelated names containing these substrings would need manual review, though both are narrowed to the relevant executable and creation action to reduce overmatching
+level: high

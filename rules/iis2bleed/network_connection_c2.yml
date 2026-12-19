@@ -1,0 +1,32 @@
+title: IIS2Bleed CVE-2026-145705 - Confirmed Operator C2/Tooling Infrastructure
+id: 0f51a541-6309-4df8-9208-a3325d71a282
+status: experimental
+description: |
+    Detects outbound network connections from an IIS/web server to infrastructure
+    directly tied to two confirmed IIS2Bleed (CVE-2026-145705) operators via
+    Lupovis's obtained operator-side data: Operator A's working/staging servers
+    (kit hosting, tool staging, chisel tunnel callback) and Operator B's
+    task/orchestration server. These are the operators' own rented servers,
+    not victims - do not confuse with a victim IP to investigate.
+references:
+    - https://www.lupovis.io/blog/iis2bleed-attacker-toolkits-60488-targets-five-request-probe
+    - https://www.lupovis.io/blog/iis2bleed-inside-the-network-internal-iis-servers
+author: MILO
+date: 2026-12-19
+tags:
+    - attack.command-and-control
+    - attack.t1105
+    - attack.t1572
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp:
+            - '172.86.118.64'
+            - '172.86.118.94'
+            - '216.126.224.95'
+            - '223.165.4.130'
+    condition: selection
+falsepositives:
+    - None expected - these are attacker-registered/rented servers, not shared cloud ranges known for legitimate multi-tenant use
+level: critical

@@ -1,0 +1,25 @@
+title: IIS2Bleed CVE-2026-145705 - Single-Source Lower-Confidence Server
+id: 9340acca-62d0-437c-8087-7a8e0609b6d7
+status: experimental
+description: |
+    Detects outbound connections to 85.155.15.3, a server Lupovis obtained data
+    from that was independently holding IIS2Bleed output files (leak73.log /
+    leak73.bin referencing the CVE and the web.config short name). Lupovis did
+    not open these files and could not confirm this server belongs to either
+    of the two confirmed operators - treat as single-source, lower-confidence
+    evidence rather than confirmed hostile infrastructure.
+references:
+    - https://www.lupovis.io/blog/iis2bleed-attacker-toolkits-60488-targets-five-request-probe
+author: MILO
+date: 2026-12-19
+tags:
+    - attack.command-and-control
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp: '85.155.15.3'
+    condition: selection
+falsepositives:
+    - Single-source attribution only - this host has not been independently confirmed as hostile infrastructure; corroborate with other evidence before escalating
+level: medium

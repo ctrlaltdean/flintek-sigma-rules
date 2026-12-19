@@ -1,0 +1,39 @@
+title: IIS2Bleed CVE-2026-145705 - HTTP.sys Range-Overread Staging Pattern
+id: aad6ce74-02d4-45b7-98bd-403c9e61e702
+status: experimental
+description: |
+    Detects the web-tier staging pattern used to trigger the IIS2Bleed
+    (CVE-2026-145705) HTTP.sys kernel memory over-read: requests for the
+    web.config 8.3 short name (WEB~1.CON), paired with range requests against
+    commonly-cached static files, and/or the operator's self-identifying
+    audit-tool user agent. A short-name 404 alone is common 8.3-enumeration
+    scanner noise; correlate with a following 206 range reply from the same
+    client for higher-confidence detection where the SIEM supports sequencing.
+references:
+    - https://www.lupovis.io/blog/iis2bleed-attacker-toolkits-60488-targets-five-request-probe
+    - https://www.lupovis.io/blog/iis2bleed-inside-the-network-internal-iis-servers
+    - https://github.com/ionsec/iis2bleed-detector
+author: MILO
+date: 2026-12-19
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.t1210
+logsource:
+    category: webserver
+detection:
+    selection_shortname:
+        cs-uri-stem|contains: 'WEB~1.CON'
+    selection_useragent:
+        c-useragent|contains: 'iis2bleed-audit/2.0'
+    selection_cached_file_with_range:
+        cs-uri-stem:
+            - '/_IISSTART.png'
+            - '/iisstart.png'
+        cs(Range)|exists: true
+    condition: selection_shortname or selection_useragent or selection_cached_file_with_range
+falsepositives:
+    - Ordinary 8.3 short-name enumeration scanners also probe WEB~1.CON and produce 404s with no follow-up range over-read; the webserver.yml rule alone is a staging/recon indicator, not proof of successful exploitation
+    - Public IIS2Bleed fingerprint/verifier tools (released within hours of initial disclosure) reproduce nearly identical traffic to real attack staging; correlate source IP against your own scheduled vulnerability assessments before escalating
+    - Legitimate clients requesting the default IIS welcome image with a Range header is unusual but not impossible (e.g. some CDN/cache-warming crawlers)
+level: medium
