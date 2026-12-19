@@ -1,0 +1,34 @@
+title: CITA Lab TraderTraitor - Additional Single-Source Subdomains (Doppel)
+id: 152bf7ff-96a8-482d-bf15-37d72179fcdf
+status: experimental
+description: |
+    Detects DNS queries to additional CITA Lab subdomains reported only by
+    Doppel's SECR Threat Advisory (18 Dec 2026), not confirmed in the FBI
+    IC3 PSA itself. Lower confidence than dns.yml - single-source, not
+    independently corroborated at time of writing. admin.* purpose is
+    unconfirmed; fortivpn./openvpn. subdomains may be actor remote-access
+    infrastructure but their function is not confirmed either.
+references:
+    - https://www.doppel.com/blog/decade-old-domain-weeks-old-company
+    - https://prod-cms.doppel.com/sites/default/files/static/secr/DoppelSECR_TAR_Crypto-Industry_TraderTraitor-CITA-Lab-Recruiter-Lure_18DEC2026.pdf
+author: MILO
+date: 2026-12-19
+tags:
+    - attack.resource-development
+    - attack.t1583.001
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'admin.citalab.com'
+            - 'admin.citalab.net'
+            - 'fortivpn.citalab.com'
+            - 'openvpn.citalab.com'
+    condition: selection_exact
+falsepositives:
+    - None expected if the exact hostnames match, but these indicators come
+      from a single third-party source and have not been independently
+      verified - validate against your own threat intel before treating a
+      hit as confirmed malicious
+level: medium

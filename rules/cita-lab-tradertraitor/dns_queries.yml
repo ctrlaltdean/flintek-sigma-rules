@@ -1,0 +1,44 @@
+title: CITA Lab TraderTraitor Front Company - Malicious Domain DNS Query
+id: b6c47fb2-d9fb-4d9e-84e8-049ba7f36095
+status: experimental
+description: |
+    Detects DNS queries to domains confirmed by the FBI IC3 PSA I-121726-PSA
+    as infrastructure for the "CITA Lab" fictitious blockchain company
+    operated by North Korean TraderTraitor actors. CITA Lab lured
+    blockchain/cryptocurrency DevOps employees with fake job offers and
+    "code review" tests that required cloning a git repository hosted on
+    git.citalab[.]com or git.citalab[.]net, which contained malware used
+    to steal credentials and exfiltrate cryptocurrency. Infrastructure was
+    taken offline by the FBI in October 2026; these are primarily
+    retrospective-hunt indicators, and may also catch a relaunch under the
+    same domains.
+references:
+    - https://www.ic3.gov/PSA/2026/PSA261217
+    - https://www.theblock.co/news/regulation/2026-12-18-fbi-tradertraitor-fake-company-north-korean-thefts-456080
+    - https://therecord.media/fbi-warns-of-fake-cita-lab-company-operating-as-north-korean-front
+author: MILO
+date: 2026-12-19
+tags:
+    - attack.initial-access
+    - attack.t1566.002
+    - attack.execution
+    - attack.t1204.002
+    - attack.resource-development
+    - attack.t1583.001
+logsource:
+    category: dns
+detection:
+    # Exact match for the bare domains, |endswith for subdomains - never a
+    # bare |contains on a domain, it matches unrelated domains as substrings.
+    selection_exact:
+        query:
+            - 'citalab.com'
+            - 'citalab.net'
+    selection_subdomain:
+        query|endswith:
+            - '.citalab.com'
+            - '.citalab.net'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - these are attacker-registered/operated domains per FBI PSA
+level: critical

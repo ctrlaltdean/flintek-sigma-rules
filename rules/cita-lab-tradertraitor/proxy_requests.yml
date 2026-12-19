@@ -1,0 +1,37 @@
+title: CITA Lab TraderTraitor - Malicious "Skills Test" Repo Clone URL
+id: 4d855e05-ea01-4439-a157-4318ad4e944e
+status: experimental
+description: |
+    Detects HTTP(S) requests to the specific malicious repository clone
+    path observed by Doppel on the CITA Lab Git server, used as a fake
+    "code review test"/skills assessment to deliver malware to blockchain/
+    crypto DevOps job candidates. Single-source indicator (Doppel SECR
+    advisory) for the exact path; the citalab.com/.net hostname itself is
+    FBI-confirmed (see dns.yml). Requires a logsource with both hostname
+    and URL path fields (e.g. proxy/web gateway logs).
+references:
+    - https://www.ic3.gov/PSA/2026/PSA261217
+    - https://www.doppel.com/blog/decade-old-domain-weeks-old-company
+author: MILO
+date: 2026-12-19
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    category: proxy
+detection:
+    # Gate on BOTH hostname and path together - a bare path match alone
+    # could collide with an unrelated repo of the same name elsewhere.
+    selection_host:
+        # Exact match only - a bare |endswith on the full hostname would
+        # also match 'evilgit.citalab.com' (no dot-boundary enforced).
+        c-uri-host:
+            - 'git.citalab.com'
+            - 'git.citalab.net'
+    selection_path:
+        c-uri-path|contains: '/be_lead/custody-flow.git'
+    condition: selection_host and selection_path
+falsepositives:
+    - None expected - this is a specific attacker-staged repository path on
+      attacker-controlled infrastructure
+level: critical

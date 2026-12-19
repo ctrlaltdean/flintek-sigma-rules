@@ -1,0 +1,40 @@
+title: CITA Lab TraderTraitor - Suspected Infrastructure IP Connection
+id: e19c21ed-6166-4dbb-8b8f-9e9030f4fc18
+status: experimental
+description: |
+    Detects outbound connections to IP addresses associated with CITA Lab
+    subdomains per Doppel's SECR Threat Advisory (single source, not
+    confirmed in the FBI PSA). 18.139.14.158 and 13.215.43.44 are the
+    resolved IPs for fortivpn.citalab[.]com and openvpn.citalab[.]com
+    respectively - purpose unconfirmed. 98.142.252.143 was the Git server
+    origin IP for git.citalab[.]com/.net but sits on SHARED HOSTING where
+    unrelated, legitimate domains also resolve - do not treat a hit on that
+    IP alone as high confidence; only escalate if it co-occurs with a
+    citalab.com/.net hostname/SNI/Host-header match from dns.yml or a proxy
+    log entry.
+references:
+    - https://www.doppel.com/blog/decade-old-domain-weeks-old-company
+    - https://prod-cms.doppel.com/sites/default/files/static/secr/DoppelSECR_TAR_Crypto-Industry_TraderTraitor-CITA-Lab-Recruiter-Lure_18DEC2026.pdf
+author: MILO
+date: 2026-12-19
+tags:
+    - attack.command-and-control
+    - attack.t1071
+logsource:
+    category: network_connection
+detection:
+    selection_dedicated:
+        DestinationIp:
+            - '18.139.14.158'
+            - '13.215.43.44'
+    selection_shared_hosting:
+        DestinationIp:
+            - '98.142.252.143'
+    condition: selection_dedicated or selection_shared_hosting
+falsepositives:
+    - 98.142.252.143 is shared hosting and WILL serve unrelated, legitimate
+      domains - expect false positives on that specific IP; correlate with
+      a citalab.com/.net DNS query or Host header before acting on it
+    - Single-source indicators (Doppel only) for all three IPs - not
+      independently corroborated at time of writing
+level: medium
