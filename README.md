@@ -19,6 +19,52 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### IIS2Bleed - CVE-2026-145705 Active Exploitation (Dec 2026)
+
+Microsoft confirmed active exploitation of CVE-2026-145705 (an HTTP range-header
+over-read against IIS.sys cached static files, leaking `web.config`/`machineKey`)
+as of Dec 16, 2026. Lupovis Labs obtained attacker infrastructure from two unrelated
+operators: a mass scanner combining it with NemesIIS against a 60,488-host target
+list, and a targeted operator probing a single government site. A second Lupovis
+post documents internal lateral-movement use against a financial-services victim.
+
+- `rules/iis2bleed/network_connection_c2.yml` - confirmed operator C2/staging IPs (high confidence)
+- `rules/iis2bleed/network_connection_lowconf.yml` - single-source operator IP (lower confidence)
+- `rules/iis2bleed/process_creation.yml` - w3wp.exe spawning certutil/reg save/esentutl/net group chains, scheduled task and account creation
+- `rules/iis2bleed/webserver.yml` - WEB~1.CON short-name probing and iis2bleed-audit/2.0 user-agent
+
+**Sources:** [Lupovis - attacker toolkits](https://www.lupovis.io/blog/iis2bleed-attacker-toolkits-60488-targets-five-request-probe), [Lupovis - inside the network](https://www.lupovis.io/blog/iis2bleed-inside-the-network-internal-iis-servers), [BleepingComputer](https://www.bleepingcomputer.com/news/microsoft/microsoft-flags-windows-iis2bleed-flaw-as-actively-exploited/), [ionsec/iis2bleed-detector](https://github.com/ionsec/iis2bleed-detector).
+
+### Fake Meta Muse - iOS App Store Session Hijack Campaign (Dec 2026)
+
+Researcher Hussein Saleh identified 5 fake iOS apps impersonating Meta's "Muse" AI
+agent on the App Store. Each passes Apple review as a harmless utility, then a
+remote backend (`support-url.fly.dev`, hosted on Fly.io) flips it into a fake
+Facebook login kit that steals post-2FA session tokens. All 5 apps removed from
+the App Store as of disclosure. Fly.io's own shared anycast IPs are explicitly
+excluded as IOCs (not attacker-dedicated infrastructure).
+
+- `rules/fake-meta-muse/dns_queries.yml` - exact-match DNS query for the backend hostname
+- `rules/fake-meta-muse/proxy_requests.yml` - exact-match HTTP Host/TLS SNI for the same hostname
+
+**Sources:** [Hussein Saleh](https://husseinsaleh.com/2026/12/17/fake-meta-muse-ai-apps-steal-facebook-accounts/), [The Hacker News](https://thehackernews.com/2026/12/five-fake-meta-muse-apps-on-apples-app.html), [hendryadrian.com](https://cyber.hendryadrian.com/article/22200/researcher-says-five-fake-meta-muse-apps-stole-facebook-sessions-despite-2fa).
+
+### CITA Lab - TraderTraitor North Korean Front Company (Dec 2026)
+
+FBI IC3 PSA warns that North Korean TraderTraitor actors ran a fake company, "CITA
+Lab," since at least July 2026, using fake job offers and "code review test" repos
+to target blockchain/crypto DevOps employees and plant malware. Four domains
+confirmed by the FBI; a Doppel threat advisory adds lower-confidence subdomains,
+IPs, and a malicious repo clone path with an embedded access token. No malware
+family name or hash has been publicly released.
+
+- `rules/cita-lab-tradertraitor/dns_queries.yml` - FBI-confirmed CITA Lab domains (high confidence)
+- `rules/cita-lab-tradertraitor/dns_doppel_singlesource.yml` - Doppel-only subdomains (single-source)
+- `rules/cita-lab-tradertraitor/network_connection.yml` - Doppel-sourced IPs, shared-hosting caveat noted
+- `rules/cita-lab-tradertraitor/proxy_requests.yml` - malicious repo clone path, host+path gated
+
+**Sources:** [FBI IC3 PSA](https://www.ic3.gov/PSA/2026/PSA261217), [The Block](https://www.theblock.co/news/regulation/2026-12-18-fbi-tradertraitor-fake-company-north-korean-thefts-456080), [The Record](https://therecord.media/fbi-warns-of-fake-cita-lab-company-operating-as-north-korean-front).
+
 ### SUOMIRAT - KongTuke ClickFix Rust Backdoor (Dec 2026)
 
 Elastic Security Labs (REF1732) documented SUOMIRAT, a Rust-based backdoor delivered
