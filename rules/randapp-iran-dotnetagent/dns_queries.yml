@@ -1,0 +1,39 @@
+title: RandApp Lookalike C2 Domain DNS Resolution (Atlantic Council / CBS News Lures)
+id: cc328791-c766-4955-9d55-96dbacd77382
+status: experimental
+description: |
+  Detects DNS queries to lookalike domains impersonating the Atlantic Council
+  and CBS News, used by the RandApp campaign (suspected Iranian government
+  nexus, tracked by Iru) to serve ClickFix lures and host the DotNetAgent
+  (macOS) and umpdc.dll (Windows C++) backdoors. Legitimate atlanticcouncil.org
+  and cbsnews.com are NOT impersonated here; only the typosquat/lookalike
+  domains below are attacker infrastructure.
+references:
+  - https://www.iru.com/blog/randapp-iranian-espionage-campaign
+  - https://thehackernews.com/2026/12/suspected-iranian-hackers-use-fake.html
+  - https://gbhackers.com/fake-cbs-news
+  - https://cybersecuritynews.com/fake-atlantic-council-meetings
+author: MILO
+date: 2026-12-18
+tags:
+  - attack.command-and-control
+logsource:
+  category: dns
+  product: windows
+detection:
+  selection_exact:
+    query:
+      - 'atlanticcouncil.co'
+      - 'atlanticcouncil.live'
+      - 'cbsnews.date'
+  selection_suffix:
+    query|endswith:
+      - '.atlanticcouncil.co'
+      - '.atlanticcouncil.live'
+      - '.cbsnews.date'
+  condition: selection_exact or selection_suffix
+falsepositives:
+  - None expected. These are attacker-registered lookalike domains with no
+    affiliation to the real Atlantic Council or CBS News (per Iru's own
+    disclosure) and no legitimate purpose.
+level: high

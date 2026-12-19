@@ -1,0 +1,55 @@
+title: SUOMIRAT / KongTuke DGA C2 Domain Resolution
+id: 384541d8-391c-4b98-8cf0-1dc9fae64ad4
+status: experimental
+description: |
+  Detects DNS queries to confirmed C2 and sinkhole domains used by the SUOMIRAT
+  Rust backdoor (tracked by Elastic Security Labs as REF1732), delivered via
+  ClickFix lures through the KongTuke traffic distribution system. SUOMIRAT uses
+  a domain generation algorithm (DGA) producing new candidate domains every two
+  days; this rule covers domains Elastic confirmed observing or sinkholing as of
+  Dec 18, 2026. New DGA output will not match until a domain is independently
+  confirmed and added.
+references:
+  - https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke
+  - https://thehackernews.com/2026/12/new-rust-based-suomirat-backdoor-with.html
+author: MILO
+date: 2026-12-18
+tags:
+  - attack.command-and-control
+  - attack.t1568.002
+logsource:
+  category: dns
+  product: windows
+detection:
+  selection_exact:
+    query:
+      - 'cdnbox7258.com'
+      - 'syncjob4080.com'
+      - 'webupdate6281.net'
+      - 'authmail8781.net'
+      - 'stattoken7426.com'
+      - 'corecrypt2705.net'
+      - 'basebyte4241.com'
+      - 'cdnhash8202.com'
+      - 'globalupdate7834.net'
+      - 'microrun2689.net'
+      - 'glegchner.com'
+      - 'syncservice9638.com'
+  selection_suffix:
+    query|endswith:
+      - '.cdnbox7258.com'
+      - '.syncjob4080.com'
+      - '.webupdate6281.net'
+      - '.authmail8781.net'
+      - '.stattoken7426.com'
+      - '.corecrypt2705.net'
+      - '.basebyte4241.com'
+      - '.glegchner.com'
+      - '.syncservice9638.com'
+  condition: selection_exact or selection_suffix
+falsepositives:
+  - None expected. These are DGA-generated or attacker-registered domains with
+    no legitimate purpose; SUOMIRAT's own DGA pattern (word1+word2+4digits.tld)
+    rotates every 2 days, so this list goes stale fast and needs refreshing from
+    Elastic's ongoing REF1732 tracking.
+level: high

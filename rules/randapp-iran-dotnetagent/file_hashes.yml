@@ -1,0 +1,34 @@
+title: RandApp / DotNetAgent Payload File Hash Match
+id: 4c0eaf69-658a-4e1b-bff4-6d8da95e55ea
+status: experimental
+description: |
+  Matches file hashes for RandApp (macOS downloader) samples associated with
+  the RandApp/DotNetAgent Iranian-nexus espionage campaign, as published by
+  Iru and corroborated by GBHackers' VirusTotal table lookup. The December
+  universal build, a truncated July copy, and the original July universal
+  build are all included. The Windows backdoor (umpdc.dll, 355,840 bytes) has
+  no independently published hash as of this writing — VirusTotal holds no
+  copy of the carrier file wsmsvc.b per the source reporting, so no hash rule
+  is written for the Windows payload; match it by file size/name heuristics
+  if needed, not by hash.
+references:
+  - https://www.iru.com/blog/randapp-iranian-espionage-campaign
+  - https://gbhackers.com/fake-cbs-news
+author: MILO
+date: 2026-12-18
+tags:
+  - attack.execution
+  - attack.t1204.002
+logsource:
+  category: file_event
+  product: macos
+detection:
+  selection:
+    Hashes|contains:
+      - 'AFA276E9E3539BF0BA3F946B837FFF9013911693B70BE4DA7118B92F08C7E357'
+      - '49AE6615E50973EA7775182AA821FA662CF60DE79EEBB18C6555D93B90040180'
+      - 'A10F2262F00DBABD45EF9C0646537175515B4A11ABD6BCB919BCA59D1C2BCD3E'
+  condition: selection
+falsepositives:
+  - "None expected; unique malicious payload hashes. All three come from a single primary source (Iru), corroborated only by a secondary outlet quoting the same VirusTotal table, not by an independent vendor's own research — treat as single-origin pending further confirmation."
+level: critical

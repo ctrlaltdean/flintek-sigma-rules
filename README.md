@@ -19,6 +19,36 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### SUOMIRAT - KongTuke ClickFix Rust Backdoor (Dec 2026)
+
+Elastic Security Labs (REF1732) documented SUOMIRAT, a Rust-based backdoor delivered
+via ClickFix lures on compromised WordPress sites through the KongTuke traffic
+distribution system. It abuses a legitimately signed Embarcadero binary to sideload
+its loader DLL, and adds a worming module, persistence framework, and Node.js
+monitoring (watching for NodeSnake/InterlockRAT implants) over its Unit 42-documented
+predecessor. Uses a 2-day-window DGA for C2; Elastic sinkholed 3 domains and observed
+170 unique infected IPs across 10 countries.
+
+- `rules/suomirat-kongtuke/dns_queries.yml` - confirmed DGA/C2/sinkhole domains
+- `rules/suomirat-kongtuke/file_hashes.yml` - payload, dropper, and loader SHA-256 hashes
+- `rules/suomirat-kongtuke/network_connection_fallback_c2.yml` - shared fallback C2 IPs (lower confidence)
+
+**Sources:** [Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke), [The Hacker News](https://thehackernews.com/2026/12/new-rust-based-suomirat-backdoor-with.html).
+
+### RandApp - Iranian Espionage DotNetAgent/umpdc Backdoor Campaign (Dec 2026)
+
+Iru disclosed RandApp, a suspected Iranian government-nexus espionage campaign using
+lookalike Atlantic Council and CBS News pages to lure think-tank fellows, former
+officials, and foreign-policy experts via ClickFix-style Terminal/Run-box prompts.
+Delivers DotNetAgent (macOS, .NET Native AOT LaunchAgent) and a separate C++ backdoor
+`umpdc.dll` (Windows). No confirmed victims as of disclosure; CBS News, Atlantic
+Council, and RAND Corp are impersonated, not compromised.
+
+- `rules/randapp-iran-dotnetagent/dns_queries.yml` - attacker-registered lookalike lure/C2 domains
+- `rules/randapp-iran-dotnetagent/file_hashes.yml` - RandApp macOS downloader SHA-256 hashes (Windows payload has no published hash)
+
+**Sources:** [Iru](https://www.iru.com/blog/randapp-iranian-espionage-campaign), [The Hacker News](https://thehackernews.com/2026/12/suspected-iranian-hackers-use-fake.html), [GBHackers](https://gbhackers.com/fake-cbs-news), [CyberScoop](https://cyberscoop.com/iranian-hackers-fake-cbs-news-atlantic-council-randapp-dotnetagent).
+
 ### WebRTC CDN Card-Skimmer Campaign - PaperCut/Lowe's/UserWay (Nov-Dec 2026)
 
 A Magecart-style operator abused trusted CDN delivery paths (jsDelivr's `/gh/` GitHub

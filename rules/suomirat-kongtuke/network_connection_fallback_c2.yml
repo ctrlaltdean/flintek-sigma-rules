@@ -1,0 +1,28 @@
+title: SUOMIRAT-Associated Fallback C2 IP Network Connection
+id: a0dfadbe-5334-4c12-a4f2-fb71fa8651e8
+status: experimental
+description: |
+  Network connections to IP addresses Elastic Security Labs found configured
+  as fallback C2 addresses in a JS-B59 script sharing SUOMIRAT's message
+  structure and request-token algorithm. These IPs are a secondary/shared
+  indicator set (not SUOMIRAT's primary DGA-domain C2 channel) and are flagged
+  lower confidence accordingly.
+references:
+  - https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke
+author: MILO
+date: 2026-12-18
+tags:
+  - attack.command-and-control
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection:
+    DestinationIp:
+      - '146.70.139.165'
+      - '62.3.53.87'
+      - '86.106.87.134'
+  condition: selection
+falsepositives:
+  - "Single-source (Elastic only); these IPs are shared fallback addresses associated with a related JS-B59 script, not confirmed exclusive to SUOMIRAT itself. Hosting providers reassign IPs, so verify current ownership/activity before treating a hit as high confidence."
+level: medium
