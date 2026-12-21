@@ -1,0 +1,27 @@
+title: Mitel MiCollab AWV Single-Source Probe Source IP
+id: f5c12bfa-a191-4d31-8526-08b301489dab
+status: experimental
+description: |
+  Detects connections from an IP address Lupovis observed running a timed command-
+  injection probe (file-name-as-command, response-time comparison) against the
+  MiCollab AWV conference form on 2026-12-08, part of the broader AWV exploitation
+  campaign tied to MISA-2026-0012/0015. Single-source (Lupovis honeypot only) -
+  treat as a probe/recon indicator, not confirmed compromise, unless corroborated.
+references:
+  - https://lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory
+author: MILO
+date: 2026-12-21
+tags:
+  - attack.reconnaissance
+  - attack.t1190
+logsource:
+  category: network_connection
+detection:
+  selection:
+    SourceIp: '188.191.144.63'
+  condition: selection
+falsepositives:
+  - Single-source IOC (Lupovis honeypot telemetry only, 2026-12-08). May represent
+    a shared scanning host reused by multiple unrelated actors over time - verify
+    recency before treating any hit as high confidence.
+level: medium

@@ -1,0 +1,47 @@
+title: Mitel MiCollab AWV Exploitation Web Request Pattern
+id: f2e219c7-8ca2-434e-9425-c06832c937a0
+status: experimental
+description: |
+  Detects HTTP requests to the Mitel MiCollab Audio/Web/Video Conferencing (AWV)
+  component matching the exploitation mechanics behind the MISA-2026-0012/0015
+  CVEs (CISA KEV additions 2026-11-25 and 2026-12-18): HTTP POST requests to the
+  vcs_conf_schedule conference-scheduling CGI endpoint under /awcuser/cgi-bin/
+  (used for command injection via crafted file names), and HTTP GET requests to
+  web shells planted under /pictures/ (observed as shell.asp, also tried as
+  shell.jsp). Pair with file-
+  creation telemetry on the MiCollab host - request bodies are often absent from
+  access logs, so this only catches what is visible in the URI/path.
+references:
+  - https://lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory
+  - https://kyberkit.com/en/articles/mitel-micollab-awv-exploited-flaws-misa-2026-0012
+  - https://intel.threadlinqs.com/threat/TL-2026-8815
+author: MILO
+date: 2026-12-21
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.t1505.003
+  - attack.t1105
+logsource:
+  category: proxy
+detection:
+  selection_cgi:
+    cs-method: 'POST'
+    cs-uri-stem|contains: '/awcuser/cgi-bin/vcs_conf_schedule'
+  selection_webshell:
+    cs-method: 'GET'
+    cs-uri-stem|contains: '/pictures/'
+    cs-uri-stem|endswith:
+      - '.asp'
+      - '.jsp'
+  condition: selection_cgi or selection_webshell
+falsepositives:
+  - selection_cgi alone will fire on legitimate MiCollab AWV conference-scheduling
+    traffic if the component is normally internet-exposed - scope to unexpected/
+    external source IPs or combine with WAF alerting, not on a MiCollab AWV server
+    expected to be reachable from untrusted networks.
+  - selection_webshell is narrow (planted file under /pictures/ with a script
+    extension) and should have very low false-positive risk on a correctly
+    configured MiCollab instance, which does not serve executable extensions
+    from that path.
+level: high

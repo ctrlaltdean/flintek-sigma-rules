@@ -1,0 +1,33 @@
+title: Mitel MiCollab AWV Attacker C2 Domain Query
+id: 2dd8e319-c100-4ed8-b9d6-e6e59655414f
+status: experimental
+description: |
+  Detects DNS queries for domains tied to the Mitel MiCollab AWV exploitation
+  campaign (MISA-2026-0012/0015). 204-76-203-204.sslip.io is a sslip.io wildcard-DNS
+  hostname pointing at attacker IP 204.76.203.204 (sslip.io itself is a legitimate
+  free DNS-to-IP service abused here, not an indicator on its own - do not block
+  the parent sslip.io domain). freeware-peter-desktop-parker.trycloudflare.com is an
+  attacker-registered Cloudflare Tunnel subdomain; trycloudflare.com is Cloudflare's
+  own legitimate tunneling infrastructure and must NOT be blocklisted as a whole -
+  only this specific subdomain is the indicator.
+references:
+  - https://kyberkit.com/en/articles/mitel-micollab-awv-exploited-flaws-misa-2026-0012
+  - https://mmrma.org/cybernotice
+author: MILO
+date: 2026-12-21
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: dns
+detection:
+  selection_exact:
+    query:
+      - '204-76-203-204.sslip.io'
+      - 'freeware-peter-desktop-parker.trycloudflare.com'
+  condition: selection_exact
+falsepositives:
+  - None expected for these exact attacker-registered hostnames. Do not extend
+    this rule to match the parent domains sslip.io or trycloudflare.com - both are
+    legitimate shared infrastructure abused by many unrelated parties.
+level: high

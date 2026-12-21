@@ -19,6 +19,35 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### Barracuda ESG - CVE-2026-151754 Unauthenticated Command Injection (Dec 2026)
+
+Mandiant-disclosed unauthenticated OS command injection (CVSS 9.2) in a mail-log
+web component of Barracuda Email Security Gateway, letting an unauthenticated
+remote attacker reach root, plant persistent files, and erase log entries. Barracuda
+confirmed active exploitation Dec 16, 2026 and published 6 attacker-attributed IPs in
+a Dec 18 advisory update (4 attacker nodes in China/Hong Kong, 2 operational relays).
+CISA KEV due date Dec 20, 2026.
+
+- `rules/barracuda-esg-cve-2026-151754/network_connection.yml` - inbound firewall connections from the 6 attacker IPs
+- `rules/barracuda-esg-cve-2026-151754/proxy_requests.yml` - ESG web interface HTTP requests from the same IPs
+
+**Sources:** [Barracuda advisory](https://trust.barracuda.com/security/cve-2026-151754), [TheHackerNews](https://thehackernews.com/2026/12/hackers-exploit-critical-barracuda-flaw.html), [Mandiant MNDT-2026-0059](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md), [Censys advisory](https://censys.com/advisory/cve-2026-151754).
+
+### Mitel MiCollab AWV - MISA-2026-0015 Active Exploitation (Dec 2026)
+
+CISA added 8 actively-exploited Mitel MiCollab/MiVoice Business SVI vulnerabilities
+to its KEV catalog Dec 18, 2026 (MISA-2026-0015, federal remediation due Dec 21).
+Published attacker infrastructure comes from the related, earlier MISA-2026-0012
+AWV campaign (same conference-upload attack surface, same web-shell-to-domain-
+takeover pattern), confirmed by 3+ independent researchers.
+
+- `rules/mitel-micollab-misa-2026-0015/network_connection.yml` - confirmed C2/exfil IPs (critical)
+- `rules/mitel-micollab-misa-2026-0015/network_connection_recon.yml` - single-source probe IP (medium)
+- `rules/mitel-micollab-misa-2026-0015/dns_queries.yml` - attacker-registered sslip.io/trycloudflare.com subdomains
+- `rules/mitel-micollab-misa-2026-0015/proxy_requests.yml` - AWV exploitation CGI POST and planted-web-shell GET patterns
+
+**Sources:** [Lupovis](https://lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory), [kyberkit.com](https://kyberkit.com/en/articles/mitel-micollab-awv-exploited-flaws-misa-2026-0012), [MMRMA member advisory](https://mmrma.org/cybernotice), [Threadlinqs](https://intel.threadlinqs.com/threat/TL-2026-8815), [CSA Research Note](https://labs.cloudsecurityalliance.org/research/csa-research-note-mitel-micollab-mivb-svi-exploitation-20261).
+
 ### IIS2Bleed - CVE-2026-145705 Active Exploitation (Dec 2026)
 
 Microsoft confirmed active exploitation of CVE-2026-145705 (an HTTP range-header
