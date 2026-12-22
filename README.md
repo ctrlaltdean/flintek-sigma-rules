@@ -19,6 +19,43 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### Storm-3429 - Ivanti ITSM Credential Abuse (Dec 2026)
+
+Microsoft tracks an AI-assisted campaign, Storm-3429, abusing stolen Ivanti
+ITSM Entra ID application/service-principal credentials since Dec 19, 2026,
+to sign in non-interactively to customer Entra ID tenants, reach Microsoft
+Graph, run reconnaissance, search mailboxes, and persist via unauthorized
+credential additions. Ivanti separately confirmed a breach of its own ITSM
+customer credentials database (first activity Dec 17 in its WAZ environment,
+broader Dec 20) and attributes the automation to an agentic/AI offensive
+framework, possibly including "ARTEX," abusing legitimate product
+functionality rather than a zero-day. Ivanti's canonical advisory lists 23
+confirmed malicious source IPs (updated Dec 21, 2026), largely Tencent
+Cloud-hosted in Hong Kong/China/Singapore - Ivanti states these addresses are
+never legitimate sources of traffic to/from its products.
+
+- `rules/storm3429-ivanti/network_connection.yml` - all 23 Ivanti-confirmed malicious IPs (critical)
+- `rules/storm3429-ivanti/cloud_identity_confirmed_ip_signin.yml` - Entra ID sign-ins from those same 23 IPs (high)
+- `rules/storm3429-ivanti/cloud_identity_tencent_asn_heuristic.yml` - lower-confidence heuristic: Ivanti-named app sign-in from Tencent ASN 132203 or HK/CN/SG geo (medium)
+- `rules/storm3429-ivanti/cloud_identity_unauthorized_credential_added.yml` - unauthorized credential/secret addition or Graph directory/mailbox recon on an Ivanti-named application (medium)
+- `rules/storm3429-ivanti/INDEX.md` - plain-text IOC reference (auto-skips the two behavioral/heuristic rules, which carry no discrete IOC values)
+
+**Sources:** [Ivanti customer advisory](https://hub.ivanti.com/s/article/Ivanti-IT-Service-Management-Security-Incident?language=en_US) (primary, canonical/fullest IOC list), [The Hacker News](https://thehackernews.com/2026/12/microsoft-links-ivanti-credential-abuse.html), [Nomios UK SOC advisory](https://www.nomios.co.uk/news-blog/ivanti-itsm-incident-nomios-soc-findings-guidance/), [Microsoft Threat Intelligence](https://x.com/MsftSecIntel/status/2135135786915807389).
+
+**Caveat:** no malware hash or C2 domain has been published for this
+campaign - detection surface is limited to the confirmed IP list and
+behavioral/geo heuristics. The Tencent-ASN/geo rule will false-positive on
+any legitimate Ivanti customer genuinely operating from those regions; tune
+per tenant. "ARTEX" attribution is Ivanti-sourced, not independently
+confirmed by Microsoft. Unrelated to the separately-disclosed CVE-2026-126124
+(Ivanti ITSM RCE, Dec 8 2026) - do not conflate the two incidents. Codex
+flagged a semantic mismatch on the credential-addition rule (description
+implied cross-event correlation the condition didn't enforce, and the recon
+selection wasn't scoped to Ivanti-named apps) - fixed by scoping both
+selections to `TargetDisplayName|contains: 'Ivanti'` and rewriting the
+description to state plainly that it alerts on either signal independently;
+re-review confirmed clean.
+
 ### Barracuda ESG - CVE-2026-151754 Unauthenticated Command Injection (Dec 2026)
 
 Mandiant-disclosed unauthenticated OS command injection (CVSS 9.2) in a mail-log

@@ -1,0 +1,41 @@
+title: Storm-3429 Heuristic - Ivanti-Linked App Sign-In From Tencent ASN or HK/CN/SG Geo
+id: b534c2eb-7cc9-4920-ade1-1e0a5f5a0578
+status: experimental
+description: |
+    Lower-confidence heuristic for the Storm-3429 campaign: flags sign-ins to
+    an Entra ID application/service principal whose display name suggests an
+    Ivanti ITSM integration, sourced either from Tencent Cloud's autonomous
+    system (ASN 132203, the Hong Kong/China/Singapore-hosted range Ivanti says
+    never legitimately calls its products) or from a Hong Kong/China/Singapore
+    sign-in location. Unlike the exact-IP-match rules in this campaign folder,
+    this is a behavioral/geo heuristic, not a confirmed-IOC match - it WILL
+    false-positive on any legitimate Ivanti customer or integration actually
+    operating from those regions/ASN and needs tuning per tenant before
+    enabling in production.
+references:
+    - https://hub.ivanti.com/s/article/Ivanti-IT-Service-Management-Security-Incident?language=en_US
+    - https://www.nomios.co.uk/news-blog/ivanti-itsm-incident-nomios-soc-findings-guidance/
+author: MILO
+date: 2026-12-22
+tags:
+    - attack.initial-access
+    - attack.t1078.004
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection_app:
+        AppDisplayName|contains: 'Ivanti'
+    selection_asn:
+        AutonomousSystemNumber: 132203
+    selection_geo:
+        LocationCountryOrRegion:
+            - 'HK'
+            - 'CN'
+            - 'SG'
+    condition: selection_app and (selection_asn or selection_geo)
+falsepositives:
+    - Legitimate Ivanti customers or integration traffic genuinely located in Hong Kong, China or Singapore
+    - Other services sharing Tencent Cloud ASN 132203 unrelated to Ivanti
+    - This is a geo/ASN heuristic, not a confirmed-indicator match - validate against tenant baseline before alerting in production
+level: medium
