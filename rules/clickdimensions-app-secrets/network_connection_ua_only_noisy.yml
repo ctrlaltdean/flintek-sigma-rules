@@ -1,0 +1,42 @@
+title: ClickDimensions App Secret Abuse - User-Agent Only (NOISY, Low Confidence)
+id: 684d7b87-4f8c-475d-bd33-88278f6878d4
+status: experimental
+description: |
+    Low-confidence standalone match on the two scripting-library User-Agent
+    strings reported alongside the ClickDimensions/Click app-secret abuse
+    campaign (Python-urllib/3.12, python-requests/2.34.2), WITHOUT requiring
+    the confirmed attacker CIDR ranges. Included only as an optional, heavily
+    caveated hunting aid - these user agents are extremely common for
+    legitimate scripted automation, SDKs, and integrations having nothing to
+    do with this campaign. Prefer network_connection_ua_correlated.yml, which
+    ANDs the same user agents with the cross-confirmed CIDR ranges and is far
+    less noisy. Only use this rule for exploratory hunting in combination
+    with manual review of each hit's context (e.g. an unexpected/unrecognized
+    Entra ID service-principal sign-in), never as a standalone alert in
+    production.
+references:
+    - https://www.esentire.com/security-advisories/clickdimensions-application-secrets-abused-to-access-microsoft-cloud-environments
+    - https://thehackernews.com/2026/12/clickdimensions-takes-platform-offline.html
+author: MILO
+date: 2026-12-22
+tags:
+    - attack.credential-access
+    - attack.t1528
+logsource:
+    category: network_connection
+detection:
+    selection:
+        http_user_agent:
+            - 'Python-urllib/3.12'
+            - 'python-requests/2.34.2'
+    condition: selection
+falsepositives:
+    - "HIGH noise: these are default/common User-Agent strings for the Python
+      urllib and requests HTTP libraries, used by countless legitimate
+      scripts, SDKs, CI/CD jobs, monitoring tools, and SaaS integrations
+      across virtually every environment. Do not enable this rule alone in
+      production without additional context; it will generate large volumes
+      of benign hits. Only treat a hit as meaningful if it also originates
+      from one of the CIDR ranges in network_connection.yml, or involves an
+      unexpected/unrecognized Entra ID service-principal sign-in."
+level: low

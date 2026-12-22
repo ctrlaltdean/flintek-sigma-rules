@@ -1784,3 +1784,27 @@ screens. Account contact details were also accessed (no payment data).
 **Sources:** [Help Net Security](https://www.helpnetsecurity.com/2026/12/22/yodeck-breach-customer-data-exposed/), Yodeck's own status-page incident update (primary source, quoted via multiple outlets).
 
 **Caveat:** secondary reporting gave inconsistent IOC counts for Yodeck's block list; the 2-domain/1-IP set here is taken directly from Yodeck's own quoted status text and treated as authoritative. No malware family name or hash published. Codex review passed clean on both files as originally drafted; tag T1496 corrected from Resource Development to Impact tactic during self-review against the installed MITRE taxonomy.
+
+### ClickDimensions (Click) Application Secret Abuse (Dec 2026)
+
+ClickDimensions (marketing automation platform integrating with Microsoft
+Dynamics 365 via an Entra ID app holding a broad Dynamics 365 System
+Administrator role) took its "Click" platform offline Dec 21, 2026 (15:53
+UTC) after a threat actor was found abusing customer application client
+secrets since Dec 18, 2026. Huntress observed this across 18 Microsoft
+365/Google Workspace tenants it monitors; eSentire independently
+corroborated matching activity in multiple customer environments over the
+same period, including Dynamics 365 file downloads in some environments.
+In one tenant the attacker also took over the app owner's password-only
+account and added 6 new client secrets across 3 applications, so deleting
+just the original secret does not fully remediate that tenant. Stolen
+secrets were used to mint tokens for Dataverse, Azure Resource Manager, and
+Microsoft Graph.
+
+- `rules/clickdimensions-app-secrets/network_connection.yml` - 3 cross-confirmed attacker CIDR ranges (high)
+- `rules/clickdimensions-app-secrets/network_connection_ua_correlated.yml` - same CIDR ranges AND-correlated with 2 reported User-Agent strings (medium)
+- `rules/clickdimensions-app-secrets/network_connection_ua_only_noisy.yml` - the same User-Agent strings alone, explicitly noisy/low-confidence (low)
+
+**Sources:** [eSentire advisory](https://www.esentire.com/security-advisories/clickdimensions-application-secrets-abused-to-access-microsoft-cloud-environments) (primary, independently corroborating), [The Hacker News](https://thehackernews.com/2026/12/clickdimensions-takes-platform-offline.html), [Rescana](https://rescana.com/post/click-clickdimensions-entra-id-application-secret-abuse-platform-offline-revoke-secrets-now).
+
+**Caveat:** No file hashes/malware/domain IOCs published - this is credential/token abuse via valid OAuth, not a payload-drop campaign. The two User-Agent strings are explicitly lower-confidence per both vendors and are never used as a standalone production trigger in the correlated rule; the UA-only rule is included solely as a heavily-caveated hunting aid. The most reliable detection surface (Entra ID service-principal sign-in anomalies for the Click app) has no clean Sigma `cloud`/`application` logsource selection without tenant-specific baselining data - documented as behavioral guidance in the vault note instead of forced into an invalid rule. Codex review passed clean on all 3 files (valid UUIDv4, CIDR modifiers, condition references, current pySigma ATT&CK tag naming).

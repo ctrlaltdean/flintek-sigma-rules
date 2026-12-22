@@ -1,0 +1,46 @@
+title: ClickDimensions App Secret Abuse - Suspicious User-Agent Correlated with Confirmed Ranges
+id: b6505ffc-4fbb-4797-84da-10892990bab3
+status: experimental
+description: |
+    Detects connections that combine a suspicious scripting-library User-Agent
+    (Python-urllib/3.12 or python-requests/2.34.2, as reported for the
+    ClickDimensions/Click app-secret abuse campaign) with a destination in one
+    of the two independently-confirmed attacker IP ranges. The user agents
+    alone are NOT used as the sole trigger here - they are common in
+    legitimate automation/integrations and are only meaningful when combined
+    with the confirmed CIDR ranges (see network_connection.yml) or an
+    unexpected/unrecognized Entra ID service-principal sign-in. This rule
+    requires the AND-correlation of both signals to reduce false positives.
+references:
+    - https://www.esentire.com/security-advisories/clickdimensions-application-secrets-abused-to-access-microsoft-cloud-environments
+    - https://thehackernews.com/2026/12/clickdimensions-takes-platform-offline.html
+author: MILO
+date: 2026-12-22
+tags:
+    - attack.initial-access
+    - attack.t1078.004
+    - attack.credential-access
+    - attack.t1528
+logsource:
+    category: network_connection
+detection:
+    selection_ip:
+        DestinationIp|cidr:
+            - '38.179.74.0/24'
+            - '149.126.93.0/24'
+            - '154.64.155.0/24'
+    selection_ua:
+        # field name varies by proxy/EDR product (http_user_agent, UserAgent,
+        # c-user-agent, etc.) - adapt to your actual schema before deploying.
+        http_user_agent:
+            - 'Python-urllib/3.12'
+            - 'python-requests/2.34.2'
+    condition: selection_ip and selection_ua
+falsepositives:
+    - Legitimate automation/integration tooling commonly uses these exact
+      Python HTTP client user agents; this rule only fires when ALSO seen
+      from one of the two cross-confirmed attacker CIDR ranges, which
+      substantially reduces (but does not eliminate) false positive risk if
+      an unrelated legitimate service happens to operate from the same
+      hosting ranges
+level: medium

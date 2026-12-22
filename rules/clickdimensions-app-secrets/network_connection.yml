@@ -1,0 +1,33 @@
+title: ClickDimensions App Secret Abuse - Confirmed C2/Abuse Network Ranges
+id: 99e2854f-3ffd-4044-a125-497277fc1f98
+status: experimental
+description: |
+    Detects outbound network connections to IP ranges confirmed by both
+    Huntress and eSentire as sources of abuse of stolen ClickDimensions
+    (Click) Entra ID application client secrets, active since 2026-12-18.
+    These secrets were used to mint tokens for Dataverse, Azure Resource
+    Manager, and Microsoft Graph against the Click service principal, which
+    holds a broad Dynamics 365 System Administrator role in customer tenants.
+references:
+    - https://www.esentire.com/security-advisories/clickdimensions-application-secrets-abused-to-access-microsoft-cloud-environments
+    - https://thehackernews.com/2026/12/clickdimensions-takes-platform-offline.html
+author: MILO
+date: 2026-12-22
+tags:
+    - attack.initial-access
+    - attack.t1078.004
+    - attack.credential-access
+    - attack.t1528
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp|cidr:
+            - '38.179.74.0/24'
+            - '149.126.93.0/24'
+            - '154.64.155.0/24'
+    condition: selection
+falsepositives:
+    - None expected - cross-confirmed by two independent vendors (Huntress and
+      eSentire) as attacker-controlled infrastructure abusing stolen app secrets
+level: high
