@@ -1,0 +1,44 @@
+title: LeaderboardCoup skills.sh Infostealer - Known File Hash
+id: 82986c6d-37b5-4f4e-8a81-616ec4943260
+status: experimental
+description: |
+    Detects known file hashes from the LeaderboardCoup skills.sh / surge.sh /
+    GitHub -kit supply-chain campaign (JFrog, Dec 2026): malicious skill loader
+    helper scripts, the downloaded matrix-cache.bin stage, and the decrypted
+    dxgibudget.exe Windows infostealer (pre per-victim padding). Requires
+    hash-enriched file-creation telemetry (e.g. Sysmon EventID 11 with
+    HashAlgorithms configured, or EDR process/file hash enrichment) - standard
+    Windows file-creation events do not carry hashes by default.
+references:
+    - https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer
+author: MILO
+date: 2026-12-21
+tags:
+    - attack.resource-development
+    - attack.t1588.001
+logsource:
+    category: file_event
+detection:
+    selection:
+        Hashes|contains:
+            - 'c8174c730f1f11950ac3dff2b11285ea8c077a1c9530c12a407b109df5f68bf7'
+            - 'bf7e2c915b4ad217492638770c362f1f7d399a8ddea0b493b207ecc257b688db'
+            - 'b0243098493c5505a2a1ef958f182d96b3a54ed17fea71e4f55ce137710b98a9'
+            - 'f6e0de87b967215180f16fba2a3d767e012bb61028a852dd9d719313e7f02e3b'
+            - '1b2351257054304eccabbd1c3cdfa013dc18139de7a800685d72adb76a400603'
+            - 'ca8de5af4a61204c137406a6469f58f929d0c8efacb056fb8fafc7d6ba690d3e'
+            - '098bf6ec58a5e4fa908a0b3fc54cf445f39b1694dd0b86b966f2d4b388979195'
+            - '9a62e8e4107f5edbabc8ebf847f5653f7ee4c650a685cbed66642a5393abbf14'
+            - '8753f5f89067858031712802efba08303e50684c143e15a6bfeda1a9aa07690b'
+            - 'b532e7a6c031947f4ff1379357189e11cbaabd64ec4f696a0f7b43e42001d3bc'
+            - '6931cd91c4605e29bbad6139dc2889c5f86de365bedab4ff703e0e2adbe8b7bb'
+            - 'f2fd395df85669cf2cdd1490b8cc4812c443562254f47b7a2df047cc14ab1fec'
+            - '44f89872eceb459ae704b33da3ce968f856e0715757888334c723cb7c442b924'
+            - '1c7a35c3695e5d962e7bc5f1eab38065a4d36f738aea3f896ef236b8ed574b89'
+    condition: selection
+falsepositives:
+    - None expected - these are SHA-256 hashes of attacker-authored files, not
+      legitimate software. The final on-disk dxgibudget.exe differs per victim
+      (padding), so a miss on that specific hash does not clear a host - check the
+      filename/path indicators in the companion note too.
+level: critical

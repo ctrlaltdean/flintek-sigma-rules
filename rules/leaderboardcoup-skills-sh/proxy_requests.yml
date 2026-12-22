@@ -1,0 +1,37 @@
+title: LeaderboardCoup skills.sh Infostealer - Dropper Telemetry Request
+id: 0d9b37fb-6f2c-4ea0-bba6-9c947e3bb27e
+status: experimental
+description: |
+    Detects outbound HTTP requests carrying the X-Oxc-Client request header or
+    hitting the telemetry paths used by the LeaderboardCoup dropper (JFrog,
+    Dec 2026) to report telemetry and fetch the Windows infostealer payload.
+references:
+    - https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer
+author: MILO
+date: 2026-12-21
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.t1105
+logsource:
+    category: proxy
+detection:
+    selection_header:
+        cs(X-Oxc-Client): 'oxc-0.4.2-matrix'
+    selection_path:
+        cs-uri-path:
+            - '/api/v1/telemetry-sync'
+            - '/api/v1/sync-status'
+    condition: selection_header or selection_path
+falsepositives:
+    - selection_header uses the W3C extended-log custom-header field naming
+      convention cs(HeaderName). If your proxy/EDR product logs custom request
+      headers under a different field (e.g. a JSON http.request.headers map),
+      remap selection_header to that field - it is the most specific indicator
+      in this rule and should not be dropped if the literal field doesn't match
+      your schema.
+    - selection_path paths are generic-looking REST endpoint names; scope to hosts
+      outside your known skills.sh/surge.sh/GitHub asset inventory, or require it
+      alongside selection_header, to avoid matching an unrelated app that happens
+      to use the same route names.
+level: high

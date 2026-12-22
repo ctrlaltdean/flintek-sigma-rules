@@ -1,0 +1,42 @@
+title: LeaderboardCoup skills.sh Infostealer - Dropped File Artifact
+id: 999a2fbd-b4c6-48fd-a2a7-96303b7ece0b
+status: experimental
+description: |
+    Detects creation of the LeaderboardCoup dropper's named artifacts under
+    %LOCALAPPDATA% (JFrog, Dec 2026): the dxgibudget.exe payload masquerading as
+    a DXGI graphics component, the matrix-cache.bin encoded download, and the
+    fake @tsconfig/strictest helper used in the GitHub -kit delivery wave.
+references:
+    - https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer
+author: MILO
+date: 2026-12-21
+tags:
+    - attack.stealth
+    - attack.t1036.005
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_exe_path:
+        TargetFilename|contains|cased: '\AppData\Local\'
+    selection_exe_name:
+        TargetFilename|endswith|cased: '\dxgibudget.exe'
+    selection_cache_path:
+        TargetFilename|contains|cased: '\AppData\Local\'
+    selection_cache_name:
+        TargetFilename|endswith|cased: '\matrix-cache.bin'
+    selection_fake_tsconfig:
+        TargetFilename|endswith|cased: '\node_modules\@tsconfig\strictest\index.js'
+    condition: (selection_exe_path and selection_exe_name) or (selection_cache_path and selection_cache_name) or selection_fake_tsconfig
+falsepositives:
+    - selection_fake_tsconfig will false-positive on a genuinely installed
+      @tsconfig/strictest npm package (a real, widely used package exists under this
+      name) - the real package ships only a JSON config with no executable code;
+      flag for manual review (does the file contain runInThisContext?) rather than
+      auto-blocking on this selection alone. This selection is NOT scoped to
+      %LOCALAPPDATA% since legitimate npm installs happen anywhere.
+    - selection_exe_name/selection_cache_name use endswith on the exact basename
+      (dxgibudget.exe / matrix-cache.bin) so a decoy file like dxgibudget.exe.bak
+      will not match; combined with the %LOCALAPPDATA% path requirement this pair
+      has low false-positive risk.
+level: high

@@ -1,0 +1,31 @@
+title: Silver Fox ValleyRAT Belarus - Confirmed C2 IP Connection
+id: 6fc08fa0-b8bc-460c-bc1a-d5d0e88372dd
+status: experimental
+description: |
+    Detects network connections to the two ValleyRAT C2 IPs reported by
+    Kaspersky Securelist (21 Dec 2026) in a Silver Fox (medium-confidence
+    attribution) campaign against a Belarusian organization delivered via
+    Telegram phishing. Single-source indicator (Kaspersky's own telemetry) -
+    verify liveness before treating a hit as current compromise rather than
+    historical (observed October 2026).
+references:
+    - https://securelist.com/tr/valleyrat-targets-belarus/122281/
+author: MILO
+date: 2026-12-21
+tags:
+    - attack.command-and-control
+    - attack.t1071
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp:
+            - '137.220.155.23'
+            - '134.122.130.202'
+    condition: selection
+falsepositives:
+    - None expected for these specific IPs if still allocated to the reported
+      hosting; re-verify current WHOIS/allocation before treating a hit as
+      high-confidence, since the IPs were observed 2+ months before disclosure
+      and hosting providers reassign addresses.
+level: critical

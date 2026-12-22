@@ -48,6 +48,38 @@ takeover pattern), confirmed by 3+ independent researchers.
 
 **Sources:** [Lupovis](https://lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory), [kyberkit.com](https://kyberkit.com/en/articles/mitel-micollab-awv-exploited-flaws-misa-2026-0012), [MMRMA member advisory](https://mmrma.org/cybernotice), [Threadlinqs](https://intel.threadlinqs.com/threat/TL-2026-8815), [CSA Research Note](https://labs.cloudsecurityalliance.org/research/csa-research-note-mitel-micollab-mivb-svi-exploitation-20261).
 
+### LeaderboardCoup - skills.sh Supply Chain Windows Infostealer (Dec 2026)
+
+JFrog Security Research disclosed an ongoing campaign against the `skills.sh` AI
+coding-agent skill directory: ~9,100 malicious skills across 33 `surge.sh` sites
+(inflated install counts to dominate the leaderboard) and 448 GitHub `*-kit`
+repos, all running the same loader. On Windows it drops a two-stage infostealer
+(`dxgibudget.exe`) that resolves its C2 via an Ethereum smart-contract call
+(EtherHiding) with 3 hard-coded domain fallbacks. Single-source (JFrog's own
+reverse engineering), disclosed same-day as this sweep - campaign was still
+growing at publication time.
+
+- `rules/leaderboardcoup-skills-sh/dns_queries.yml` - fallback C2 domains + 2 named Cloudflare tunnel hosts
+- `rules/leaderboardcoup-skills-sh/proxy_requests.yml` - X-Oxc-Client header + telemetry paths
+- `rules/leaderboardcoup-skills-sh/network_rpc_anomaly.yml` - EtherHiding RPC abuse (alert-only, legitimate service)
+- `rules/leaderboardcoup-skills-sh/file_hashes.yml` - 14 SHA-256 hashes (loader/blob/payload stages, 2 variants)
+- `rules/leaderboardcoup-skills-sh/file_event.yml` - dropped file artifacts under %LOCALAPPDATA%
+
+**Sources:** [JFrog Security Research](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer), [The Hacker News](https://thehackernews.com/2026/12/nearly-5000-fake-ai-agent-skills-flood.html).
+
+### Silver Fox ValleyRAT Belarus Telegram Campaign (Dec 2026)
+
+Kaspersky Securelist reported a Telegram-phishing infection chain (October 2026,
+disclosed Dec 2026) against an organization in Belarus, attributed with medium
+confidence to Silver Fox (aka Void Arachne, SwimSnake). Delivers ValleyRAT
+(`myDCB.dll`) via process hollowing; a geographic pivot for an actor historically
+focused on Asia. Single-source (Kaspersky's own telemetry); no file hash published.
+
+- `rules/silverfox-valleyrat-belarus/network_connection.yml` - 2 confirmed ValleyRAT C2 IPs
+- `rules/silverfox-valleyrat-belarus/file_event_dll.yml` - backdoor DLL filename (on-disk creation only, shared across ValleyRAT users)
+
+**Sources:** [Kaspersky Securelist](https://securelist.com/tr/valleyrat-targets-belarus/122281/), [The Record](https://therecord.media/belarus-silver-fox-china-malware).
+
 ### IIS2Bleed - CVE-2026-145705 Active Exploitation (Dec 2026)
 
 Microsoft confirmed active exploitation of CVE-2026-145705 (an HTTP range-header

@@ -1,0 +1,35 @@
+title: Silver Fox ValleyRAT - Known Backdoor DLL File Creation
+id: 409dfcf5-5fab-4141-a659-c2ac8fa99ba8
+status: experimental
+description: |
+    Detects file creation of myDCB.dll on disk, the ValleyRAT backdoor DLL
+    filename reported by Kaspersky Securelist in the Belarus Silver Fox
+    campaign (Dec 2026). This file_event rule covers on-disk creation only -
+    it does NOT cover in-memory process injection/hollowing, which is how
+    Kaspersky describes this DLL actually being loaded; a module-load or
+    Sysmon EventID 7 (ImageLoad) rule would be needed for that stage.
+    ValleyRAT is shared tooling used by
+    multiple unrelated threat actors - a hit on this filename alone indicates
+    the ValleyRAT malware family, not a confirmed Silver Fox attribution; pair
+    with the network_connection C2-IP rule in this folder or the specific
+    process-hollowing TTP chain for actor-level confidence.
+references:
+    - https://securelist.com/tr/valleyrat-targets-belarus/122281/
+author: MILO
+date: 2026-12-21
+tags:
+    - attack.stealth
+    - attack.t1055
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|endswith|cased: '\myDCB.dll'
+    condition: selection
+falsepositives:
+    - Filename-only match with no published hash for this sample - a coincidentally
+      named legitimate DLL is possible though unlikely given the non-standard name;
+      corroborate with process-hollowing behavior (legitimate process started
+      suspended, memory replaced) or the companion C2-IP rule before escalating.
+level: high

@@ -1,0 +1,33 @@
+title: LeaderboardCoup skills.sh Infostealer - EtherHiding RPC Anomaly
+id: e3880c74-676b-4626-81b4-9b9b62daddab
+status: experimental
+description: |
+    Flags requests to the legitimate public Ethereum RPC rpc.mevblocker.io,
+    which the LeaderboardCoup Windows infostealer (JFrog, Dec 2026) abuses to
+    resolve its current C2 URL via an on-chain eth_call (EtherHiding), rather
+    than a hard-coded domain. This is NOT a malicious domain and must not be
+    blocked - the rule is alert-only and only useful when correlated with the
+    requesting process, since legitimate wallets/dApp clients call this same
+    RPC constantly. Deploy only where the requesting process/binary can be
+    inspected (EDR process-network correlation), not as a standalone network
+    rule - a bare DNS/proxy hit here is expected background noise in any
+    environment with crypto wallet or dApp activity.
+references:
+    - https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer
+author: MILO
+date: 2026-12-21
+tags:
+    - attack.command-and-control
+    - attack.t1568
+logsource:
+    category: proxy
+detection:
+    selection:
+        r-dns: 'rpc.mevblocker.io'
+    condition: selection
+falsepositives:
+    - Legitimate wallet extensions, dApp browser clients, and MEV-protection
+      tooling call this RPC routinely. Expect high volume of benign hits; only
+      escalate when the requesting process is not a browser/wallet/known dApp
+      client (requires EDR correlation this proxy-only rule cannot provide alone).
+level: low

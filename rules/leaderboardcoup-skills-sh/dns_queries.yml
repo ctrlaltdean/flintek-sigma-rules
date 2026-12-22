@@ -1,0 +1,44 @@
+title: LeaderboardCoup skills.sh Infostealer - C2 Domain DNS Query
+id: fa232cd6-a4bd-432e-bfb6-39c0bb1213c0
+status: experimental
+description: |
+    Detects DNS queries to hard-coded fallback C2 domains used by the Windows
+    infostealer (dxgibudget.exe) dropped via the LeaderboardCoup skills.sh /
+    surge.sh / GitHub -kit supply-chain campaign (JFrog, Dec 2026). The malware
+    primarily resolves its C2 via an EtherHiding Ethereum smart-contract call to
+    the legitimate rpc.mevblocker.io RPC and only falls back to these domains -
+    absence of a hit here does not rule out compromise.
+references:
+    - https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer
+author: MILO
+date: 2026-12-21
+tags:
+    - attack.command-and-control
+    - attack.t1071.004
+    - attack.t1568
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'm1xed.onl'
+            - 'fruit9.wiki'
+            - 'fl4vour.onl'
+    selection_subdomain:
+        query|endswith:
+            - '.m1xed.onl'
+            - '.fruit9.wiki'
+            - '.fl4vour.onl'
+    selection_tunnels:
+        query:
+            - 'temporarily-handhelds-cornell-standards.trycloudflare.com'
+            - 'accommodate-titanium-managing-consistent.trycloudflare.com'
+    condition: selection_exact or selection_subdomain or selection_tunnels
+falsepositives:
+    - None expected for the exact/subdomain selections - these are attacker-registered
+      domains, not shared infrastructure.
+    - The trycloudflare.com tunnel subdomains are randomly generated per deployment by
+      Cloudflare's own service; these two specific hostnames are attacker-specific as
+      reported, but trycloudflare.com tunnels are also used legitimately - match only
+      on the exact hostnames listed, not a bare trycloudflare.com|contains rule.
+level: high
