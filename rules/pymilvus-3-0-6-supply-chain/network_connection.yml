@@ -1,0 +1,34 @@
+title: PyMilvus 3.0.6 Supply Chain Stealer C2 Callout
+id: 3b3b3f31-9264-4755-87c9-e342d3999d16
+status: experimental
+description: |
+  Detects outbound network connections to the plaintext-HTTP C2 endpoint used by
+  the credential-stealer code injected into pymilvus 3.0.6, a malicious release
+  published to PyPI for ~30 minutes on 2026-12-22 via the project's own Trusted
+  Publishing release pipeline (GitHub automation account sre-ci-robot). The
+  injected code targets cloud credentials, SCM tokens, environment variables,
+  and AI developer tool auth material (Claude Code, Gemini CLI, OpenCode,
+  OpenClaw). A bug in the collection routine reportedly crashed before
+  exfiltration completed in observed cases, but the destination is confirmed
+  and should still be blocked/hunted.
+references:
+  - https://thehackernews.com/2026/12/hackers-abuse-pymilvus-release-pipeline.html
+  - https://www.jfrog.com/blog/
+author: MILO
+date: 2026-12-22
+tags:
+  - attack.credential-access
+  - attack.t1552
+  - attack.exfiltration
+  - attack.t1041
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection:
+    DestinationIp: '131.162.125.176'
+    DestinationPort: 8080
+  condition: selection
+falsepositives:
+  - None expected; this is attacker-registered infrastructure, not shared/CDN space.
+level: critical

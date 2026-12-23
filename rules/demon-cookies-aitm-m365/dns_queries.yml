@@ -1,0 +1,37 @@
+title: Demon Cookies AitM Phishing Kit - DNS Queries
+id: 17006f05-0d88-40eb-9202-912eb42e322e
+status: experimental
+description: |
+  Detects DNS queries to infrastructure used by the Demon Cookies
+  adversary-in-the-middle (AitM) phishing kit, which takes over Microsoft 365
+  accounts despite MFA via a fake Adobe Sign "funding agreement" lure. Observed
+  by ZeroBEC in a campaign first seen 2026-12-11, disclosed 2026-12-22.
+  noacss[.]pk hosts the initial lure and office_poll.php backend;
+  f1maimigp[.]com subdomains host the Microsoft 365 lookalike login
+  (98oiukjq.f1maimigp.com) and a hardcoded fallback (av.f1maimigp.com).
+  Single-sourced to ZeroBEC via The Hacker News — verify before enforcement.
+references:
+  - https://thehackernews.com/2026/12/new-demon-cookies-phishing-kit-enables.html
+author: MILO
+date: 2026-12-22
+tags:
+  - attack.credential-access
+  - attack.t1557
+  - attack.t1566.002
+logsource:
+  category: dns_query
+  product: windows
+detection:
+  selection_exact:
+    QueryName:
+      - 'noacss.pk'
+      - 'f1maimigp.com'
+  selection_subdomains:
+    QueryName|endswith:
+      - '.noacss.pk'
+      - '.f1maimigp.com'
+  condition: selection_exact or selection_subdomains
+falsepositives:
+  - None expected; both domains are attacker-registered, single-purpose
+    phishing infrastructure per ZeroBEC reporting.
+level: high

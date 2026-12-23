@@ -1,0 +1,29 @@
+title: Yodeck Cloud Breach - Malicious Widget C2 IP Connection
+id: fa02d0de-f6c8-478a-a39d-cfa00a7ac27f
+status: experimental
+description: |
+  Detects network connections to 202.61.204.169, the IP address Yodeck's own
+  incident update named alongside pwnd[.]click and lokilokione[.]de as
+  infrastructure used by the malicious cryptomining widget pushed to Yodeck
+  Player devices after the 2026-12-19 cloud breach. Separated from the DNS
+  rule in this folder because IP-based network_connection telemetry and
+  DNS-query telemetry are different logsources/detection surfaces.
+references:
+  - https://www.helpnetsecurity.com/2026/12/22/yodeck-breach-customer-data-exposed/
+  - https://status.yodeck.com/
+author: MILO
+date: 2026-12-22
+tags:
+  - attack.command-and-control
+  - attack.t1071
+  - attack.t1496
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection:
+    DestinationIp: '202.61.204.169'
+  condition: selection
+falsepositives:
+  - None expected; vendor-published malicious IOC, not shared/CDN infrastructure.
+level: high

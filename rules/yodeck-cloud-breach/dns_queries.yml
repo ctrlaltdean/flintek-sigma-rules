@@ -1,0 +1,36 @@
+title: Yodeck Cloud Breach - Malicious Widget C2 DNS Queries
+id: a2da6629-9f4a-4380-ab93-b214b6427725
+status: experimental
+description: |
+  Detects DNS queries to domains Yodeck's own incident update named as used by
+  the malicious browser widget pushed to Yodeck Player devices following a
+  2026-12-19 breach of Yodeck's cloud infrastructure. The widget ran
+  cryptocurrency mining inside the Player's browser and made outbound
+  connections to external servers, causing blank/unresponsive screens.
+  Primary source (vendor's own status page), high confidence.
+references:
+  - https://www.helpnetsecurity.com/2026/12/22/yodeck-breach-customer-data-exposed/
+  - https://status.yodeck.com/
+author: MILO
+date: 2026-12-22
+tags:
+  - attack.impact
+  - attack.t1496
+  - attack.command-and-control
+  - attack.t1071
+logsource:
+  category: dns_query
+  product: windows
+detection:
+  selection_dns_exact:
+    QueryName:
+      - 'pwnd.click'
+      - 'lokilokione.de'
+  selection_dns_sub:
+    QueryName|endswith:
+      - '.pwnd.click'
+  condition: selection_dns_exact or selection_dns_sub
+falsepositives:
+  - None expected; both domains were named by Yodeck itself as malicious
+    widget infrastructure, not shared/legitimate services.
+level: high

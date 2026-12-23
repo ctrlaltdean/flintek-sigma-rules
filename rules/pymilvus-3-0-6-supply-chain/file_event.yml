@@ -1,0 +1,42 @@
+title: PyMilvus 3.0.6 Malicious Package Version Present
+id: ecfe7940-2e61-4949-9fb0-4bd29db64905
+status: experimental
+description: |
+  Detects presence of the compromised pymilvus 3.0.6 package version (or the
+  related TestPyPI pre-release 3.1.0rc122 uploaded by the same workflow run
+  shortly before) in a dependency manifest, lockfile, or installed package
+  metadata (dist-info / egg-info RECORD files). pymilvus 3.0.6 shipped with a
+  credential-stealer injected into pymilvus/__init__.py via the project's own
+  PyPI Trusted Publishing release pipeline on 2026-12-22; the malicious release
+  was live for roughly 30 minutes before removal. Safe version is 3.0.5 or
+  later patched releases.
+references:
+  - https://thehackernews.com/2026/12/hackers-abuse-pymilvus-release-pipeline.html
+author: MILO
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.t1195.001
+logsource:
+  category: file_event
+  product: linux
+detection:
+  selection_dist_artifact:
+    TargetFilename|contains:
+      - 'pymilvus-3.0.6.tar.gz'
+      - 'pymilvus-3.0.6-'
+  selection_testpypi_rc:
+    TargetFilename|contains:
+      - 'pymilvus-3.1.0rc122'
+  condition: 1 of selection_*
+falsepositives:
+  - None expected; this matches the literal downloaded artifact filename
+    (wheel/sdist written to pip's cache or a vendored copy), not a version
+    string inside a manifest's contents — Sigma file_event/TargetFilename
+    only sees names/paths, not file contents, so a pinned "pymilvus==3.0.6"
+    line inside requirements.txt will NOT trigger this rule. The trailing
+    ".tar.gz" / "-" boundary on each pattern prevents a false match on
+    3.0.60 or later point releases. Pair with pip-audit / dependency
+    manifest scanning (grep for the exact pinned string) for that coverage;
+    this rule only covers the artifact-on-disk surface.
+level: medium

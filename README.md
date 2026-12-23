@@ -1739,3 +1739,48 @@ Portuguese-language code/personas point to a Brazil-focused threat actor.
 **Sources:** [Socket](https://socket.dev/blog/malicious-firefox-add-ons-banco-do-brasil) (primary), The Hacker News, cybersecuritynews.com, cvenewsdaily.com (all 19 add-on IDs cross-confirmed).
 
 **Caveat:** `conexaoprotocolo.com` is attacker-owned but never confirmed as a live C2 host (flagged separately). The bank's own real portal (`autoatendimento.bb.com.br`) is the impersonation target, not an indicator, and is excluded. Codex review passed clean on all 4 files (including a programmatic 64-char check against every hash).
+
+### PyMilvus 3.0.6 PyPI Supply Chain Compromise (Dec 2026)
+
+A malicious version of `pymilvus` (official Python SDK for Zilliz's Milvus
+vector database) was published to PyPI on 2026-12-22 via the project's own
+release pipeline/Trusted Publishing mechanism, injecting a credential stealer
+into `pymilvus/__init__.py`. Live for ~30 minutes before removal. The stealer
+targets cloud credentials, SCM tokens, env vars, and AI dev tool auth
+(Claude Code, Gemini CLI, OpenCode, OpenClaw) but a bug crashed it before it
+could exfiltrate anything in observed cases.
+
+- `rules/pymilvus-3-0-6-supply-chain/network_connection.yml` - confirmed C2 destination `131.162.125.176:8080`
+- `rules/pymilvus-3-0-6-supply-chain/file_event.yml` - malicious artifact filenames (3.0.6 tarball/wheel, 3.1.0rc122 pre-release), boundary-safe against 3.0.6x false matches
+
+**Sources:** [The Hacker News](https://thehackernews.com/2026/12/hackers-abuse-pymilvus-release-pipeline.html) (aggregating Aikido, Endor Labs, JFrog, SafeDep, Socket, StepSecurity).
+
+**Caveat:** no file hash published for the malicious diff; detection relies on package version + C2 IP only. Codex flagged the original file_event rule for matching on broad manifest filenames without version context, and for filename-based "pin string" selections that can never match real file paths — both removed/fixed; re-review passed clean.
+
+### Demon Cookies AitM Phishing Kit - Microsoft 365 (Dec 2026)
+
+ZeroBEC-disclosed adversary-in-the-middle phishing kit taking over M365
+accounts despite MFA, via a fake Adobe Sign "funding agreement" lure first
+seen 2026-12-11, disclosed 2026-12-22. Relays the real login and captures the
+authenticated session rather than phishing a reusable password.
+
+- `rules/demon-cookies-aitm-m365/dns_queries.yml` - lure domain `noacss.pk` + M365-lookalike domain family `f1maimigp.com` (exact + subdomain)
+- `rules/demon-cookies-aitm-m365/cloud_signin.yml` - Entra sign-in from operator panel IP `94.154.32.198`
+
+**Sources:** [The Hacker News](https://thehackernews.com/2026/12/new-demon-cookies-phishing-kit-enables.html) (ZeroBEC research).
+
+**Caveat:** all indicators single-sourced to ZeroBEC; expect infrastructure rotation. Six more operator panels reported in other countries but their addresses were not published. Codex flagged the original DNS rule for using a non-standard `dns`/`query` logsource mapping instead of SigmaHQ's `dns_query`/`QueryName`, and the sign-in rule for a wrong `product`/`service` pairing — both corrected; re-review passed clean.
+
+### Yodeck Cloud Breach - Cryptomining Widget Push (Dec 2026)
+
+Attackers breached Yodeck's cloud infrastructure on 2026-12-19 and pushed a
+malicious browser widget to customer digital-signage Players that mined
+cryptocurrency and made outbound C2 connections, causing blank/unresponsive
+screens. Account contact details were also accessed (no payment data).
+
+- `rules/yodeck-cloud-breach/dns_queries.yml` - vendor-published malicious domains `pwnd.click` (+ subdomains) and `lokilokione.de`
+- `rules/yodeck-cloud-breach/network_connection.yml` - vendor-published malicious IP `202.61.204.169`
+
+**Sources:** [Help Net Security](https://www.helpnetsecurity.com/2026/12/22/yodeck-breach-customer-data-exposed/), Yodeck's own status-page incident update (primary source, quoted via multiple outlets).
+
+**Caveat:** secondary reporting gave inconsistent IOC counts for Yodeck's block list; the 2-domain/1-IP set here is taken directly from Yodeck's own quoted status text and treated as authoritative. No malware family name or hash published. Codex review passed clean on both files as originally drafted; tag T1496 corrected from Resource Development to Impact tactic during self-review against the installed MITRE taxonomy.
