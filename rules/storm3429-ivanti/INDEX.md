@@ -28,6 +28,8 @@ Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference
 - `124.156.107.54`
 - `129.226.67.248`
 - `150.109.104.46`
+- `43.135.107.74` (added 2026-12-23)
+- `43.135.107.146` (added 2026-12-23)
 
 ## network_connection.yml — Storm-3429 Ivanti ITSM Credential Abuse - Confirmed Malicious IP Network Connection
 
@@ -55,6 +57,8 @@ Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference
 - `124.156.107.54`
 - `129.226.67.248`
 - `150.109.104.46`
+- `43.135.107.74` (added 2026-12-23)
+- `43.135.107.146` (added 2026-12-23)
 
 **SourceIp:**
 - `43.129.162.44`
@@ -80,6 +84,13 @@ Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference
 - `124.156.107.54`
 - `129.226.67.248`
 - `150.109.104.46`
+- `43.135.107.74` (added 2026-12-23)
+- `43.135.107.146` (added 2026-12-23)
+
+**Excluded (not treated as indicators):** `20.190.144.170`, `40.126.35.153` — Ivanti
+published these 2026-12-23 but both fall inside Microsoft's own published
+Azure/Entra sign-in IP ranges per Nomios/cybersecurity.guru. Investigate matches
+for context only; do not block or treat as confirmed-malicious.
 
 ## Sources
 
@@ -87,3 +98,4 @@ Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference
 - https://www.nomios.co.uk/news-blog/ivanti-itsm-incident-nomios-soc-findings-guidance/
 - https://thehackernews.com/2026/12/microsoft-links-ivanti-credential-abuse.html
 - https://x.com/MsftSecIntel/status/2135135786915807389
+- https://cybersecurity.guru/news/ivanti-itsm-cloud-attack-rotate-secrets

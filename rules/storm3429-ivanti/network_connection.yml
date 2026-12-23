@@ -2,19 +2,25 @@ title: Storm-3429 Ivanti ITSM Credential Abuse - Confirmed Malicious IP Network 
 id: d0695e76-1434-4c8e-93f2-f2108cb92e32
 status: experimental
 description: |
-    Detects outbound/inbound network connections to or from the 23 IP addresses
+    Detects outbound/inbound network connections to or from the 25 IP addresses
     Ivanti has confirmed as malicious infrastructure used in the Storm-3429
     campaign abusing stolen Ivanti ITSM Entra ID application/service-principal
     credentials. Ivanti states these addresses, largely Tencent Cloud-hosted in
     Hong Kong/China/Singapore, are never legitimate sources for calls from
     Ivanti products or integrations.
+
+    Update 2026-12-23: added 43.135.107.74 and 43.135.107.146. Two other IPs
+    from the same Ivanti update (20.190.144.170, 40.126.35.153) are excluded -
+    they fall inside Microsoft's own published Azure/Entra IP ranges per
+    Nomios/cybersecurity.guru, so they are not reliable malicious indicators.
 references:
     - https://hub.ivanti.com/s/article/Ivanti-IT-Service-Management-Security-Incident?language=en_US
     - https://thehackernews.com/2026/12/microsoft-links-ivanti-credential-abuse.html
     - https://www.nomios.co.uk/news-blog/ivanti-itsm-incident-nomios-soc-findings-guidance/
     - https://x.com/MsftSecIntel/status/2135135786915807389
+    - https://cybersecurity.guru/news/ivanti-itsm-cloud-attack-rotate-secrets
 author: MILO
-date: 2026-12-22
+date: 2026-12-23
 tags:
     - attack.initial-access
     - attack.t1078.004
@@ -48,6 +54,8 @@ detection:
             - '124.156.107.54'
             - '129.226.67.248'
             - '150.109.104.46'
+            - '43.135.107.74'
+            - '43.135.107.146'
     selection_inbound:
         SourceIp:
             - '43.129.162.44'
@@ -73,6 +81,8 @@ detection:
             - '124.156.107.54'
             - '129.226.67.248'
             - '150.109.104.46'
+            - '43.135.107.74'
+            - '43.135.107.146'
     condition: selection or selection_inbound
 falsepositives:
     - None expected - Ivanti states these addresses are never legitimate sources of traffic to/from its products
