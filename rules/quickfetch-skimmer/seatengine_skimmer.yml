@@ -1,0 +1,39 @@
+# NOTE: SeatEngine is a SEPARATE, related-but-distinct skimmer from the main
+# QuickFetch cluster. Sansec explicitly states SeatEngine's skimmer code AND
+# RSA encryption key DIFFER from QuickFetch's main cluster. Do not merge this
+# indicator into any main QuickFetch rule file - it is kept here, clearly
+# labeled, as its own detection surface for a related-but-separate actor.
+title: SeatEngine Skimmer - Related but Distinct from QuickFetch Cluster
+id: ff8c71b8-8e72-4cff-9120-438f5698d5dc
+status: experimental
+description: |
+  Detects DNS queries to heliumcomedy[.]site (confirmed full host:
+  heliumcomedy.heliumcomedy[.]site), used by the "SeatEngine" skimmer.
+  SeatEngine was observed in the same Sansec research as the QuickFetch
+  campaign and shares some tradecraft, but Sansec explicitly notes its
+  skimmer code and RSA key DIFFER from QuickFetch's main cluster. Track as
+  related-but-separate; do not assume detections here imply a QuickFetch
+  compromise.
+references:
+  - https://sansec.io/research/quickfetch-supply-chain-attacks
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: dns
+detection:
+  selection_exact:
+    query:
+      - 'heliumcomedy.site'
+      - 'heliumcomedy.heliumcomedy.site'
+  selection_subdomain:
+    query|endswith:
+      - '.heliumcomedy.site'
+  condition: selection_exact or selection_subdomain
+falsepositives:
+  - None expected; attacker-registered domain. Noted separately from
+    QuickFetch because Sansec identifies different skimmer code/RSA key -
+    do not conflate detections of this rule with QuickFetch attribution.
+level: high

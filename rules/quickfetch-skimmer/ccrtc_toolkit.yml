@@ -1,0 +1,54 @@
+title: CcrtcClient Toolkit - Possible QuickFetch-Related Payment Skimmer Infra
+id: ab255e60-e34d-4889-8cba-77307cb2811b
+status: experimental
+description: |
+  Detects DNS queries / hostnames associated with the "CcrtcClient" toolkit,
+  seen on donation/payment pages since August 2026. It shares the /_cf/ice
+  and /_cf/rel server paths, the "ccrtc" naming convention, and two fixed
+  encryption keys with the main QuickFetch cluster. Sansec flags this as
+  "most likely" the same operator as QuickFetch but explicitly NOT 100%
+  confirmed as the same actor - treat this file's indicators as HIGH
+  confidence malicious, but keep attribution to QuickFetch itself as
+  unconfirmed. donorprefect[.]net is a typosquat of the legitimate
+  "DonorPerfect" donation-platform brand (two letters swapped) - it is NOT
+  DonorPerfect's real domain and must not be confused with it.
+references:
+  - https://sansec.io/research/quickfetch-supply-chain-attacks
+  - https://www.bleepingcomputer.com/news/security/digicert-barnes-and-noble-sites-compromised-to-steal-credit-cards/
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: dns
+detection:
+  selection_exact:
+    query:
+      - 'donorprefect.net'
+      - 'rn6lfa.pages.dev'
+      - 'pl7kqp.pages.dev'
+      - 'gagacapp.workers.dev'
+      - 'dangelokirlin800931-e84.workers.dev'
+      - 'peluunari.workers.dev'
+      - 'gougoujiatu-404.workers.dev'
+      - 'meroovano.workers.dev'
+      - 'bubuneeko.workers.dev'
+      - 'riribeeaar.workers.dev'
+      - 'riripuufff.workers.dev'
+      - 'nonoviraa.workers.dev'
+      - 'naroofexo.workers.dev'
+      - 'yoyonarii.workers.dev'
+      - 'shannon-swift.workers.dev'
+  selection_subdomain:
+    query|endswith:
+      - '.donorprefect.net'
+  condition: selection_exact or selection_subdomain
+falsepositives:
+  - None expected for donorprefect[.]net or the listed *.pages.dev /
+    *.workers.dev hosts - these are attacker-registered/abused subdomains.
+    Attribution to QuickFetch specifically is Sansec's "most likely but not
+    confirmed" assessment, not a certainty; level is set to high rather than
+    critical to reflect that attribution uncertainty, even though the
+    infrastructure itself is confirmed malicious.
+level: high

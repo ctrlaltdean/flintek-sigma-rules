@@ -1,0 +1,64 @@
+title: QuickFetch Supply Chain Skimmer - C2 Exfil Path on Known Host
+id: 0357fc33-4d89-424d-8586-f5d0d0f3dee2
+status: experimental
+description: |
+  Detects HTTP(S) requests to QuickFetch's known WebRTC signaling / card-data
+  exfil endpoint paths on confirmed QuickFetch infrastructure. Paths
+  (/pay/gateway/oob, /pay/gateway/api, /_cf/ice, /_cf/rel) are generic-
+  looking and the /_cf/ prefix specifically imitates Cloudflare's own naming
+  convention to blend in - these paths MUST be combined with a host-match
+  condition against confirmed QuickFetch C2/loader domains to avoid false
+  positives, and must never be treated as standalone indicators or confused
+  with legitimate Cloudflare infrastructure.
+references:
+  - https://sansec.io/research/quickfetch-supply-chain-attacks
+  - https://www.bleepingcomputer.com/news/security/digicert-barnes-and-noble-sites-compromised-to-steal-credit-cards/
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+  - attack.exfiltration
+  - attack.t1041
+logsource:
+  category: proxy
+detection:
+  selection_host_exact:
+    cs-host:
+      - 'gop4y.xyz'
+      - 'gfhiko.xyz'
+      - 'amoneg.com'
+      - 'anthorpic.workers.dev'
+      - 'sentry-34c.workers.dev'
+      - 'northbridgeads.com'
+      - 'bigbullmarketing.com'
+      - 'selusogrowh.com'
+      - 'hgnklghtu.top'
+      - 'libgyjka.top'
+      - 'liveghotbfg.top'
+  selection_host_subdomain:
+    cs-host|endswith:
+      - '.gop4y.xyz'
+      - '.gfhiko.xyz'
+      - '.amoneg.com'
+      - '.anthorpic.workers.dev'
+      - '.sentry-34c.workers.dev'
+      - '.northbridgeads.com'
+      - '.bigbullmarketing.com'
+      - '.selusogrowh.com'
+      - '.hgnklghtu.top'
+      - '.libgyjka.top'
+      - '.liveghotbfg.top'
+  selection_path:
+    cs-uri-stem|contains:
+      - '/pay/gateway/oob'
+      - '/pay/gateway/api'
+      - '/_cf/ice'
+      - '/_cf/rel'
+  condition: (selection_host_exact or selection_host_subdomain) and selection_path
+falsepositives:
+  - The paths alone are generic (/_cf/ mimics Cloudflare naming, /pay/gateway/
+    could resemble legitimate payment-gateway routing) - this rule only fires
+    when BOTH the host matches confirmed QuickFetch infrastructure AND the
+    path matches, which should not occur on legitimate traffic.
+level: critical

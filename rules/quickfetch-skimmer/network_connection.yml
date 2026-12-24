@@ -1,0 +1,36 @@
+title: QuickFetch Supply Chain Skimmer - C2 Network Connection
+id: f982ddff-315f-4089-9bfe-ade137869afb
+status: experimental
+description: |
+  Detects outbound network connections to QuickFetch's confirmed raw-IP
+  control/loader infrastructure. QuickFetch is a Magecart-style card skimmer
+  active since at least June 2026 that compromises third-party vendor scripts
+  on victim checkout pages (supply chain attack); the loader opens a WebRTC
+  connection to attacker control servers at these IPs, which push a
+  disk-less skimmer that exfiltrates encrypted card data back over the same
+  WebRTC channel rather than HTTP.
+references:
+  - https://sansec.io/research/quickfetch-supply-chain-attacks
+  - https://www.bleepingcomputer.com/news/security/digicert-barnes-and-noble-sites-compromised-to-steal-credit-cards/
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+  - attack.exfiltration
+  - attack.t1041
+logsource:
+  category: network_connection
+detection:
+  selection:
+    DestinationIp:
+      - '104.234.172.128'
+      - '204.194.50.215'
+      - '166.0.25.163'
+  condition: selection
+falsepositives:
+  - None expected; these are dedicated attacker-controlled IPs with no known
+    legitimate use. Shared hosting/cloud IP reuse is theoretically possible
+    but unconfirmed; validate against your own threat intel if seen outside
+    a checkout/payment context.
+level: critical

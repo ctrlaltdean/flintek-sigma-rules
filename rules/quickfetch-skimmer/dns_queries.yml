@@ -1,0 +1,228 @@
+title: QuickFetch Supply Chain Skimmer - Confirmed C2/Loader Domain DNS Query
+id: 11f6f5ae-b755-44f9-8843-a810e989e110
+status: experimental
+description: |
+  Detects DNS queries to QuickFetch Magecart-style card-skimming group
+  infrastructure. QuickFetch compromises third-party vendor scripts (supply
+  chain attack) to inject a per-victim loader; on checkout pages the loader
+  opens a WebRTC channel to one of these control/loader servers, which pushes
+  a disk-less card skimmer. Confirmed Dec 21-22 2026 incidents: Clarip-hosted
+  scripts affecting Barnes & Noble, SparkNotes, Paper Source, Tattered Cover,
+  Joseph-Beth, Music & Arts, Musician's Friend; and DigiCert's shopping cart
+  via a compromised TransPerfect OneLink settings file. Also includes
+  attacker-controlled S3 bucket subdomains used to host the loader, which are
+  impersonations of legitimate brands (americantourister, arrosna,
+  casadelaudio, fwrd, lascanas, omegaxl, penns, samsonite, userway) hosted on
+  attacker-registered/compromised buckets - these are NOT AWS's own
+  infrastructure. Do NOT suffix-match on 's3.amazonaws.com' itself; only the
+  exact bucket FQDNs below are indicators.
+references:
+  - https://sansec.io/research/quickfetch-supply-chain-attacks
+  - https://www.bleepingcomputer.com/news/security/digicert-barnes-and-noble-sites-compromised-to-steal-credit-cards/
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+  - attack.initial-access
+  - attack.t1195.002
+logsource:
+  category: dns
+detection:
+  selection_c2_exact:
+    query:
+      - 'gop4y.xyz'
+      - 'gfhiko.xyz'
+      - 'amoneg.com'
+      - 'anthorpic.workers.dev'
+      - 'sentry-34c.workers.dev'
+      - 'northbridgeads.com'
+      - 'bigbullmarketing.com'
+      - 'selusogrowh.com'
+      - 'hgnklghtu.top'
+      - 'libgyjka.top'
+      - 'liveghotbfg.top'
+  selection_c2_subdomain:
+    query|endswith:
+      - '.gop4y.xyz'
+      - '.gfhiko.xyz'
+      - '.amoneg.com'
+      - '.anthorpic.workers.dev'
+      - '.sentry-34c.workers.dev'
+      - '.northbridgeads.com'
+      - '.bigbullmarketing.com'
+      - '.selusogrowh.com'
+      - '.hgnklghtu.top'
+      - '.libgyjka.top'
+      - '.liveghotbfg.top'
+  selection_s3_impersonation_exact:
+    # Full exact FQDNs of attacker-registered/compromised S3 buckets. These
+    # are brand-impersonation bucket names, not AWS infrastructure itself -
+    # exact match ONLY, never a suffix match on 's3.amazonaws.com'.
+    query:
+      - 'americantourister-static.s3.amazonaws.com'
+      - 'arrosna-static.s3.amazonaws.com'
+      - 'casadelaudio-static.s3.amazonaws.com'
+      - 'fwrd-static.s3.amazonaws.com'
+      - 'lascanas-static.s3.amazonaws.com'
+      - 'omegaxl-static.s3.amazonaws.com'
+      - 'penns-static.s3.amazonaws.com'
+      - 'samsonite-static.s3.amazonaws.com'
+      - 'userway-static.s3.amazonaws.com'
+  condition: selection_c2_exact or selection_c2_subdomain or selection_s3_impersonation_exact
+falsepositives:
+  - None expected for the dedicated C2 domains - these are vendor-confirmed
+    attacker infrastructure with no known legitimate use.
+  - The S3 bucket entries are exact FQDN matches only; do not generalize to
+    '*.s3.amazonaws.com' which is legitimate AWS infrastructure used by
+    countless unrelated tenants.
+level: critical
+---
+title: QuickFetch Supply Chain Skimmer - Batch-Registered Loader Domain DNS Query
+id: a95a990a-7310-44d9-a5d4-ec59569e9ee2
+status: experimental
+description: |
+  Detects DNS queries to QuickFetch's randomly-generated 6-letter .com loader
+  domains (e.g. wxqzav.com, confirmed as the loader domain in the Dec 22 2026
+  DigiCert/OneLink attack). Sansec vendor-confirmed all domains below as of
+  Dec 23 2026. IMPORTANT: this group registers new batches of random 6-letter
+  .com domains every few days, so this static list WILL go stale. Treat the
+  underlying pattern - newly-registered, randomly-generated 6-letter .com
+  domains resolving shortly before a checkout-page compromise - as a durable
+  hunting technique (e.g. a registrar/WHOIS-age + DGA-style length/entropy
+  heuristic) in addition to this list, not as a substitute for it.
+references:
+  - https://sansec.io/research/quickfetch-supply-chain-attacks
+  - https://www.bleepingcomputer.com/news/security/digicert-barnes-and-noble-sites-compromised-to-steal-credit-cards/
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: dns
+detection:
+  selection_exact:
+    query:
+      - 'balrim.com'
+      - 'bofagu.com'
+      - 'cepeje.com'
+      - 'cuxjib.com'
+      - 'dadeno.com'
+      - 'debubo.com'
+      - 'detuwi.com'
+      - 'dovuwu.com'
+      - 'dowoji.com'
+      - 'feheto.com'
+      - 'fizqor.com'
+      - 'fogeri.com'
+      - 'fozite.com'
+      - 'fupitu.com'
+      - 'fuporo.com'
+      - 'gamnas.com'
+      - 'gazucu.com'
+      - 'gehedo.com'
+      - 'gilisu.com'
+      - 'gizade.com'
+      - 'gufitu.com'
+      - 'hekogu.com'
+      - 'hiwifu.com'
+      - 'hoguvi.com'
+      - 'huhava.com'
+      - 'jadoje.com'
+      - 'jakeve.com'
+      - 'jehowo.com'
+      - 'jesumu.com'
+      - 'jevafe.com'
+      - 'jexqiv.com'
+      - 'jifupe.com'
+      - 'jihiha.com'
+      - 'jipavu.com'
+      - 'jqxvaz.com'
+      - 'jqzwex.com'
+      - 'jvzxoq.com'
+      - 'jzvqex.com'
+      - 'kumrek.com'
+      - 'lahgev.com'
+      - 'latket.com'
+      - 'mankev.com'
+      - 'megudu.com'
+      - 'nakuwu.com'
+      - 'ninzov.com'
+      - 'nipuli.com'
+      - 'numumo.com'
+      - 'nuvuki.com'
+      - 'penkoc.com'
+      - 'piwimi.com'
+      - 'puhomu.com'
+      - 'qevzum.com'
+      - 'qirxul.com'
+      - 'qjvuxi.com'
+      - 'qvzxen.com'
+      - 'qwxjol.com'
+      - 'qxwvri.com'
+      - 'qzmxui.com'
+      - 'qzxjiv.com'
+      - 'qzxvra.com'
+      - 'rafuhu.com'
+      - 'ratyat.com'
+      - 'rimefo.com'
+      - 'rojuso.com'
+      - 'rudeve.com'
+      - 'rugeja.com'
+      - 'silubo.com'
+      - 'sisipe.com'
+      - 'sohetw.com'
+      - 'sugage.com'
+      - 'sutevu.com'
+      - 'taruke.com'
+      - 'tasebe.com'
+      - 'tasore.com'
+      - 'topadi.com'
+      - 'tupegu.com'
+      - 'vafehi.com'
+      - 'varece.com'
+      - 'viwefu.com'
+      - 'vjxqor.com'
+      - 'vonuti.com'
+      - 'vugoju.com'
+      - 'vuhiwu.com'
+      - 'vuvemo.com'
+      - 'vuzqak.com'
+      - 'vzqxim.com'
+      - 'wexzup.com'
+      - 'wivevi.com'
+      - 'woriha.com'
+      - 'woshib.com'
+      - 'wqxzom.com'
+      - 'wusefa.com'
+      - 'wvxqaz.com'
+      - 'wxqzav.com'
+      - 'wzqvix.com'
+      - 'xjvqur.com'
+      - 'xjzqev.com'
+      - 'xojqer.com'
+      - 'xqjvuz.com'
+      - 'xqzmir.com'
+      - 'xvqnuz.com'
+      - 'xvqzui.com'
+      - 'xzwqen.com'
+      - 'yegeca.com'
+      - 'yomvul.com'
+      - 'yovqem.com'
+      - 'yuklac.com'
+      - 'zafqom.com'
+      - 'zjxqav.com'
+      - 'zjxwqa.com'
+      - 'zqjxun.com'
+      - 'zqvjom.com'
+      - 'zqwvex.com'
+      - 'zvxqur.com'
+  condition: selection_exact
+falsepositives:
+  - None expected for the specific domains below - all individually confirmed
+    by Sansec as of Dec 23 2026 - but this list WILL go stale within days as
+    QuickFetch registers new 6-letter-random batches. Pair with a
+    registrar-age/DGA-entropy hunting rule rather than relying on this static
+    list alone for ongoing detection.
+level: critical
