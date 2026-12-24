@@ -1,0 +1,42 @@
+title: AOF/PentestCode Download-Swap Campaign - Known Payload File Hashes
+id: c74a2de3-fa89-4a8d-ae0d-e438d2ad379d
+status: experimental
+description: |
+    Detects file-creation events matching the SHA-256 of the two known
+    payloads from this campaign: the Windows loader (filename
+    setup-instaler.exe, also distributed under game-title filenames,
+    compiled 2026-12-21 20:46 UTC) and the remote-control bot that installs
+    itself as RuntimeBroker.exe (a filename masquerade - this is NOT the
+    legitimate Windows RuntimeBroker.exe). This is a hash IOC match only;
+    it decays as the loader/bot are repacked and only proves file presence,
+    not execution - tag conservatively and pair with the behavioral
+    process_creation rule (process_creation_loader_behavior.yml) for a more
+    durable detection. REQUIRES hash-enriched telemetry (e.g. Sysmon Event
+    ID 1 with HashAlgorithms configured to include SHA256, or EDR with
+    on-write hashing) - standard Windows file-creation events do not
+    include file hashes by default.
+references:
+    - https://censys.com/blog/agentic-offensive-framework-rom-game-mod-malware
+    - https://thehackernews.com/2026/12/attacker-uses-ai-to-hijack-five-gaming.html
+    - https://gbhackers.com/malicious-game-mods
+    - https://cyberpress.org/hackers-swap-games-for-malware
+    - https://intel.threadlinqs.com/threat/TL-2026-8964
+author: MILO
+date: 2026-12-23
+tags:
+    - attack.execution
+logsource:
+    category: file_event
+    product: windows
+detection:
+    # Hashes field requires Sysmon/EDR hash enrichment (e.g. SHA256=<hash>
+    # format in Sysmon's Hashes field). Each value below was manually
+    # verified to be exactly 64 hex characters before publishing.
+    selection:
+        Hashes|contains:
+            - 'SHA256=246359a93a19e01aa6e340a8de4aa7991a92a38b7218824d8c975a28f2cfd211'
+            - 'SHA256=989b42a71e0c0f89a5cfe84918886491036f8edbfb54b9a461e118cc70c6f520'
+    condition: selection
+falsepositives:
+    - None expected - these are payload-specific hashes, not shared/legitimate binaries
+level: critical

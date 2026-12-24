@@ -1,0 +1,47 @@
+title: AOF/PentestCode Download-Swap Campaign - Loader Relaunch and Hidden PowerShell Spawn
+id: f3480a29-93c5-41ab-8c77-52cff3615812
+status: experimental
+description: |
+    Detects the behavioral pattern of the setup-instaler.exe loader
+    (distributed under game-title filenames on the 5 compromised download
+    sites): it relaunches itself with the command-line argument
+    'IHCHKVJL' and starts five hidden PowerShell child processes fed via
+    stdin. This behavioral match is intentionally kept separate from the
+    hash-based file_event rule (file_event.yml) because file hashes go
+    stale quickly as the loader is recompiled/repacked, while this
+    command-line/process-tree pattern is more durable across rebuilds of
+    the same loader family. Command-line visibility alone does not prove
+    AMSI bypass or memory-only tradecraft - this rule only claims to
+    detect the observed relaunch-and-spawn pattern itself.
+references:
+    - https://censys.com/blog/agentic-offensive-framework-rom-game-mod-malware
+    - https://thehackernews.com/2026/12/attacker-uses-ai-to-hijack-five-gaming.html
+    - https://gbhackers.com/malicious-game-mods
+    - https://cyberpress.org/hackers-swap-games-for-malware
+    - https://intel.threadlinqs.com/threat/TL-2026-8964
+author: MILO
+date: 2026-12-23
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.stealth
+    - attack.t1564.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_relaunch_arg:
+        CommandLine|contains: 'IHCHKVJL'
+    selection_hidden_powershell:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|contains:
+            - '-WindowStyle Hidden'
+            - '-W Hidden'
+            - '-NoProfile'
+    condition: selection_relaunch_arg or selection_hidden_powershell
+falsepositives:
+    - selection_relaunch_arg is a high-confidence, loader-specific marker; 'IHCHKVJL' is not a known legitimate argument string
+    - selection_hidden_powershell alone is common in legitimate automation/admin scripting - correlate with a parent process matching the loader (setup-instaler.exe or a renamed game-title .exe) or with the file_event hash rule before treating in isolation as high confidence
+level: high

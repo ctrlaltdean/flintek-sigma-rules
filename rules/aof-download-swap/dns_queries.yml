@@ -1,0 +1,43 @@
+title: AOF/PentestCode Download-Swap Campaign - Bot Callback DNS Query
+id: 72f06f23-8196-4341-aece-5f06d4c8fae3
+status: experimental
+description: |
+    Detects DNS queries to the 4 hardcoded bot-callback domains used by the
+    'PentestCode' AI-pentest-agent-driven download-swap malware (loader
+    setup-instaler.exe / RuntimeBroker.exe masquerading bot). The bot
+    connects over WebSocket on TCP 406 and fetches tasks over HTTP on TCP
+    408 against these domains, so a successful DNS resolution is an early,
+    durable signal independent of the non-standard ports themselves.
+references:
+    - https://censys.com/blog/agentic-offensive-framework-rom-game-mod-malware
+    - https://thehackernews.com/2026/12/attacker-uses-ai-to-hijack-five-gaming.html
+    - https://gbhackers.com/malicious-game-mods
+    - https://cyberpress.org/hackers-swap-games-for-malware
+    - https://intel.threadlinqs.com/threat/TL-2026-8964
+author: MILO
+date: 2026-12-23
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: dns
+detection:
+    # Exact match for each bare domain plus |endswith for subdomains -
+    # never a bare |contains, it would false-positive on unrelated domains
+    # that merely embed these strings.
+    selection_exact:
+        query:
+            - 'moooooooooooops.cv'
+            - 'intelij.cv'
+            - 'msicenterservice.com'
+            - 'mops.to'
+    selection_subdomain:
+        query|endswith:
+            - '.moooooooooooops.cv'
+            - '.intelij.cv'
+            - '.msicenterservice.com'
+            - '.mops.to'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - these are attacker-registered callback domains hardcoded in the payload, not shared/legitimate infrastructure
+level: critical

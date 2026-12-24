@@ -1,0 +1,40 @@
+title: AOF/PentestCode Download-Swap Campaign - C2 IP and Non-Standard Port Connection
+id: 5d8f8c1d-aa75-49c9-92b5-0c534ce04468
+status: experimental
+description: |
+    Detects outbound connections to the operator's own leaked staging/C2
+    server (48.102.161.144, AS219337, internally named
+    PENTEST2.play2go.cloud, open directory exposed on TCP 8901) and/or to
+    any of the bot-callback domains' IPs over the bot's non-standard
+    task/command ports: WebSocket on TCP 406, HTTP task-fetch on TCP 408.
+    These ports are not standard HTTP(S) 80/443, so a raw network_connection
+    telemetry match on IP+port is a stronger behavioral signal than DNS
+    alone. An IP/port match proves a connection attempt was made; it does
+    not by itself prove the payload executed or beaconed successfully -
+    tag conservatively.
+references:
+    - https://censys.com/blog/agentic-offensive-framework-rom-game-mod-malware
+    - https://thehackernews.com/2026/12/attacker-uses-ai-to-hijack-five-gaming.html
+    - https://gbhackers.com/malicious-game-mods
+    - https://cyberpress.org/hackers-swap-games-for-malware
+    - https://intel.threadlinqs.com/threat/TL-2026-8964
+author: MILO
+date: 2026-12-23
+tags:
+    - attack.command-and-control
+    - attack.t1571
+    - attack.t1095
+logsource:
+    category: network_connection
+detection:
+    selection_operator_ip:
+        DestinationIp: '48.102.161.144'
+    selection_bot_ports:
+        DestinationPort:
+            - 406
+            - 408
+    condition: selection_operator_ip or selection_bot_ports
+falsepositives:
+    - DestinationPort 406/408 alone could theoretically match unrelated custom application traffic; correlate with the DNS rule (dns_queries.yml) or the operator IP for higher confidence before alerting at this level
+    - 48.102.161.144 is a known-bad operator-controlled host; no legitimate false-positive expected for that selection
+level: high
