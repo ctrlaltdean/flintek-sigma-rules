@@ -1,0 +1,40 @@
+title: MOTT.ADB Botnet - Persistence Artifact File Paths
+id: 098bc498-2c97-49da-99b0-2b4302ad1741
+status: experimental
+description: |
+  Detects creation of MOTT.ADB botnet persistence/staging artifacts
+  (CloudSEK, published 2026-12-22) on Linux-based Android devices and TV
+  boxes: the staged bot binary and watchdog marker under
+  /data/local/tmp/, and boot-persistence scripts added on rooted devices.
+  These exact paths are lower-confidence than the C2 IP or file hashes
+  (generic temp-directory filenames could coincide with unrelated
+  software), so this is kept as its own medium-severity rule rather than
+  mixed into the critical-level hash/C2 rules in this same folder.
+  Single-source IOC as of this rule's authoring.
+references:
+  - https://www.cloudsek.com/blog/mott-adb-botnet-android-devices-ddos-attacks
+author: MILO
+date: 2026-12-24
+tags:
+  - attack.persistence
+  - attack.t1543
+falsepositives:
+  - The exact filenames (.b, .w, 99kd) are short/generic and could
+    theoretically coincide with unrelated tooling that also uses
+    /data/local/tmp or /system/etc/init.d - treat a hit as a lead to
+    investigate, not an automatic confirmed-compromise verdict. Single-
+    source IOC - not yet cross-confirmed by a second vendor.
+level: medium
+logsource:
+  category: file_event
+  product: linux
+detection:
+  selection_tmp:
+    TargetFilename|cased:
+      - '/data/local/tmp/.b'
+      - '/data/local/tmp/.w'
+  selection_boot:
+    TargetFilename|cased:
+      - '/system/etc/install-recovery.sh'
+      - '/system/etc/init.d/99kd'
+  condition: selection_tmp or selection_boot

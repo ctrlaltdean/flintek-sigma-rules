@@ -19,6 +19,23 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### MOTT.ADB Botnet - Android/TV Box ADB Abuse DDoS Campaign (Dec 2026)
+
+CloudSEK found an open operator server for a botnet (MOTT.ADB) that scans the internet
+for Android phones/TV boxes with ADB (TCP 5555) exposed and unauthenticated, then
+deploys multi-architecture Mirai-like implants (UDP/TCP DDoS, scanning, rival-botnet
+removal). The exposed server held a 2,720-device victim inventory across 83 countries.
+No DDoS attacks had actually launched as of the report - this is buildout/staging.
+**Single-source as of publication** - no second vendor has independently reproduced
+these IOCs yet; the C2 IP itself is solid but CloudSEK's own report gives three
+inconsistent port numbers for it.
+
+- `rules/mott-adb-botnet-dec2026/network_connection.yml` - C2 IP `136.0.57.36`
+- `rules/mott-adb-botnet-dec2026/file_event_hashes.yml` - 12 SHA-256 hashes (adbloader tools + per-arch minibot implants)
+- `rules/mott-adb-botnet-dec2026/file_event_persistence.yml` - staged binary/watchdog paths and boot-persistence scripts
+
+**Sources:** [CloudSEK](https://www.cloudsek.com/blog/mott-adb-botnet-android-devices-ddos-attacks).
+
 ### Storm-3429 - Ivanti ITSM Credential Abuse (Dec 2026)
 
 Microsoft tracks an AI-assisted campaign, Storm-3429, abusing stolen Ivanti
