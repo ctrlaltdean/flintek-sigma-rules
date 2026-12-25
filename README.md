@@ -312,12 +312,23 @@ incidents (PaperCut hitting ~80 US newspaper checkouts, Lowe's own CDN tampered 
 pattern, control-domain style, and RSA key per Guardio Labs, though not every link is
 independently confirmed.
 
+**UPDATE (2026-12-24, "PartyLine"):** Guardio tied the operator to **300+ payment pages
+in 8 countries** (parking fines, utility bills, Alabama county property tax, Guatemala's
+social-security portal, prison phone credit, 220+ furniture stores) - the same loader at
+much greater scale than originally reported. A 2026-12-23 rebuild re-armed 14 Alabama
+county tax portals calling a **new C2 IP, `31.222.250.138` on UDP `45179`** (previous
+builds used UDP 40000). Post-takedown (Dec 17+) 3 sites switched to a new Cloudflare-
+fronted hosting service, `bonto.page` (single-source as of this update).
+
 - `rules/webrtc-cdn-skimmer-dec2026/dns_queries.yml` - attacker C2/control domains (topadi.com, bigbullmarketing.com)
 - `rules/webrtc-cdn-skimmer-dec2026/proxy_requests.yml` - jsDelivr `/gh/` abuse of attacker GitHub account `fs82g9omml`
 - `rules/webrtc-cdn-skimmer-dec2026/network_connection.yml` - confirmed WebRTC C2 IPs
 - `rules/webrtc-cdn-skimmer-dec2026/file_event_loader_hash.yml` - fake `vue.global.prod.js` loader SHA-256
+- `rules/webrtc-cdn-skimmer-dec2026/network_connection_partyline_c2.yml` - NEW (PartyLine) C2 IP/port, 2026-12-23 rebuild
+- `rules/webrtc-cdn-skimmer-dec2026/dns_queries_bonto_page.yml` - NEW (PartyLine) post-takedown hosting domain, single-source
+- `rules/webrtc-cdn-skimmer-dec2026/proxy_requests_bonto_page.yml` - proxy-layer complement to the above
 
-**Sources:** [The Hacker News](https://thehackernews.com/2026/12/hackers-abuse-jsdelivr-and-lowes-cdns.html), [Report URI](https://blog.report-uri.com/magecart-hits-the-fortune-100-lowes-infected-with-a-payment-card-skimmer/), [Reflectiz](https://www.reflectiz.com/blog/webrtc-skimmer-github-jsdelivr/), [Corgea](https://corgea.com/research/userway-widget-webrtc-card-skimmer-supply-chain-december-2026).
+**Sources:** [The Hacker News](https://thehackernews.com/2026/12/hackers-abuse-jsdelivr-and-lowes-cdns.html), [Report URI](https://blog.report-uri.com/magecart-hits-the-fortune-100-lowes-infected-with-a-payment-card-skimmer/), [Reflectiz](https://www.reflectiz.com/blog/webrtc-skimmer-github-jsdelivr/), [Corgea](https://corgea.com/research/userway-widget-webrtc-card-skimmer-supply-chain-december-2026), [Guardio Labs - PartyLine](https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages).
 
 ### Joomla 3 Regular Labs Library LFI - CVE-2026-149344 (Dec 2026)
 

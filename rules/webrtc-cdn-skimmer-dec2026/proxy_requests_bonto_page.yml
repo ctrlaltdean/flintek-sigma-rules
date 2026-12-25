@@ -1,0 +1,29 @@
+title: PartyLine Card-Skimmer Campaign - bonto.page Proxy Requests
+id: 7a9fcb18-3e4c-4b2f-9a1d-6c5e2f8d4b91
+status: experimental
+description: |
+  Detects HTTP requests to bonto.page. Proxy-layer complement to
+  dns_queries_bonto_page.yml in this same folder for environments logging
+  web-proxy traffic instead of/alongside DNS queries. See that rule's
+  description for the full campaign context (PartyLine, Guardio Labs,
+  2026-12-24 follow-up).
+references:
+  - https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages
+author: MILO
+date: 2026-12-24
+tags:
+  - attack.command-and-control
+  - attack.t1102
+falsepositives:
+  - bonto.page is a shared app-hosting platform with legitimate unrelated
+    tenants; single-source IOC, not yet cross-confirmed by a second vendor.
+level: medium
+logsource:
+  category: proxy
+  product: windows
+detection:
+  selection_exact:
+    cs-host: 'bonto.page'
+  selection_suffix:
+    cs-host|endswith: '.bonto.page'
+  condition: selection_exact or selection_suffix

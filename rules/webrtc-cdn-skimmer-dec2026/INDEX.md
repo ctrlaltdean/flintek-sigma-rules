@@ -11,6 +11,12 @@ Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference
 - `.topadi.com`
 - `.bigbullmarketing.com`
 
+## dns_queries_bonto_page.yml — PartyLine Card-Skimmer Campaign - bonto.page DNS Resolution
+
+**query:**
+- `bonto.page`
+- `.bonto.page`
+
 ## file_event_loader_hash.yml — WebRTC Card-Skimmer Campaign - Fake Vue Loader File Hash
 
 **Hashes:**
@@ -21,6 +27,14 @@ Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference
 **DestinationIp:**
 - `89.116.171.109`
 - `89.117.134.66`
+
+## network_connection_partyline_c2.yml — PartyLine Card-Skimmer Campaign - New C2 Network Connection (Dec 23 Rebuild)
+
+**DestinationIp:**
+- `31.222.250.138`
+
+**DestinationPort:**
+- `45179`
 
 ## proxy_requests.yml — WebRTC Card-Skimmer Campaign - jsDelivr GitHub-Path Abuse
 
@@ -33,5 +47,6 @@ Auto-extracted from this folder's Sigma `detection` blocks. Plain-text reference
 - https://blog.report-uri.com/magecart-hits-the-fortune-100-lowes-infected-with-a-payment-card-skimmer/
 - https://corgea.com/research/userway-widget-webrtc-card-skimmer-supply-chain-december-2026
 - https://www.reflectiz.com/blog/webrtc-skimmer-github-jsdelivr/
+- https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages
 - https://hol.org/blog/jsdelivr-webrtc-skimmer
 - https://intel.threadlinqs.com/threat/TL-2026-8693

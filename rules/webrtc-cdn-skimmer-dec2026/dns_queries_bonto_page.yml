@@ -1,0 +1,38 @@
+title: PartyLine Card-Skimmer Campaign - bonto.page DNS Resolution
+id: ae16bfdb-7f68-496a-a741-e0ef6b68269f
+status: experimental
+description: |
+  Detects DNS queries for bonto.page, a Cloudflare-fronted app-hosting
+  service the PartyLine card-skimmer operator (Guardio Labs, 2026-12-24
+  follow-up) switched to on at least 3 already-compromised payment pages
+  starting 2026-12-17, after GitHub/jsDelivr removed the operator's prior
+  accounts. Each hosted project was named after its victim or a spoofed
+  public CDN name, so a path/project-name allowlist is not reliable -
+  alert on the bare host and any subdomain. bonto.page itself may also
+  serve legitimate, unrelated tenants (it is a generic app-hosting
+  platform, not attacker-registered infrastructure) - treat a hit as a
+  lead to investigate the specific project/path, not an automatic block of
+  the whole host. Single-source (Guardio) as of this rule's authoring; not
+  yet cross-confirmed by Reflectiz/Report URI/Sansec.
+references:
+  - https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages
+author: MILO
+date: 2026-12-24
+tags:
+  - attack.command-and-control
+  - attack.t1102
+falsepositives:
+  - bonto.page is a shared app-hosting platform with legitimate unrelated
+    tenants; a hit requires checking the specific project path/name before
+    treating it as confirmed malicious. Single-source IOC - not yet
+    cross-confirmed by a second vendor.
+level: medium
+logsource:
+  category: dns
+  product: windows
+detection:
+  selection_exact:
+    query: 'bonto.page'
+  selection_suffix:
+    query|endswith: '.bonto.page'
+  condition: selection_exact or selection_suffix

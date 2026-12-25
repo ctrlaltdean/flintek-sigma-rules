@@ -1,0 +1,43 @@
+title: PartyLine Card-Skimmer Campaign - New C2 Network Connection (Dec 23 Rebuild)
+id: 1277a0a0-1afb-462e-8cae-81900dd0bd5b
+status: experimental
+description: |
+  Detects outbound connections to a new WebRTC C2 host introduced by the
+  "PartyLine" operator (Guardio Labs, 2026-12-24 follow-up) after the
+  2026-12-16/18 GitHub/jsDelivr takedowns. On 2026-12-23 the operator
+  re-armed 14 Alabama county tax-portal storage buckets with a rebuilt
+  loader calling 31.222.250.138 over UDP port 45179 instead of the
+  previously documented UDP 40000. This server carries none of the known
+  fleet certificates (self-signed "WebRTC node management" cert), so
+  fleet-wide certificate sweeps will not catch it - track this IP/port
+  pair as its own indicator. Same operator/loader family as
+  webrtc-cdn-skimmer-dec2026/network_connection.yml (89.116.171.109,
+  89.117.134.66 / UDP 40000); kept as a separate rule file because it is a
+  distinct confirmed node added on a later date, not a dedupe of the same
+  IOC.
+references:
+  - https://guard.io/labs/partyline---the-card-skimming-crew-behind-papercut-on-300-payment-pages
+author: MILO
+date: 2026-12-24
+tags:
+  - attack.command-and-control
+  - attack.exfiltration
+  - attack.t1071
+  - attack.t1041
+falsepositives:
+  - None expected; dedicated attacker C2 infrastructure confirmed by Guardio
+    Labs telemetry with no known legitimate use. Single-source as of this
+    rule's authoring (not yet cross-confirmed by a second vendor) - confirm
+    the IP is still live before treating a hit as high-severity if stale.
+level: critical
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection_ip:
+    DestinationIp: '31.222.250.138'
+  selection_port:
+    DestinationPort: 45179
+  selection_proto:
+    Protocol: 'udp'
+  condition: selection_ip and selection_port and selection_proto
