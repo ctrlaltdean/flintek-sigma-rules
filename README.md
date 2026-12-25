@@ -36,6 +36,42 @@ inconsistent port numbers for it.
 
 **Sources:** [CloudSEK](https://www.cloudsek.com/blog/mott-adb-botnet-android-devices-ddos-attacks).
 
+### Lazarus BLINDINGCAN Rewritten Backdoor (Dec 2026)
+
+Gen Digital documented a Lazarus Group intrusion (Japan, Nov-Dec 2026; related
+hosts also in the Philippines) running a completely rewritten "new generation"
+of the BLINDINGCAN backdoor (X25519/ChaCha20/LZMA/libcurl replacing the
+RSA/AES/zlib/WinINet of the 2020-era build), delivered via a service-hosted
+stager with disguised NLS-named config files, three DLL-sideloading
+footholds, a keylogger, an App-Bound Encryption key theft tool, and the
+public ChromElevator credential stealer.
+
+- `rules/lazarus-blindingcan-dec2026/network_c2.yml` - proxy requests to the two C2 domains' /main.php endpoint (critical)
+- `rules/lazarus-blindingcan-dec2026/file_event_hashes.yml` - SHA-256 match on all 15 published payload files (critical)
+- `rules/lazarus-blindingcan-dec2026/file_event_sideload.yml` - stager config filenames and sideloading foothold paths (high)
+
+### Anacron Root Backdoor - CVE-2026-159651 (Dec 2026)
+
+Google Security disclosed a backdoor hidden in a Dec 2025 Debian patch to
+`anacron` that lets a local attacker run an arbitrary file as root if it
+matches a hard-coded SHA-256 and sits at `/tmp/anacron-XXXXXXX`. Affects
+Debian anacron 2.3-46 through 2.3-53 and Ubuntu 2.3-50ubuntu1 (ships by
+default on Ubuntu 26.10 desktop); fixed in Debian 2.3-53.1 and Ubuntu
+2.3-50ubuntu1.1 / 2.3-53.1ubuntu1 as of Dec 25, 2026. Local-only; no network
+IOCs exist for this one.
+
+- `rules/anacron-backdoor-cve-2026-159651/file_event_trigger.yml` - trigger-file filename pattern creation in /tmp (high; filename-only, does not check size/hash - see rule falsepositives)
+
+### Adoptium CI Incident - Bot Account Misuse (Dec 2026)
+
+StepSecurity reported two Adoptium (Eclipse Temurin) bot GitHub accounts
+pushing workflows that leaked CI secrets, reached Adoptium's Azure
+subscription, and briefly re-signed a Temurin 17 marketplace listing with a
+download link pointing at an attacker-controlled callback host. Single-source
+as of publication - treat as developing.
+
+- `rules/adoptium-ci-compromise-dec2026/dns_callback.yml` - DNS query to the specific attacker callback subdomain (medium; single-source)
+
 ### Storm-3429 - Ivanti ITSM Credential Abuse (Dec 2026)
 
 Microsoft tracks an AI-assisted campaign, Storm-3429, abusing stolen Ivanti

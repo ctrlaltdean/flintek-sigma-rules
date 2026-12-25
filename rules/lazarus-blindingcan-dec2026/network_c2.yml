@@ -1,0 +1,37 @@
+title: Lazarus BLINDINGCAN (New Generation) C2 Proxy Communication
+id: 0adb68c0-7508-4db7-a135-8cd3a4e36715
+status: experimental
+description: |
+  Detects proxy/web-request logs showing HTTPS POST requests to C2 domains
+  used by a new generation of the Lazarus Group BLINDINGCAN backdoor (also
+  tracked as AIRDRY/ZetaNile), observed December 2026 against machines in
+  Japan and the Philippines. The stager and backdoor POST to /main.php on
+  these domains over HTTPS. This rule covers proxy telemetry only; add a
+  separate DNS-query rule on the same two hostnames for DNS-level coverage.
+references:
+  - https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain
+  - https://thehackernews.com/2026/12/lazarus-deploys-rewritten-blindingcan.html
+  - https://securityonline.info/lazarus-blindingcan-backdoor/
+author: MILO
+date: 2026-12-25
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+  - attack.t1105
+logsource:
+  category: proxy
+detection:
+  selection_host_exact:
+    cs-host:
+      - 'coolinfo.online'
+      - 'directormanage.site'
+  selection_host_suffix:
+    cs-host|endswith:
+      - '.coolinfo.online'
+      - '.directormanage.site'
+  selection_path:
+    c-uri|endswith: '/main.php'
+  condition: (selection_host_exact or selection_host_suffix) and selection_path
+falsepositives:
+  - Unlikely. These are attacker-registered domains with no known legitimate use.
+level: critical

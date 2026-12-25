@@ -1,0 +1,53 @@
+title: Lazarus BLINDINGCAN Stager Config Files and Sideloading Footholds
+id: a2a1b514-9486-405b-b19f-f060f23b9168
+status: experimental
+description: |
+  Detects filesystem artifacts unique to a new-generation Lazarus BLINDINGCAN
+  intrusion observed Nov-Dec 2026: the stager's disguised configuration
+  files in System32 named like National Language Support code-page tables
+  (C_27098.NLS through C_27102.NLS, a numbering range with no legitimate
+  Windows codepage), and the three DLL-sideloading footholds written next
+  to signed Microsoft executables under folders named OpenAI, DnsCache or
+  LINE in %LOCALAPPDATA%.
+references:
+  - https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain
+  - https://thehackernews.com/2026/12/lazarus-deploys-rewritten-blindingcan.html
+author: MILO
+date: 2026-12-25
+tags:
+  - attack.persistence
+  - attack.defense-impairment
+  - attack.t1574.001
+  - attack.t1036
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection_config_files:
+    TargetFilename|contains: '\System32\'
+    TargetFilename|endswith:
+      - '\C_27098.NLS'
+      - '\C_27099.NLS'
+      - '\C_27100.NLS'
+      - '\C_27101.NLS'
+      - '\C_27102.NLS'
+  selection_sideload_openai:
+    TargetFilename|contains: '\AppData\Local\OpenAI\'
+    TargetFilename|endswith:
+      - '\wkspbroker.exe'
+      - '\wininet.dll'
+  selection_sideload_dnscache:
+    TargetFilename|contains: '\AppData\Local\DnsCache\'
+    TargetFilename|endswith:
+      - '\AppVShNotify.exe'
+      - '\sspicli.dll'
+  selection_sideload_line:
+    TargetFilename|contains: '\AppData\Local\LINE\'
+    TargetFilename|endswith:
+      - '\AppVShNotify.exe'
+      - '\sspicli.dll'
+  condition: 1 of selection_*
+falsepositives:
+  - Legitimate OpenAI, DnsCache or LINE application installs under %LOCALAPPDATA% could share the folder name; verify the DLL is NOT signed by Microsoft/the legitimate vendor and that the paired host executable and DLL were written within seconds of each other.
+  - The config filenames are a distinctive, non-standard codepage numbering range; false positives on those are very unlikely.
+level: high

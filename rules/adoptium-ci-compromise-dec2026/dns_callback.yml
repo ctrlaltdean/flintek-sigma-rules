@@ -1,0 +1,29 @@
+title: Adoptium CI Incident Callback Host DNS Query
+id: 4cadd5bd-ac32-4453-a168-e0f057cb90a0
+status: experimental
+description: |
+  Detects DNS queries to the attacker-chosen out-of-band callback subdomain
+  used in a December 2026 Adoptium (Eclipse Temurin) CI incident. Two
+  compromised/misused Adoptium bot GitHub accounts (eclipse-temurin-bot,
+  adoptium-bot) pushed workflows that leaked CI secrets, reached Adoptium's
+  Azure subscription, and briefly re-signed a Temurin 17 Linux x64
+  marketplace listing whose download link pointed at this callback host.
+  SINGLE-SOURCE: reported only by StepSecurity as of 2026-12-24/25; treat
+  as developing and re-verify before relying on it operationally.
+references:
+  - https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin
+author: MILO
+date: 2026-12-25
+tags:
+  - attack.exfiltration
+  - attack.t1567
+logsource:
+  category: dns
+detection:
+  selection:
+    query:
+      - '93ymtz.dnslog.cn'
+  condition: selection
+falsepositives:
+  - dnslog.cn is a legitimate public out-of-band interaction/testing service used by many pentesters and bug bounty researchers for unrelated purposes; only the specific subdomain 93ymtz.dnslog.cn is tied to this incident. Do NOT generalize this rule to the base dnslog.cn domain.
+level: medium
