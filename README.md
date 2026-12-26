@@ -72,6 +72,23 @@ as of publication - treat as developing.
 
 - `rules/adoptium-ci-compromise-dec2026/dns_callback.yml` - DNS query to the specific attacker callback subdomain (medium; single-source)
 
+### PyGhost - PyHost Cloud PyPI Telegram Stealer Campaign (Dec 2026)
+
+A single actor runs a targeted PyPI supply-chain campaign against PyHost
+Cloud, a Telegram bot hosting platform: malicious PyPI packages execute a
+payload at *install/build time* (via a `pyproject.toml` custom build
+backend, later a `setup.py install` override) and abuse the platform's own
+"install from PyPI" feature to run inside victim containers with no
+compromised credentials needed. 40+ packages across 5 waves (Dec 16-24,
+2026) confirmed across three independent researchers (OX Security,
+Vigilance, Corgea) sharing the same Telegram bot token/chat ID
+infrastructure, hashes, and planted fake-admin markers. PyPI has removed
+every reported package; the campaign is explicitly still live as of the
+latest wave.
+
+- `rules/pyghost-pyhost-cloud-dec2026/file_event_artifacts.yml` - staging file paths, persistent `sitecustomize.py` backdoor, exfil bundle names, and 17 confirmed payload SHA-256 hashes (high)
+- `rules/pyghost-pyhost-cloud-dec2026/proxy_telegram_exfil.yml` - Telegram Bot API exfil using the campaign's confirmed malicious bot ID, plus gofile.io upload (single-source, lower confidence) (critical)
+
 ### Storm-3429 - Ivanti ITSM Credential Abuse (Dec 2026)
 
 Microsoft tracks an AI-assisted campaign, Storm-3429, abusing stolen Ivanti

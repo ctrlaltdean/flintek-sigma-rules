@@ -1,0 +1,43 @@
+title: PyGhost PyHost Cloud Campaign - Telegram C2 Exfiltration
+id: 21a4c0dc-0fe3-4465-94ef-d9eb72d7e0c2
+status: experimental
+description: |
+    Detects outbound HTTP requests to the Telegram Bot API using the
+    specific malicious bot ID confirmed in the PyGhost PyPI supply-chain
+    campaign (targeting PyHost Cloud), or uploads to the secondary exfil
+    host store1.gofile.io used by one package variant (tg-flash-cloud-96).
+    api.telegram.org itself is legitimate Telegram infrastructure and is
+    NOT an indicator on its own - only the specific bot-ID path below is
+    malicious; do not blocklist the bare domain.
+references:
+    - https://www.ox.security/blog/pyghost-malicious-pypi-packages-backdoor-pyhost-cloud-for-a-telegram-bot-pushing-illegal-content/
+    - https://www.ox.security/blog/pyhost-cloud-attack-malicious-pypi-packages/
+    - https://vigihq.com/attacks/tg-hosting-utils-pypi-telegram-stealer-2026
+    - https://corgea.com/research/pyhrev99-pypi-build-backend-telegram-bot-backdoor-december-2026
+author: MILO
+date: 2026-12-25
+tags:
+    - attack.exfiltration
+    - attack.t1567.001
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    selection_telegram_bot_id:
+        c-uri|contains: '/bot8862248331:'
+    selection_telegram_host:
+        cs-host: 'api.telegram.org'
+    selection_gofile_exact:
+        cs-host: 'store1.gofile.io'
+    selection_gofile_sub:
+        cs-host|endswith: '.store1.gofile.io'
+    condition: (selection_telegram_bot_id and selection_telegram_host) or selection_gofile_exact or selection_gofile_sub
+falsepositives:
+    - None known for the exact bot-ID match; the bot ID is a randomly
+      assigned Telegram bot identifier specific to this campaign.
+    - gofile.io is a legitimate free file-hosting service also used for
+      non-malicious sharing - treat an isolated gofile.io hit with lower
+      confidence than the Telegram bot-ID match, and confirm via the
+      uploading process/context before escalating.
+level: critical
