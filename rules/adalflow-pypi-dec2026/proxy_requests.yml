@@ -1,0 +1,40 @@
+title: AdalFlow PyPI Backdoor - C2 HTTP Request Pattern
+id: 2597f318-1436-4426-b3eb-344f69098075
+status: experimental
+description: |
+  Detects HTTP requests to the two fully attacker-controlled C2 hosts used
+  by the AdalFlow PyPI backdoor (versions 1.1.5-1.1.13): a Cloudflare Workers
+  subdomain and a dynamic-DNS host. Both hosts are wholly malicious (not
+  shared hosting), so a host match alone is sufficient without requiring a
+  specific path. Also flags lookups against the attacker's PyPI metadata
+  fallback for the two attacker-owned helper packages used to smuggle the
+  second-stage payload.
+references:
+    - https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack
+    - https://corgea.com/research/adalflow-pypi-compromise-credential-stealer-december-2026
+    - https://osv.dev/vulnerability/MAL-2026-22343
+author: MILO
+date: 2026-12-26
+tags:
+    - attack.command-and-control
+    - attack.exfiltration
+    - attack.t1041
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    selection_host:
+        c-uri|re: '^https?://([a-z0-9-]+\.)?(holy-band-7e3d\.absolutelynotmalwaresite\.workers\.dev|muddy-hat-d7ca\.absolutelynotmalwaresite\.workers\.dev|actlynotmalwaresite\.ddns\.net)(:[0-9]+)?/'
+    selection_pypi_fallback:
+        c-uri|re: '^https?://([a-z0-9-]+\.)?pypi\.org/pypi/adalflow-(runtime|common)/json'
+    condition: selection_host or selection_pypi_fallback
+falsepositives:
+    - A bare `pypi.org/pypi/adalflow-runtime/json` or `adalflow-common/json`
+      hit alone is weaker evidence than selection_host (PyPI's own legitimate
+      infrastructure, which the attacker abused as a dead-drop fallback for
+      hosting the payload inside package metadata) -- treat it as medium-
+      confidence corroboration, and prioritize/triage selection_host hits as
+      the stronger signal.
+    - None known for selection_host; both domains are entirely attacker-
+      registered/controlled, not shared or legitimate infrastructure.
+level: high

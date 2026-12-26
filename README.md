@@ -89,6 +89,44 @@ latest wave.
 - `rules/pyghost-pyhost-cloud-dec2026/file_event_artifacts.yml` - staging file paths, persistent `sitecustomize.py` backdoor, exfil bundle names, and 17 confirmed payload SHA-256 hashes (high)
 - `rules/pyghost-pyhost-cloud-dec2026/proxy_telegram_exfil.yml` - Telegram Bot API exfil using the campaign's confirmed malicious bot ID, plus gofile.io upload (single-source, lower confidence) (critical)
 
+### AdalFlow PyPI Supply Chain Compromise (Dec 2026)
+
+On December 24, 2026, StepSecurity detected a malicious release (1.1.5) of
+`adalflow`, a Python framework for building LLM applications, within minutes
+of publication on PyPI. The attacker published nine backdoored versions
+(1.1.5-1.1.13) in under two hours. The payload runs on `import adalflow`,
+downloads a second-stage credential stealer from a Cloudflare Workers
+subdomain or a dynamic-DNS fallback host, and harvests cloud/Git/SSH/package-
+registry credentials, browser data, and crypto wallets. It installs
+persistence (systemd service + cron on Linux root, PAM hook, hidden
+site-packages markers) that survives a plain `pip uninstall`. PyPI removed
+`adalflow`, `adalflow-runtime`, and `adalflow-common` by ~00:00 UTC Dec 25.
+Cross-referenced across StepSecurity (primary), Corgea, SOCRadar, and OSV.dev
+(amazon-inspector + kam193 submissions) - domains, hashes, and file paths
+agree across all four.
+
+- `rules/adalflow-pypi-dec2026/dns_queries.yml` - DNS queries to the two C2 domains (critical)
+- `rules/adalflow-pypi-dec2026/proxy_requests.yml` - HTTP requests to the C2 hosts or the PyPI metadata fallback (high)
+- `rules/adalflow-pypi-dec2026/file_event_hashes.yml` - SHA-256 hashes of all 19 malicious package artifacts (critical)
+- `rules/adalflow-pypi-dec2026/file_event_persistence.yml` - Linux/Windows persistence artifacts (high)
+- `rules/adalflow-pypi-dec2026/INDEX.md` - plain-text IOC reference
+
+**Sources:** [StepSecurity](https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack) (primary, fullest IOC/technical detail), [Corgea](https://corgea.com/research/adalflow-pypi-compromise-credential-stealer-december-2026), [SOCRadar IOC Radar](https://ioc.socradar.io/reports/adalflow-pypi-package-compromised-in-supply-chain-attack-targeting-developer-credentials-89c21704c520), [OSV.dev MAL-2026-22343](https://osv.dev/vulnerability/MAL-2026-22343).
+
+**Caveat:** packages are already pulled from PyPI, but cached copies can
+persist in package caches, internal mirrors, container images, and
+lockfiles. The file-hash rule needs hash-enriched file telemetry (plain
+Sysmon FileCreate does not include a hash field). `/tmp/.c` in the
+persistence rule is a weak single-character filename - corroborate with the
+DNS/proxy rules before treating it as a standalone indicator. Codex flagged
+and fixed two real bugs on first pass: a same-field AND-across-selections
+logic error in the persistence rule (exact + prefix filename matches on
+`TargetFilename` under one selection could never both be true) and two
+overbroad substring matches (`pypi.org` host anchoring missing, allowing
+`notpypi.org` lookalikes; filename `contains` instead of `endswith`,
+allowing `.bak`/`.benign` extension lookalikes). Both fixed and re-verified
+clean on a third pass.
+
 ### Storm-3429 - Ivanti ITSM Credential Abuse (Dec 2026)
 
 Microsoft tracks an AI-assisted campaign, Storm-3429, abusing stolen Ivanti

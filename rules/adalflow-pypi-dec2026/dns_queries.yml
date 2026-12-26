@@ -1,0 +1,37 @@
+title: AdalFlow PyPI Backdoor - C2 Domain Resolution
+id: 61a0b817-975e-41c4-9a06-66d002df0a47
+status: experimental
+description: |
+  Detects DNS queries for attacker-controlled C2 infrastructure used by the
+  AdalFlow PyPI supply chain compromise (Dec 24, 2026). Versions 1.1.5-1.1.13
+  of the `adalflow` package ran a credential stealer on import that beaconed
+  to a Cloudflare Workers domain and a dynamic-DNS host.
+references:
+    - https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack
+    - https://osv.dev/vulnerability/MAL-2026-22343
+    - https://ioc.socradar.io/reports/adalflow-pypi-package-compromised-in-supply-chain-attack-targeting-developer-credentials-89c21704c520
+author: MILO
+date: 2026-12-26
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.t1568
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'holy-band-7e3d.absolutelynotmalwaresite.workers.dev'
+            - 'muddy-hat-d7ca.absolutelynotmalwaresite.workers.dev'
+            - 'actlynotmalwaresite.ddns.net'
+    selection_suffix:
+        query|endswith:
+            - '.absolutelynotmalwaresite.workers.dev'
+            - '.actlynotmalwaresite.ddns.net'
+    condition: selection_exact or selection_suffix
+falsepositives:
+    - None known. Domains are attacker-registered and not legitimate Cloudflare
+      Workers or dynamic-DNS customer infrastructure. PyPI itself may still be
+      queried legitimately -- that traffic is covered separately in the proxy
+      rule (adalflow-runtime/adalflow-common JSON metadata fallback), not here.
+level: critical

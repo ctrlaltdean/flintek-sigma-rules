@@ -1,0 +1,53 @@
+title: AdalFlow PyPI Backdoor - Persistence Artifacts
+id: 092c6d53-6909-45f3-9125-07c28dc021ec
+status: experimental
+description: |
+  Detects filesystem persistence artifacts installed by the AdalFlow PyPI
+  backdoor (versions 1.1.5-1.1.13) after the credential-stealing payload
+  runs. These persist across a plain `pip uninstall adalflow` and require
+  explicit removal. Covers both the Linux root-privilege persistence path
+  (systemd/cron, startswith paths kept in a separate selection from the
+  exact-match systemd/cron filenames so the two match types are ORed, not
+  ANDed against each other) and the generic user-level cache/site-packages
+  markers, plus the Windows payload drop location.
+references:
+    - https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack
+    - https://corgea.com/research/adalflow-pypi-compromise-credential-stealer-december-2026
+author: MILO
+date: 2026-12-26
+tags:
+    - attack.persistence
+    - attack.t1543.002
+    - attack.t1546.004
+logsource:
+    category: file_event
+detection:
+    selection_linux_user_dir:
+        TargetFilename|cased|contains: '/.cache/.adl/'
+    selection_linux_user_file:
+        TargetFilename|cased|endswith:
+            - '/zzzz_adlrt.pth'
+            - '/_adlrt.py'
+    selection_linux_root_exact:
+        TargetFilename|cased:
+            - '/etc/systemd/system/dbus-session-helper.service'
+            - '/etc/cron.d/dbus-session-helper'
+    selection_linux_root_prefix:
+        TargetFilename|cased|startswith:
+            - '/usr/lib/adl/'
+            - '/usr/share/doc/libpam-runtime/.adl/'
+    selection_linux_tmp:
+        TargetFilename|cased: '/tmp/.c'
+    selection_windows:
+        TargetFilename|endswith:
+            - '\adl_windows-amd64.exe'
+            - '\adl_windows-arm64.exe'
+            - '\adl_windows-386.exe'
+    condition: 1 of selection_*
+falsepositives:
+    - None known. These are attacker-chosen hidden filenames/paths, not used
+      by any legitimate systemd unit, cron entry, or PAM module on a clean
+      system. `/tmp/.c` alone is a weak single-character filename -- treat an
+      isolated hit on selection_linux_tmp with lower confidence than the
+      other selections and corroborate with the DNS/proxy rules before acting.
+level: high
