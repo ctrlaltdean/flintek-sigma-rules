@@ -1,0 +1,37 @@
+title: pyxcp Related Campaign - Injected Browser Loader Endpoint (Single-Source)
+id: 2a7c5e9f-8b3d-4c6a-a1e4-5d9f2c8b6a3e
+status: experimental
+description: |
+  Detects HTTP requests to sfqt6.com/ki9ao4wpdn/api, a remote script-loader
+  endpoint that Socket observed injected into the entry pages (and later, the
+  pre-bundle source files) of GitHub-hosted static websites belonging to
+  accounts linked to the pyxcp maintainer's compromised-account malware
+  distribution operation. Socket was unable to retrieve the content served by
+  this endpoint and could not determine the payload's functionality to
+  browsers that loaded it. This is a distinct detection surface (malicious
+  client-side script injection into GitHub Pages-style sites) from the pyxcp
+  package's own import-time downloader, linked only by shared compromised
+  GitHub accounts, not shared malware code. Reported by a single source
+  (Socket.dev) as of publication - treat with lower confidence than the
+  deployreport.io C2 infrastructure.
+references:
+  - https://www.socket.dev/blog/pyxcp-compromise
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.initial-access
+logsource:
+  category: proxy
+detection:
+  # Exact host match (not a substring) so evilsfqt6.com or sfqt6.com.evil.tld
+  # cannot match, paired with an exact-equality match on the specific endpoint path.
+  selection_host:
+    cs-host: 'sfqt6.com'
+  selection_path:
+    c-uri: '/ki9ao4wpdn/api'
+  condition: selection_host and selection_path
+falsepositives:
+  - None expected for this exact path, but the endpoint's purpose is
+    unconfirmed (single source, content unretrievable at time of reporting) -
+    verify before treating a hit as confirmed compromise rather than a hunt lead.
+level: medium

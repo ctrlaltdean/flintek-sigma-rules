@@ -1,0 +1,32 @@
+title: pyxcp Supply Chain - Dropped Payload File Artifact
+id: 9c4e7a1b-2d8f-4e6a-b3c5-7f1a9e4d6b2c
+status: experimental
+description: |
+  Detects file-write events matching the on-disk artifact names used by the
+  pyxcp 0.31.1/0.31.2 malicious-release downloader: /tmp/pyxcp-tcg.bin on
+  Linux (written with mode 0755 and then execve'd as a spoofed "python3-config"
+  process) and %TEMP%\pyxcp-tcg.exe on Windows. Cross-confirmed by Socket.dev
+  and GMO Flatt Security's independent technical analysis.
+references:
+  - https://www.socket.dev/blog/pyxcp-compromise
+  - https://flatt.tech/research/posts/pyxcp-pypi-supply-chain-attack/
+  - https://github.com/christoph2/pyxcp/issues/353
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.execution
+  - attack.t1059.006
+logsource:
+  category: file_event
+detection:
+  # |endswith (not |contains) so pyxcp-tcg.bin.bak or other suffixed
+  # lookalikes don't match - the exact artifact name must terminate the path.
+  selection_linux:
+    TargetFilename|endswith: '/tmp/pyxcp-tcg.bin'
+  selection_windows:
+    TargetFilename|endswith: '\pyxcp-tcg.exe'
+  condition: selection_linux or selection_windows
+falsepositives:
+  - None expected - these are attacker-chosen, non-standard filenames with no
+    legitimate pyxcp project function.
+level: high

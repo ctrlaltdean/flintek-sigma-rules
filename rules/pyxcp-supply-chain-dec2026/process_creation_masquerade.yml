@@ -1,0 +1,49 @@
+title: pyxcp Supply Chain - Masqueraded python3-config Process from Python Parent
+id: 6d1a4e8c-3f7b-4a2d-9e6c-1b8f4a7d2e5c
+status: experimental
+description: |
+  Detects execution of a binary with argv[0] "python3-config", spawned from a
+  Python interpreter parent process, with the process image itself NOT located
+  in a standard Python install/bin directory. This matches the pyxcp
+  0.31.1/0.31.2 downloader's behavior: after a module-import-triggered fork,
+  setsid, and a randomized 30-120 second delay, the native downloader stub
+  (pyxcp/native/_xcp_daq_stub.so on Linux, pyxcp/native/win/_xcp_daq_stub.pyd
+  on Windows) is execve'd/CreateProcess'd with a spoofed argv[0] of
+  "python3-config" to blend in with legitimate Python tooling. Legitimate
+  python3-config is a shell script distributed with the Python interpreter
+  itself, not a binary launched from inside a third-party package's native
+  extension directory. Detection keys on the mismatch between the logged
+  command line (claims to be python3-config) and the actual executed image
+  path (is not the real python3-config binary) - this is the operational
+  signature of argv[0] spoofing, not a parent-process heuristic.
+references:
+  - https://www.socket.dev/blog/pyxcp-compromise
+  - https://flatt.tech/research/posts/pyxcp-pypi-supply-chain-attack/
+  - https://github.com/christoph2/pyxcp/issues/351
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.defense-impairment
+  - attack.t1036.004
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  # argv[0] is spoofed to "python3-config" (the logged CommandLine's leading
+  # token), but the actually-executed Image is never the real python3-config
+  # binary - that mismatch is the masquerade signature, independent of parent
+  # process (fork/setsid detaches the process from its Python parent anyway).
+  selection_spoofed_argv:
+    CommandLine|re: '(?i)^python3-config(\s|$)'
+  filter_real_binary:
+    Image|endswith:
+      - '/python3-config'
+      - '\python3-config'
+  condition: selection_spoofed_argv and not filter_real_binary
+falsepositives:
+  - A legitimate tool could theoretically re-exec itself with a manually
+    crafted argv[0] of "python3-config" for unrelated reasons, but this is
+    unusual; the real python3-config script is excluded by filter_real_binary.
+    Verify the full process image path and working directory (pyxcp's stub
+    runs from /tmp) before escalating.
+level: medium

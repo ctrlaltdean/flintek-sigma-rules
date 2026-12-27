@@ -1,0 +1,38 @@
+title: pyxcp Supply Chain - C2 Downloader HTTP Request Path
+id: 1b6a3c9d-4e2f-4a7b-8d1c-5f9e2b6a7c3d
+status: experimental
+description: |
+  Detects plaintext HTTP requests to the pyxcp malicious-release download
+  endpoints: GET /updates/linux64/latest to dl.deployreport.io:8897 (Linux
+  native downloader, pyxcp/native/Fetch.c) and GET /updates/win64/latest to
+  deployreport.io over HTTPS (Windows downloader via WinHTTP). Either request
+  indicates an affected pyxcp 0.31.1/0.31.2 install attempting to fetch its
+  second-stage payload.
+references:
+  - https://www.socket.dev/blog/pyxcp-compromise
+  - https://flatt.tech/research/posts/pyxcp-pypi-supply-chain-attack/
+  - https://github.com/christoph2/pyxcp/issues/351
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.command-and-control
+  - attack.t1105
+logsource:
+  category: proxy
+detection:
+  # Host and path are paired per-platform (exact host match, not a bare
+  # substring) so a host like dl.deployreport.io.evil.example cannot match,
+  # and the Linux path can't fire against the Windows host or vice versa.
+  selection_linux_host:
+    cs-host: 'dl.deployreport.io'
+  selection_linux_path:
+    c-uri: '/updates/linux64/latest'
+  selection_windows_host:
+    cs-host: 'deployreport.io'
+  selection_windows_path:
+    c-uri: '/updates/win64/latest'
+  condition: (selection_linux_host and selection_linux_path) or (selection_windows_host and selection_windows_path)
+falsepositives:
+  - None expected - these paths and host are attacker-controlled infrastructure,
+    not shared CDN/cloud space.
+level: critical

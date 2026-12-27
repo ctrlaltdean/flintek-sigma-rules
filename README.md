@@ -1897,10 +1897,47 @@ could exfiltrate anything in observed cases.
 
 - `rules/pymilvus-3-0-6-supply-chain/network_connection.yml` - confirmed C2 destination `131.162.125.176:8080`
 - `rules/pymilvus-3-0-6-supply-chain/file_event.yml` - malicious artifact filenames (3.0.6 tarball/wheel, 3.1.0rc122 pre-release), boundary-safe against 3.0.6x false matches
+- `rules/pymilvus-3-0-6-supply-chain/file_event_hashes.yml` - SHA-256 hashes for all 4 malicious build artifacts (PyPI/TestPyPI wheel+sdist) and the injected `__init__.py` itself, now published and cross-confirmed by Upwind and the project's official advisory - closes the gap the original filename-only rule left against content-identical repackages
+- `rules/pymilvus-3-0-6-supply-chain/proxy_requests_collect.yml` - exact-match on the `/collect` POST path at the C2 IP:port, for proxy/WAF telemetry that logs URIs
+- `rules/pymilvus-3-0-6-supply-chain/INDEX.md` - plain-text IOC reference (regenerated)
 
-**Sources:** [The Hacker News](https://thehackernews.com/2026/12/hackers-abuse-pymilvus-release-pipeline.html) (aggregating Aikido, Endor Labs, JFrog, SafeDep, Socket, StepSecurity).
+**Sources:** [Upwind](https://www.upwind.io/blog/mdr/pymilvus-3-0-6-supply-chain-attack-the-credential-stealer-that-crashes-before-it-sends) (primary, published the malicious-artifact hashes), [milvus.io official security advisory](https://milvus.io/blog/pymilvus-3-0-6-security-advisory.md), [GHSA-3qrm-jmpj-x547](https://github.com/advisories/GHSA-3qrm-jmpj-x547), [The Hacker News](https://thehackernews.com/2026/12/hackers-abuse-pymilvus-release-pipeline.html) (aggregating Aikido, Endor Labs, JFrog, SafeDep, Socket, StepSecurity).
 
-**Caveat:** no file hash published for the malicious diff; detection relies on package version + C2 IP only. Codex flagged the original file_event rule for matching on broad manifest filenames without version context, and for filename-based "pin string" selections that can never match real file paths — both removed/fixed; re-review passed clean.
+**Caveat:** absence of a hit on the C2/exfil rules does NOT prove a host is clean - the stealer's own bugs crashed it before sending in observed/tested cases (confirmed independently by Upwind and Semgrep), so rotate credentials on any host that imported 3.0.6 regardless of network telemetry. Codex flagged the original file_event rule for matching on broad manifest filenames without version context, and for filename-based "pin string" selections that can never match real file paths — both removed/fixed; re-review passed clean. The new proxy/hash rules (added Dec 2026 update) passed sigma-cli check and two Codex review passes (first pass flagged overbroad substring matching on the C2 IP/path, fixed to exact-equality field matches; re-review clean).
+
+### pyxcp Supply Chain Compromise - Widespread GitHub Malware Distribution (Dec 2026)
+
+Socket's Threat Research Team found that `pyxcp` (Python implementation of
+the automotive/embedded XCP protocol) shipped two malicious PyPI releases,
+`0.31.1` and `0.31.2` (published 2026-12-09), after the maintainer's GitHub
+account was compromised across three waves (Nov 24 - Dec 8): broad
+credential harvesting via a modified "Gheist" workflow, distribution of an
+identical Windows malware loader ("UCX") as GitHub release assets across 24
+of the maintainer's repos (and, per further pivoting, 49 of 52 examined
+unrelated repos - compromised maintainer repos, forks of popular projects,
+and purpose-built lure repos), and targeted PyPI-credential harvesting
+immediately preceding the malicious package publish. On import, the package
+forks a detached thread, sleeps a randomized delay, then downloads and
+executes a second-stage payload from `dl.deployreport.io:8897` (Linux) or
+`deployreport.io` (Windows, via WinHTTP) with a spoofed `argv[0]` of
+`python3-config`; a separate `ex.deployreport.io:8898` endpoint handles
+credential exfiltration per independent analysis (GMO Flatt Security). The
+Windows wheel shipped the launcher but not the downloader, so Windows pip
+installs did not complete the malicious chain. The UCX loader malware family
+is a broader, separate distribution operation linked to pyxcp only via
+shared compromised GitHub accounts, not shared code.
+
+- `rules/pyxcp-supply-chain-dec2026/dns_queries.yml` - DNS queries to the `deployreport.io` C2/exfil infrastructure (critical)
+- `rules/pyxcp-supply-chain-dec2026/proxy_requests.yml` - exact host+path match for the Linux/Windows downloader HTTP requests (critical)
+- `rules/pyxcp-supply-chain-dec2026/file_event_artifacts.yml` - dropped payload filenames `/tmp/pyxcp-tcg.bin` (Linux) and `%TEMP%\pyxcp-tcg.exe` (Windows) (high)
+- `rules/pyxcp-supply-chain-dec2026/file_event_hashes_ucx.yml` - SHA-256 hashes of the UCX loader binaries distributed via GitHub release assets, single-source (Socket.dev) (high)
+- `rules/pyxcp-supply-chain-dec2026/process_creation_masquerade.yml` - detects the argv[0]-spoofing mismatch (CommandLine claims `python3-config`, Image is not the real binary) (medium)
+- `rules/pyxcp-supply-chain-dec2026/proxy_browser_injection_singlesource.yml` - injected browser script-loader endpoint `sfqt6.com/ki9ao4wpdn/api` on compromised GitHub-hosted sites, single-source and unconfirmed payload (medium)
+- `rules/pyxcp-supply-chain-dec2026/INDEX.md` - plain-text IOC reference
+
+**Sources:** [Socket.dev](https://www.socket.dev/blog/pyxcp-compromise) (primary), [GMO Flatt Security](https://flatt.tech/research/posts/pyxcp-pypi-supply-chain-attack/) (independent technical analysis), [GHSA-gqqj-m359-r25p](https://github.com/advisories/GHSA-gqqj-m359-r25p), [christoph2/pyxcp#351](https://github.com/christoph2/pyxcp/issues/351), [christoph2/pyxcp#353](https://github.com/christoph2/pyxcp/issues/353).
+
+**Caveat:** UCX loader hashes and the `sfqt6.com` browser-injection endpoint are single-source (Socket.dev only) as of publication - treat as hunt leads pending independent corroboration. The Linux/Windows pyxcp downloader payloads are explicitly NOT part of the UCX malware family (same compromised accounts, different code) - don't conflate the two rule sets' severity. Codex's first review pass flagged overbroad substring matching on the proxy host/path fields and a weak parent-process heuristic on the masquerade rule (CommandLine substring could appear in any argument, parent substring didn't establish a real Python interpreter); fixed with exact-equality field matches and an argv[0]-vs-actual-Image mismatch condition; two re-review passes confirmed clean.
 
 ### Demon Cookies AitM Phishing Kit - Microsoft 365 (Dec 2026)
 

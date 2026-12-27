@@ -1,0 +1,37 @@
+title: pyxcp Supply Chain - UCX Loader Binary Hash Match (Single-Source)
+id: 4f8b2e6a-7c1d-4a9e-b5f3-8d2c6a1e4f7b
+status: experimental
+description: |
+  Detects known SHA-256 hashes of the UCX malware loader binaries that Socket's
+  Threat Research Team found distributed as identical GitHub release assets
+  across the pyxcp maintainer's repositories and dozens of unrelated GitHub
+  repositories (compromised maintainer repos, forks of well-known projects,
+  and purpose-built lure repos). These binaries are NOT part of the pyxcp
+  package itself and are a separate, broader malware-distribution operation
+  discovered during the pyxcp investigation. As of publication these hashes
+  are reported only by Socket.dev - treat as single-source until an
+  independent vendor corroborates, though Socket's own cross-validation found
+  the same hash across 49 of 52 examined repositories. Requires hash-enriched
+  EDR/file-integrity telemetry; standard Windows file-creation events usually
+  lack hash fields.
+references:
+  - https://www.socket.dev/blog/pyxcp-compromise
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.execution
+logsource:
+  category: file_event
+detection:
+  selection:
+    Hashes|contains:
+      - 'acebd909a7cdc6d7de86522ba34866af2c2d45c2b99d87bec9bee9205192b002'
+      - 'a8d400fce073cf570b3224f672fcbded5f9204547fe6e2b70fd2f14f5a820f04'
+  condition: selection
+falsepositives:
+  - None expected for an exact hash match, but this rule only fires on
+    telemetry sources that enrich file-creation/process-creation events with
+    file hashes (e.g. Sysmon EventID 1 with hashing enabled, or EDR). Standard
+    Windows Security log file-creation events do not carry hashes and will
+    never trigger this rule.
+level: high

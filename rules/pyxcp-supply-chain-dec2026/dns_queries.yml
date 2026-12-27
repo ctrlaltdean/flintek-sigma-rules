@@ -1,0 +1,45 @@
+title: pyxcp Supply Chain - Malicious deployreport.io DNS Query
+id: 7e9d4f2a-6c3e-4b1a-9f5d-2a8c6e1b4d7f
+status: experimental
+description: |
+  Detects DNS queries for the deployreport.io infrastructure used by the
+  malicious pyxcp 0.31.1/0.31.2 PyPI releases (published 2026-12-09) to
+  download and execute a second-stage payload on import. The Linux downloader
+  (pyxcp/native/Fetch.c) resolves dl.deployreport.io directly against 1.1.1.1
+  and fetches /updates/linux64/latest on port 8897; the Windows downloader
+  resolves the bare deployreport.io host via WinHTTP to fetch
+  /updates/win64/latest; a separate exfiltration subdomain,
+  ex.deployreport.io, uploads harvested secrets on port 8898 per independent
+  analysis (GMO Flatt Security). Cross-confirmed by Socket.dev, GMO Flatt
+  Security, GHSA-gqqj-m359-r25p, and github.com/christoph2/pyxcp issues
+  #351/#353.
+references:
+  - https://www.socket.dev/blog/pyxcp-compromise
+  - https://flatt.tech/research/posts/pyxcp-pypi-supply-chain-attack/
+  - https://github.com/advisories/GHSA-gqqj-m359-r25p
+  - https://github.com/christoph2/pyxcp/issues/351
+  - https://github.com/christoph2/pyxcp/issues/353
+author: MILO
+date: 2026-12-23
+tags:
+  - attack.command-and-control
+  - attack.t1071.004
+  - attack.t1105
+logsource:
+  category: dns
+detection:
+  # Exact match for the bare domains, |endswith for subdomains - never a bare
+  # |contains on a domain string (false positive risk on unrelated domains).
+  selection_exact:
+    query:
+      - 'deployreport.io'
+      - 'dl.deployreport.io'
+      - 'ex.deployreport.io'
+  selection_subdomain:
+    query|endswith:
+      - '.deployreport.io'
+  condition: selection_exact or selection_subdomain
+falsepositives:
+  - None expected - deployreport.io is attacker-registered infrastructure with
+    no known legitimate purpose tied to the pyxcp project.
+level: critical
