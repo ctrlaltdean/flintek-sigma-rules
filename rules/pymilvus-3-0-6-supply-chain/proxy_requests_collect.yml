@@ -1,0 +1,43 @@
+title: PyMilvus 3.0.6 Supply Chain Stealer - C2 Collection HTTP POST Path
+id: 3d7b9e5a-1c6f-4e2d-a8b3-6c9f2a7d5e1b
+status: experimental
+description: |
+  Detects HTTP POST requests to /collect on the pymilvus 3.0.6 credential
+  stealer's hardcoded collection endpoint (131.162.125.176:8080), carrying a
+  gzip-compressed JSON body with harvested environment variables, cloud/CI
+  credentials, and AI developer tool secrets. Narrower than this folder's
+  network_connection.yml (which matches any connection to the IP:port pair)
+  - this rule adds the request path for proxy/WAF telemetry that logs URIs.
+  Per the project's own advisory and Upwind's independent sandbox testing, a
+  bug in the stealer caused it to crash before completing exfiltration in
+  observed cases, so the absence of a hit on this rule does NOT confirm a
+  clean host if pymilvus 3.0.6 was imported.
+references:
+  - https://www.upwind.io/blog/mdr/pymilvus-3-0-6-supply-chain-attack-the-credential-stealer-that-crashes-before-it-sends
+  - https://milvus.io/blog/pymilvus-3-0-6-security-advisory.md
+  - https://github.com/advisories/GHSA-3qrm-jmpj-x547
+author: MILO
+date: 2026-12-22
+tags:
+  - attack.exfiltration
+  - attack.t1041
+  - attack.credential-access
+  - attack.t1552
+logsource:
+  category: proxy
+detection:
+  # Exact equality on destination IP/port/method/path (no substring matching)
+  # so a lookalike hostname embedding this IP as text, or a longer path like
+  # /collect-extra, cannot match.
+  selection:
+    r-ip: '131.162.125.176'
+    r-port: 8080
+    cs-method: 'POST'
+    c-uri: '/collect'
+  condition: selection
+falsepositives:
+  - None expected - this is attacker-registered bare-IP infrastructure, not
+    shared/CDN space. A missing hit does not clear a host that imported
+    pymilvus 3.0.6; see network_connection.yml and file_event*.yml in this
+    folder for host-level checks that don't depend on successful exfiltration.
+level: critical

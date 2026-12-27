@@ -1,0 +1,40 @@
+title: PyMilvus 3.0.6 Supply Chain Stealer - Malicious Artifact Hash Match
+id: 8e3a6c1f-5d9b-4a7e-b2c6-9f1d4a8e6c3b
+status: experimental
+description: |
+  Detects known SHA-256 hashes of the pymilvus 3.0.6 / 3.1.0rc122 malicious
+  build artifacts (PyPI and TestPyPI wheel and sdist) and the injected
+  pymilvus/__init__.py file itself. The malicious __init__.py hash is
+  cross-confirmed identical across all four package artifacts by Upwind's
+  independent analysis and the project's own official security advisory
+  (milvus.io), and listed in GHSA-3qrm-jmpj-x547 / OSV MAL-2026-22228.
+  Complements file_event.yml in this folder, which matches on filename only
+  (misses content-identical repackaging under a different filename) - this
+  rule requires hash-enriched file/process telemetry.
+references:
+  - https://www.upwind.io/blog/mdr/pymilvus-3-0-6-supply-chain-attack-the-credential-stealer-that-crashes-before-it-sends
+  - https://milvus.io/blog/pymilvus-3-0-6-security-advisory.md
+  - https://github.com/advisories/GHSA-3qrm-jmpj-x547
+  - https://github.com/milvus-io/pymilvus/issues/4037
+author: MILO
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.t1195.002
+logsource:
+  category: file_event
+detection:
+  selection:
+    Hashes|contains:
+      - 'cb09b05151f251c0daa552122b8e9a61922ff305102dc9ffdd46d9973daaed8d'
+      - 'c85afda291f2f942f4d6972b7085cfd04837abcb6c377c01f8c2f8b5096d98ab'
+      - 'cb2b3a5202adb4697b5ec2b85310af81c3b7a9b9d92d815ec238005eefe99fc3'
+      - 'cf5bc9b43dd522ab3daa7034a44003d08ca86b3e5ac217dbd1afbe562c30f607'
+      - '4a15afd2e627763b22d9ccba980d8a48a32ed7169dad4df7148dab0f1e5b8bef'
+  condition: selection
+falsepositives:
+  - None expected for an exact hash match. Requires hash-enriched EDR/file
+    telemetry (e.g. Sysmon EventID 1/11 with hashing enabled); standard
+    Windows file-creation events lack hash fields and will never trigger this
+    rule.
+level: critical
