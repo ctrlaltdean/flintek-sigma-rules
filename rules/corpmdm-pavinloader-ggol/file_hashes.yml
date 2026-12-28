@@ -1,0 +1,38 @@
+title: CorpMDM/PavinLoader/GGOL Freight Campaign - Known File Hashes
+id: 8c3d99ef-4653-460d-bdbd-05c56164d398
+status: experimental
+description: |
+    Detects file-creation events matching known SHA-256 hashes from the CorpMDM
+    (Android APK) and PavinLoader (Windows loader chain) malware used in the
+    Cyble-reported European freight/logistics campaign (reported Dec 22-23
+    2026). Requires hash-enriched EDR telemetry - standard Sysmon file-creation
+    events (EventID 11) do not carry a hash field regardless of the
+    HashAlgorithms config, which only applies to process-creation (EventID 1)
+    hashing; this rule needs an EDR source that enriches file events with
+    SHA256 directly.
+references:
+    - https://cybersecuritynews.com/hackers-target-trucking-firms
+    - https://gbhackers.com/truckers-phone-calls-hijacking
+author: MILO
+date: 2026-12-27
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        Hashes|contains:
+            - 'SHA256=F86AAA903207427491C4C728049BEFCE7F2DCA88824032D42FB983EB286A5EC8'
+            - 'SHA256=61954BAB16DF91E7A1C940A2BDD5A5CF3C61B529A7C75A5FF21AC78F15C61A86'
+            - 'SHA256=DA35C8EBC3FF6670B24ABA1E04206A01A3EA17C6B045F8FC15F5C37CABFEEF7C'
+            - 'SHA256=E1931B65C2701C6EF4169B80FD9657C3121DB261EAFCF9401FE64FB07AEEC39C'
+            - 'SHA256=1B9CA1627746A2530C25D02623C33E61892E9ADB3639D1609A3B5DCEA5DA8A9F'
+            - 'SHA256=9ECD2289AAD1A8EE6CDD18E0B6B9AE84A9EAC46984470D7BE183C69ABE933CB1'
+            - 'SHA256=22D19BE14C05688B4BB1BC695798CA0E0905390ACB13F4C70C0B78B7A0AA744E'
+    condition: selection
+falsepositives:
+    - None expected - these are campaign-specific malware hashes, not legitimate
+      software.
+level: critical

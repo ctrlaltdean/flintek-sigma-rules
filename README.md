@@ -19,6 +19,25 @@ Rules here are mostly researched and drafted by AI (open-source threat reporting
 
 ## Incidents covered
 
+### CorpMDM/PavinLoader/GGOL - European Freight & Logistics Campaign (Dec 2026)
+
+Cyble Research & Intelligence Labs (CRIL) reported an active campaign against European
+freight/logistics firms (first seen Nov 2026, reported Dec 22-23) running three parallel
+attack paths off one shared AWS server: **CorpMDM**, a new Android spyware build
+distributed via a fake Google Play page, which only toggles carrier-level unconditional
+call forwarding via USSD codes (no SMS interception, unlike its Sept 2026 predecessor) -
+forwarding persists telco-side even after the app is removed, letting operators intercept
+voice OTPs; **PavinLoader**, a Windows loader chain delivered via a fake fleet-tracking
+site that runs a renamed, signed `MSBuild.exe` loading a trojanized `PhoneNumbers.dll`
+through a custom 256-opcode VM (final payload not recovered); and **GGOL**, a real-time
+phishing/MFA-relay admin console (REST + WebSocket) hosted across 5 logistics-themed
+domains, giving operators 13 live action buttons to steer victims through SMS/
+authenticator verification. Single primary source (Cyble CRIL), corroborated in IOC-table
+form by 4 independent secondary outlets plus Broadcom/Symantec and Threadlinqs - no
+second lab independently reproduced the malware analysis. 4 rules: DNS (7 domains, exact +
+subdomain), network (CorpMDM C2 IP:port, GGOL AWS host IP), file hashes (7 SHA-256), and a
+hash-independent process rule for the renamed-MSBuild delivery technique.
+
 ### MOTT.ADB Botnet - Android/TV Box ADB Abuse DDoS Campaign (Dec 2026)
 
 CloudSEK found an open operator server for a botnet (MOTT.ADB) that scans the internet

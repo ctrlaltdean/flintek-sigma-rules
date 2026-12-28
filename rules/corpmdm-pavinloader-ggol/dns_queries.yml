@@ -1,0 +1,45 @@
+title: CorpMDM/PavinLoader/GGOL Freight Campaign - DNS Queries
+id: 41ee8479-9ae2-45ad-a342-dc4e8bc45e09
+status: experimental
+description: |
+    Detects DNS queries for domains used in the Cyble-reported CorpMDM (Android
+    call-forwarding spyware) / PavinLoader (Windows MSBuild-masquerade loader) /
+    GGOL (real-time phishing panel) campaign targeting European freight and
+    logistics firms, active since Nov 2026, reported Dec 22-23 2026. Includes
+    both payload-delivery domains and GGOL phishing panel domains.
+references:
+    - https://cybersecuritynews.com/hackers-target-trucking-firms
+    - https://gbhackers.com/truckers-phone-calls-hijacking
+    - https://thecyberexpress.com/corpmdm-android-spyware-pavinloader
+    - https://www.broadcom.com/support/security-center/protection-bulletin/corpmdm-and-pavinloader-malware-distributed-in-campaign-targeting-european-freight-sector
+author: MILO
+date: 2026-12-27
+tags:
+    - attack.initial-access
+    - attack.t1584
+logsource:
+    category: dns_query
+    product: windows
+detection:
+    selection_bare:
+        QueryName:
+            - 'cargo-portal-europe.com'
+            - 'gps-trucking.com'
+            - 'carriers-access.com'
+            - 'registrations-logistics.com'
+            - 'registrations-logistic.com'
+            - 'eurotransportportal.com'
+            - 'logistics-carriers.com'
+    selection_subdomain:
+        QueryName|endswith:
+            - '.cargo-portal-europe.com'
+            - '.gps-trucking.com'
+            - '.carriers-access.com'
+            - '.registrations-logistics.com'
+            - '.registrations-logistic.com'
+            - '.eurotransportportal.com'
+            - '.logistics-carriers.com'
+    condition: 1 of selection_*
+falsepositives:
+    - None expected. These are attacker-registered domains with no known legitimate use.
+level: high

@@ -1,0 +1,36 @@
+title: CorpMDM/PavinLoader/GGOL Freight Campaign - Renamed MSBuild Execution
+id: d0147041-655e-4f4e-b90f-c6ecfe13bb7a
+status: experimental
+description: |
+    Detects a signed Microsoft MSBuild.exe binary running under a different
+    on-disk filename, the delivery technique used by PavinLoader in the
+    Cyble-reported European freight/logistics campaign (reported Dec 22-23
+    2026), where the archive ships MSBuild.exe renamed to GPS-Trucking.exe next
+    to a .csproj whose UsingTask loads a trojanized PhoneNumbers.dll. This logic
+    does not depend on campaign-specific hashes or filenames and will also catch
+    other MSBuild-masquerade loaders (T1036.003 + T1127.001) - requires EDR
+    telemetry exposing the PE OriginalFileName field (e.g. Sysmon EventID 1 with
+    OriginalFileName enabled, or Defender DeviceProcessEvents).
+references:
+    - https://intel.threadlinqs.com/threat/TL-2026-8958
+    - https://cyberveille.ch/posts/2026-12-23-campagne-ciblant-le-fret-europeen-spyware-corpmdm-loader-pavinloader-et-console-de-phishing-ggol
+author: MILO
+date: 2026-12-27
+tags:
+    - attack.execution
+    - attack.stealth
+    - attack.t1127.001
+    - attack.t1036.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_msbuild_renamed:
+        OriginalFileName: 'MSBuild.exe'
+    filter_legit_name:
+        Image|endswith: '\MSBuild.exe'
+    condition: selection_msbuild_renamed and not filter_legit_name
+falsepositives:
+    - Legitimate build tooling that intentionally renames MSBuild.exe for internal
+      packaging reasons (rare, should be allowlisted by path if seen).
+level: high
