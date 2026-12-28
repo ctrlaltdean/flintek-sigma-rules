@@ -1,0 +1,29 @@
+title: DNS Query to Gangibar PDFBIND1 Backdoor C2 Domain
+id: 1b92165b-9aba-44e7-b928-32ebd18c518f
+status: experimental
+description: |
+    Detects DNS resolution of gangibar[.]online or its C2 panel subdomain,
+    used by an unattributed Windows backdoor delivered via fake-PDF invoice
+    droppers (Invoice_Dec2026.pdf.exe etc.). Domain registered 2026-12-18,
+    panel confirmed live 2026-12-27.
+references:
+    - https://viriback.com/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/
+    - https://malware.news/t/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/128738
+author: MILO
+date: 2026-12-28
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: dns_query
+    product: windows
+detection:
+    selection_exact:
+        QueryName: 'gangibar.online'
+    selection_subdomain:
+        QueryName|endswith: '.gangibar.online'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected. Domain registered 2026-12-18 for this campaign only;
+      not a shared/legitimate hosting domain.
+level: critical

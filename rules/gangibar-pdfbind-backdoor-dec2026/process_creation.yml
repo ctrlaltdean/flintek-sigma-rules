@@ -1,0 +1,36 @@
+title: Gangibar PDFBIND1 Backdoor UAC Bypass via CMSTP
+id: 4f2fb571-f4cd-422e-a018-bc5c71eba5f2
+status: experimental
+description: |
+    Detects cmstp.exe invoked with the /au flag against a cm_Svc<8-hex>.inf
+    settings file, the UAC-bypass step observed in the Gangibar fake-PDF-
+    invoice backdoor campaign. cmstp /au UAC bypass is a known, reusable
+    technique (T1218.003) and not unique to this campaign on its own -
+    the inf filename regex narrows it to this family's naming convention.
+references:
+    - https://viriback.com/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/
+    - https://malware.news/t/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/128738
+author: MILO
+date: 2026-12-28
+tags:
+    - attack.stealth
+    - attack.privilege-escalation
+    - attack.t1548.002
+    - attack.t1218.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_image:
+        Image|endswith: '\cmstp.exe'
+    selection_au_flag:
+        CommandLine|re: '(?i)(^|\s)/au(\s|$)'
+    selection_inf_pattern:
+        CommandLine|re: '(?i)cm_Svc[0-9a-f]{8}\.inf(["\s]|$)'
+    condition: selection_image and selection_au_flag and selection_inf_pattern
+falsepositives:
+    - Legitimate CMSTP-based connection manager profile installs using an
+      unrelated .inf naming scheme would not match the cm_Svc<8-hex>.inf
+      regex; false positives should be rare given both conditions must
+      hold on the same command line.
+level: high

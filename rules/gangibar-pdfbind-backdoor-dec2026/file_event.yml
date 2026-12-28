@@ -1,0 +1,37 @@
+title: Gangibar PDFBIND1 Backdoor Dropped Files
+id: 9640488e-d4a3-4430-9545-17a08ec6c889
+status: experimental
+description: |
+    Detects file paths matching the Gangibar fake-PDF-invoice backdoor's
+    drop pattern: the staged dropper copy in %TEMP%, the persistent
+    backdoor copy in %APPDATA%\Roaming\Svc<8-hex>\Svc<8-hex>.exe (exact
+    8-hex-character naming enforced via regex), and the dropped CMSTP
+    .inf file. Requires file creation telemetry with full path visibility
+    (standard Sysmon EventID 11 / EDR file-create events - no hash
+    enrichment required since this matches on path/name pattern).
+references:
+    - https://viriback.com/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/
+    - https://malware.news/t/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/128738
+author: MILO
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.stealth
+    - attack.t1036.007
+    - attack.t1547.001
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_temp_dropper:
+        TargetFilename|endswith: '\AppData\Local\Temp\svhostupd.exe'
+    selection_appdata_backdoor:
+        TargetFilename|re: '(?i)\\AppData\\Roaming\\Svc[0-9a-f]{8}\\Svc[0-9a-f]{8}\.exe$'
+    selection_inf_drop:
+        TargetFilename|re: '(?i)\\AppData\\Local\\Temp\\cm_Svc[0-9a-f]{8}\.inf$'
+    condition: 1 of selection_*
+falsepositives:
+    - svhostupd.exe filename and the 8-hex-char Svc<id> naming convention
+      are distinctive to this campaign; low collision risk with legitimate
+      software.
+level: high

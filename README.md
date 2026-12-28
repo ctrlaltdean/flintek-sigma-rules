@@ -37,6 +37,26 @@ form by 4 independent secondary outlets plus Broadcom/Symantec and Threadlinqs -
 second lab independently reproduced the malware analysis. 4 rules: DNS (7 domains, exact +
 subdomain), network (CorpMDM C2 IP:port, GGOL AWS host IP), file hashes (7 SHA-256), and a
 hash-independent process rule for the renamed-MSBuild delivery technique.
+### Gangibar PDFBIND1 Backdoor - Fake PDF Invoice Campaign (Dec 2026)
+
+ViriBack identified an unattributed Windows backdoor delivered via invoice-
+themed droppers named like PDF files (`Invoice_Dec2026.pdf.exe`). The dropper
+opens a decoy PDF while installing a backdoor (AES-encrypted behind marker
+`PDFBIND1`) that persists at logon, bypasses UAC via `cmstp.exe /au`, and
+beacons to a dedicated C2 panel at `pan.gangibar.online` (domain registered
+2026-12-18, panel confirmed live 2026-12-27). No confirmed victims or
+observed post-check-in commands as of publication; researcher explicitly
+flags this could be the operator's own detection testing rather than active
+targeting. **Single primary technical source** (ViriBack), syndicated
+verbatim to malware.news and listed on ThreatCluster's public feed the
+same day - no independent vendor analysis yet.
+
+- `rules/gangibar-pdfbind-backdoor-dec2026/dns_queries.yml` - C2 domain `gangibar.online` + subdomain
+- `rules/gangibar-pdfbind-backdoor-dec2026/network_connection.yml` - C2 IP `167.17.33.55:443`
+- `rules/gangibar-pdfbind-backdoor-dec2026/process_creation.yml` - `cmstp.exe /au` UAC bypass with `cm_Svc<8hex>.inf`
+- `rules/gangibar-pdfbind-backdoor-dec2026/file_event.yml` - dropped `svhostupd.exe` and `Svc<8hex>\Svc<8hex>.exe` persistence paths
+
+**Sources:** [ViriBack](https://viriback.com/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/) (primary), [malware.news](https://malware.news/t/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/128738) (syndicated).
 
 ### MOTT.ADB Botnet - Android/TV Box ADB Abuse DDoS Campaign (Dec 2026)
 

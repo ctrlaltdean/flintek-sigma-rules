@@ -1,0 +1,33 @@
+title: Network Connection to Gangibar PDFBIND1 Backdoor C2 IP
+id: b51132da-8481-42dd-90e9-6772c62214bc
+status: experimental
+description: |
+    Detects an outbound connection to 167.17.33.55 on port 443, the IP
+    address and port hosting the Gangibar C2 login panel and the
+    /api/beacon check-in endpoint used by the fake-PDF-invoice backdoor
+    campaign (confirmed live 2026-12-27).
+references:
+    - https://viriback.com/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/
+    - https://malware.news/t/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/128738
+author: MILO
+date: 2026-12-28
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection:
+        DestinationIp: '167.17.33.55'
+        DestinationPort: 443
+        Initiated: 'true'
+    condition: selection
+falsepositives:
+    - None expected for this single-purpose C2 host. Confirm the IP has not
+      been reassigned before treating a hit as current (shared/VPS hosting
+      provider, Moula World LLC / servers.guru). Initiated:true restricts
+      to outbound-initiated connections on sources that populate that
+      field (e.g. Sysmon EventID 3); drop it if the target telemetry
+      source doesn't provide it.
+level: critical
