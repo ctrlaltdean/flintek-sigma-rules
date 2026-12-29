@@ -1,0 +1,54 @@
+title: CryRaster CryBound RAT - C2 HTTP Request Markers
+id: cced4e47-7d3f-4580-9a09-f0290978157e
+status: experimental
+description: |
+    Detects HTTP(S) requests carrying CryRaster/CryBound RAT protocol markers: the
+    loader's key-exchange header (x-action: challenge/keys/boot-log) sent TO
+    breakingxz[.]lat, the RAT's custom agent header (X-Agent: native-cpp) sent in
+    requests, the server's RAT-tier RESPONSE header (x-blob-tier: advanced, matched on
+    the response/sc-headers field, not the request) and the WebSocket/proxy
+    User-Agent (CryTunnel/1.0). The three header-based selections are gated to the
+    campaign's own hostnames (host AND header, not header alone), to avoid matching an
+    unrelated service that happens to reuse a generic header name/value. The
+    CryTunnel/1.0 User-Agent selection is deliberately NOT host-gated and fires on its
+    own - that string is attacker-exclusive and not expected to appear against any
+    legitimate hostname, so no additional condition narrows it.
+references:
+    - https://safedep.io/blog/raster-svg-npm-svg-dropper
+    - https://safedep.io/ti/campaigns/cryraster
+author: MILO
+date: 2026-12-28
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    selection_host_exact:
+        c-uri-hostname:
+            - 'breakingxz.lat'
+            - 'artxz.lat'
+    selection_host_subdomain:
+        c-uri-hostname|endswith:
+            - '.breakingxz.lat'
+            - '.artxz.lat'
+    selection_header_action:
+        cs-headers|contains:
+            - 'x-action: challenge'
+            - 'x-action: keys'
+            - 'x-action: boot-log'
+    selection_header_agent:
+        cs-headers|contains: 'X-Agent: native-cpp'
+    selection_header_tier:
+        sc-headers|contains: 'x-blob-tier: advanced'
+    selection_user_agent:
+        c-useragent: 'CryTunnel/1.0'
+    condition: ((selection_host_exact or selection_host_subdomain) and
+        (selection_header_action or selection_header_agent or selection_header_tier))
+        or selection_user_agent
+falsepositives:
+    - None expected for the User-Agent CryTunnel/1.0, which is attacker-exclusive.
+      The header selections require both the campaign hostname AND one of the
+      campaign's distinctive headers, so a generic x-action/X-Agent header elsewhere
+      on the network will not match.
+level: high

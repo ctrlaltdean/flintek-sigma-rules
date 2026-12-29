@@ -1,0 +1,33 @@
+title: CryRaster CryBound RAT - Malicious Domain DNS Query
+id: cda58873-0463-48d4-9a6a-6f9749c3ccf7
+status: experimental
+description: |
+    Detects DNS queries to the two CryRaster/CryBound RAT C2 domains: breakingxz[.]lat
+    (key server, check-in, RAT download, stolen-data upload) and artxz[.]lat (RAT
+    command server and CryBound sales/operator panel). Delivered via the npm packages
+    raster-svg, raster-decode and raster-run published by account lofy0001 on 18 Dec 2026.
+references:
+    - https://safedep.io/blog/raster-svg-npm-svg-dropper
+    - https://safedep.io/ti/campaigns/cryraster
+author: MILO
+date: 2026-12-28
+tags:
+    - attack.command-and-control
+    - attack.t1071.004
+logsource:
+    category: dns
+detection:
+    # Exact match for the bare domain, |endswith for subdomains - never a bare
+    # |contains on a domain string.
+    selection_exact:
+        query:
+            - 'breakingxz.lat'
+            - 'artxz.lat'
+    selection_subdomain:
+        query|endswith:
+            - '.breakingxz.lat'
+            - '.artxz.lat'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - these are attacker-registered domains first reported 18 Dec 2026
+level: critical

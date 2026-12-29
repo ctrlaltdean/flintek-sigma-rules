@@ -1,0 +1,52 @@
+title: CryRaster CryBound RAT - Registry Persistence
+id: aef34da5-91eb-4f32-a9a7-ff5819e8238f
+status: experimental
+description: |
+    Detects CryBound RAT's two observed persistence mechanisms, both installed under
+    the current user hive: a Run-key value named SecurityHealthSystray (masquerading
+    as a legitimate Windows Security tray helper) and a logon script set via
+    HKCU\Environment\UserInitMprLogonScript. Both selections require a normalized
+    HKCU/HKU path PREFIX (|startswith on TargetObject, not a bare substring search),
+    since a bare Run-value-name match on
+    "...\CurrentVersion\Run\SecurityHealthSystray" would also match the equivalent
+    HKLM path, which is a different (machine-wide) persistence surface not reported
+    for this campaign. Sysmon normalizes current-user registry paths to
+    "HKU\<SID>\..."; some EDR telemetry instead writes "HKCU\..." directly - both
+    prefixes are matched.
+references:
+    - https://safedep.io/blog/raster-svg-npm-svg-dropper
+    - https://safedep.io/ti/campaigns/cryraster
+author: MILO
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    category: registry_event
+    product: windows
+detection:
+    selection_run_key:
+        EventType: 'SetValue'
+        TargetObject|contains: '\Software\Microsoft\Windows\CurrentVersion\Run\'
+        TargetObject|endswith: '\SecurityHealthSystray'
+    selection_run_hive:
+        TargetObject|startswith:
+            - 'HKU\'
+            - 'HKCU\'
+    selection_logon_script:
+        EventType: 'SetValue'
+        TargetObject|endswith: '\Environment\UserInitMprLogonScript'
+    selection_logon_hive:
+        TargetObject|startswith:
+            - 'HKU\'
+            - 'HKCU\'
+    condition: (selection_run_key and selection_run_hive) or
+        (selection_logon_script and selection_logon_hive)
+falsepositives:
+    - A legitimate SecurityHealthSystray Run entry does exist natively on Windows
+      pointing at SecurityHealthSystray.exe under System32 - verify the value DATA
+      (target executable path) is NOT the standard Windows Defender binary before
+      treating a hit as malicious; this rule intentionally matches on hive-scoped
+      value NAME/path only and does not inspect the value data, so a manual review
+      step is required.
+level: high

@@ -2087,3 +2087,30 @@ Microsoft Graph.
 **Sources:** [eSentire advisory](https://www.esentire.com/security-advisories/clickdimensions-application-secrets-abused-to-access-microsoft-cloud-environments) (primary, independently corroborating), [The Hacker News](https://thehackernews.com/2026/12/clickdimensions-takes-platform-offline.html), [Rescana](https://rescana.com/post/click-clickdimensions-entra-id-application-secret-abuse-platform-offline-revoke-secrets-now).
 
 **Caveat:** No file hashes/malware/domain IOCs published - this is credential/token abuse via valid OAuth, not a payload-drop campaign. The two User-Agent strings are explicitly lower-confidence per both vendors and are never used as a standalone production trigger in the correlated rule; the UA-only rule is included solely as a heavily-caveated hunting aid. The most reliable detection surface (Entra ID service-principal sign-in anomalies for the Click app) has no clean Sigma `cloud`/`application` logsource selection without tenant-specific baselining data - documented as behavioral guidance in the vault note instead of forced into an invalid rule. Codex review passed clean on all 3 files (valid UUIDv4, CIDR modifiers, condition references, current pySigma ATT&CK tag naming).
+
+### CryRaster - CryBound RAT npm Supply Chain Compromise (Dec 2026)
+
+On 18 Dec 2026, npm account `lofy0001` (email `zenite.bondes_4q@icloud.com`)
+published three packages split to evade single-package detonation:
+`raster-svg` (an 86 MB SVG logo hiding an encrypted 64 MB Windows installer in
+its `<metadata>` block), `raster-decode` (decrypts it with a hard-coded key),
+and `raster-run` (launcher, held in npm staged publishing). The decrypted
+installer is a fake-"Microsoft Corporation"-signed Electron app whose loader
+fetches a per-host key from `breakingxz[.]lat`, decodes a V8-bytecode injector
+stage, and loads the final payload `cry_advanced.dll` - an Advanced-tier build
+of the CryBound RAT-as-a-service, which contacts `artxz[.]lat` for commands
+and streams screen/webcam/mic, steals browser/Discord/crypto-wallet data, and
+runs PowerShell. SafeDep is the primary source; The Hacker News and
+cyber.hendryadrian.com independently republished its findings (no new
+indicators added). Naming/language/targeting overlap raises an unconfirmed
+possible link to LofyGang.
+
+- `rules/cryraster/dns_queries.yml` - DNS queries to `breakingxz.lat`/`artxz.lat` and subdomains (critical)
+- `rules/cryraster/network_connection.yml` - outbound connections by destination hostname to the same two domains (critical)
+- `rules/cryraster/proxy_requests.yml` - HTTP markers: `x-action` challenge/keys/boot-log headers, `X-Agent: native-cpp`, server `x-blob-tier: advanced` response header, and `User-Agent: CryTunnel/1.0` (high)
+- `rules/cryraster/file_event.yml` - 12 cross-verified SHA-256 payload-chain hashes (critical)
+- `rules/cryraster/registry_event.yml` - HKCU Run value `SecurityHealthSystray` and `HKCU\Environment\UserInitMprLogonScript` persistence, hive-scoped to exclude HKLM (high)
+
+**Sources:** [SafeDep (primary)](https://safedep.io/blog/raster-svg-npm-svg-dropper), [SafeDep Threat Intel tracker](https://safedep.io/ti/campaigns/cryraster), [The Hacker News](https://thehackernews.com/2026/12/cryraster-hides-64-mb-windows-installer.html), [cyber.hendryadrian.com](https://cyber.hendryadrian.com/article/22701/cryraster-uses-three-npm-packages-to-deliver-crybound-rat).
+
+**Caveat:** All technical IOCs trace to one primary source (SafeDep); the other two outlets republish without adding independent indicators. No IP addresses were published (both C2 domains are Cloudflare-fronted) - do not substitute Cloudflare edge IPs as IOCs. LofyGang attribution is explicitly unconfirmed by SafeDep itself. `raster-run`'s staged contents were never publicly readable, so its behavior is inferred from the other two packages' documentation, not direct inspection. Codex review flagged and corrected two real issues before publish: `proxy_requests.yml`'s `x-blob-tier` selection used the request-side `cs-headers` field for what SafeDep's own analysis showed was a server *response* header (fixed to `sc-headers`), and `registry_event.yml`'s hive-scoping used `|contains: '\Users\'` which could also match an HKLM path (fixed to `|startswith` on `HKU\`/`HKCU\`). Re-review passed clean on all 5 files.
