@@ -1,0 +1,39 @@
+title: LiteLLM Gateway Honeypot Recon Source IP - Unsuccessful Credential Theft Attempt
+id: 8b8cb513-23a5-4c5b-94be-59b93ca1f8f0
+status: experimental
+description: |
+    Detects network connections to or from 192.255.229[.]92, the single
+    source IP Broadcom (Priti More, "Mooncrack") observed sending 267
+    requests between 10-16 Oct 2026 against an internet-facing LiteLLM/MCP
+    honeypot: SSRF against the AWS instance metadata service, Python code
+    injection via MCP tool endpoints, SQL injection via the HTTP
+    Authorization header against LiteLLM_CredentialsTable/
+    LiteLLM_ProxyModelTable/LiteLLM_ConfigTable, and credential-stuffing
+    against /key/list and /config. Per Broadcom, this attempt was
+    unsuccessful - this is reconnaissance/attempted-exploitation evidence
+    against a monitored decoy, not confirmed compromise of a real
+    deployment. Lower confidence tier than network_connection_c2.yml:
+    treat a hit as "someone probed a LiteLLM gateway with this IP", not
+    proof of breach, and expect scanning-source IPs to churn/reassign.
+references:
+    - https://www.security.com/threat-intelligence/mooncrack-ai-gateway-credential-theft
+    - https://thehackernews.com/2026/12/react2shell-attacker-steals-litellm.html
+author: MILO
+date: 2026-12-28
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+    - attack.credential-access
+    - attack.t1552.005
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp: '192.255.229.92'
+    selection_src:
+        SourceIp: '192.255.229.92'
+    condition: selection or selection_src
+falsepositives:
+    - This IP (HostPapa/AS36352) is a hosting-provider address and may be reassigned to a different, unrelated tenant after the Oct 2026 activity window - verify current WHOIS/ownership before treating a hit as current-day hostile traffic
+    - Internet-facing scanning IPs on mass-exploited CVEs/known-bad endpoints churn rapidly; this single IP is a snapshot of one observed window, not a durable indicator
+level: medium

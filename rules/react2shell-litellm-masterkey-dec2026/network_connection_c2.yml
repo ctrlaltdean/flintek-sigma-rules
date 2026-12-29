@@ -1,0 +1,34 @@
+title: React2Shell LiteLLM Master Key Theft - Confirmed Compromise Source IP
+id: 219948a0-1ace-4414-856e-fb7c56fd8212
+status: experimental
+description: |
+    Detects inbound/outbound network connections to or from 172.86.86[.]97,
+    the operator workspace Lupovis attributes to a confirmed, successful
+    React2Shell (CVE-2025-55182) compromise of a Turkish company's Next.js
+    front end, used to pivot into its Kubernetes cluster and steal the
+    LiteLLM gateway master key (53 numbered payload stages observed by
+    Lupovis, present by 15:20 UTC 16 Nov 2026). High confidence: this IP is
+    tied to an attacker workspace with direct evidence of successful
+    exploitation and credential theft, not just scanning.
+references:
+    - https://lupovis.io/blog/litellm-gateways-ai-provider-keys-two-crews
+    - https://thehackernews.com/2026/12/react2shell-attacker-steals-litellm.html
+    - https://darkwebinformer.com/hackers-use-react2shell-to-steal-litellm-and-ai-provider-keys
+author: MILO
+date: 2026-12-28
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.credential-access
+    - attack.t1552.001
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp: '172.86.86.97'
+    selection_src:
+        SourceIp: '172.86.86.97'
+    condition: selection or selection_src
+falsepositives:
+    - None expected - this is an attacker-rented operator workspace IP, not shared cloud infrastructure known to Lupovis at time of publication; verify it is still attacker-controlled before high-severity auto-response, as rented VPS IPs can be reassigned
+level: high

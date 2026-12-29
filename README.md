@@ -57,6 +57,53 @@ same day - no independent vendor analysis yet.
 - `rules/gangibar-pdfbind-backdoor-dec2026/file_event.yml` - dropped `svhostupd.exe` and `Svc<8hex>\Svc<8hex>.exe` persistence paths
 
 **Sources:** [ViriBack](https://viriback.com/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/) (primary), [malware.news](https://malware.news/t/a-c2-panel-and-a-windows-backdoor-hidden-in-fake-pdf-invoices/128738) (syndicated).
+### React2Shell LiteLLM Master Key Theft - Lupovis Research (Dec 2026)
+
+Lupovis (21 Dec 2026) and Broadcom/Symantec (17 Dec 2026, "Mooncrack")
+separately documented two distinct attacker crews abusing **LiteLLM** AI
+gateways, covered together by The Hacker News on 28 Dec 2026. Crew 1
+(unknown actor, IP `192.255.229.92`) sent 267 requests against an
+internet-facing LiteLLM/MCP honeypot between 10-16 Oct 2026 - SSRF against
+AWS instance metadata, MCP Python code injection, SQL injection via the
+`Authorization` header, and credential-stuffing - **unsuccessful** per
+Broadcom. Crew 2 (IP `172.86.86.97`) fully compromised an unnamed Turkish
+company via React2Shell (CVE-2025-55182) against its Next.js front end,
+pivoted into its Kubernetes cluster, stole the LiteLLM master key, and
+minted a fraudulent virtual key (`<victim>-audit` alias, `max_budget:
+1000000`, `duration: '30d'`, `models: []`) that survives patching the
+original RCE. The attacker also validated 9 stolen provider API keys
+(Anthropic, OpenAI, Gemini, Replicate, ElevenLabs) via the victim's
+Infisical secrets manager and targeted Gmail, Google Drive, App Store
+Connect and a finance database. **Related but distinct from this repo's
+existing `react2keys` folder** (CloudSEK's automated credential-harvesting
+worm) - same underlying React2Shell CVE, different operators/payloads/
+outcomes; see the rules folder's own notes and the vault reference note
+for the full comparison.
+
+- `rules/react2shell-litellm-masterkey-dec2026/network_connection_c2.yml` - confirmed-compromise IP `172.86.86.97` (high)
+- `rules/react2shell-litellm-masterkey-dec2026/network_connection_recon.yml` - honeypot-scan IP `192.255.229.92`, unsuccessful recon (medium)
+- `rules/react2shell-litellm-masterkey-dec2026/webserver_litellm_api_abuse.yml` - `/key/generate` POST path signature, explicitly a correlation lead not a standalone high-confidence trigger (medium)
+- `rules/react2shell-litellm-masterkey-dec2026/INDEX.md` - plain-text IOC index plus the non-Sigma LiteLLM_VerificationToken hunting-query reference
+
+**Sources:** [Lupovis](https://lupovis.io/blog/litellm-gateways-ai-provider-keys-two-crews) (primary), [Broadcom/security.com](https://www.security.com/threat-intelligence/mooncrack-ai-gateway-credential-theft) (primary), [The Hacker News](https://thehackernews.com/2026/12/react2shell-attacker-steals-litellm.html), [Dark Web Informer](https://darkwebinformer.com/hackers-use-react2shell-to-steal-litellm-and-ai-provider-keys).
+
+**Caveat:** both IPs are point-in-time snapshots (Oct 2026 and by 16 Nov
+2026 respectively) - re-verify liveness/ownership before relying on them
+for current-day blocking. The `/key/generate` webserver rule can only
+match HTTP method+path; Sigma's webserver logsource has no standard
+request-body field, so it cannot directly match the reported
+`max_budget`/`models`/`key_alias` values unless your own access logs echo
+request bodies - documented as a limitation in the rule itself. Lupovis's
+own database-side hunting query (`SELECT ... FROM LiteLLM_VerificationToken
+WHERE max_budget >= 10000 OR key_alias ILIKE '%audit%'`) is documented in
+INDEX.md as a hunting reference, not published as a Sigma rule, since it
+targets an app-specific Postgres table with no SigmaHQ logsource mapping.
+Codex review initially flagged (1) a webserver rule condition
+(`selection_enum and selection_generate`) that was logically unsatisfiable
+within Sigma's single-event model, and (2) an overbroad `cs-uri-stem
+|contains: '/key/generate'` match; fixed by dropping the enumeration
+selection from the condition (kept as documentation/correlation guidance
+only) and switching to `|endswith`; re-review passed clean on all 3 files.
 
 ### MOTT.ADB Botnet - Android/TV Box ADB Abuse DDoS Campaign (Dec 2026)
 

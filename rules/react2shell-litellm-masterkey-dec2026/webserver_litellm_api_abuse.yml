@@ -1,0 +1,68 @@
+title: LiteLLM Master-Key Abuse - Fraudulent Virtual Key Minting via /key/generate
+id: 0a623f3f-fd6b-4d13-a8d7-bd23da441337
+status: experimental
+description: |
+    Approximates, from HTTP access-log fields, the final step of the
+    LiteLLM master-key-abuse sequence Lupovis documented for the
+    confirmed-compromise crew: after enumerating virtual keys/models/
+    customers/spend with the stolen master key (GET requests against
+    /key/list?return_full_object=true&size=200, /key/info, /model/info,
+    /customer/list, /global/spend/report, /spend/logs, /config, and
+    /config/yaml - not matched by this rule, see note below), the
+    attacker POSTs to /key/generate to mint a fraudulent high-budget,
+    unrestricted virtual key (observed body: key_alias ending "-audit",
+    max_budget: 1000000, duration: '30d', models: []).
+
+    Sigma, operating on HTTP access-log fields (method/path/user-agent/
+    headers), CANNOT natively inspect a JSON request body, so it cannot
+    directly match the reported body fields (key_alias, max_budget,
+    duration, models) unless the webserver/proxy's access log format is
+    configured to echo the request body into a loggable field (e.g. an
+    nginx log_format directive with $request_body, or an application-
+    level audit log). If your logs do capture the body, extend this
+    rule's selection with those fields directly for a far higher-
+    confidence match.
+
+    This rule's condition therefore fires on the /key/generate POST path
+    alone - a single Sigma event cannot carry two different URI-stem
+    values at once, so an earlier draft's "enumeration path AND
+    /key/generate path in one event" condition was logically
+    unsatisfiable and was corrected after Codex review flagged it (it
+    also failed `sigma check --fail-on-issues` as a dangling/unreferenced
+    detection once the enumeration selection was kept only as
+    documentation rather than part of the condition). The enumeration
+    endpoint list above is informational only; implement it as a
+    preceding-event lookup in your SIEM's own correlation layer (same
+    source IP/session, shortly before a /key/generate hit), which Sigma's
+    single-event model cannot express as a bare rule.
+
+    This is a LEAD, not proof of malicious intent - legitimate admin
+    tooling also calls /key/generate. Treat a hit as "investigate who
+    called /key/generate and what body they sent." See also the
+    correlation/hunting SQL query noted in this folder's INDEX.md, which
+    is a database-side detection the Sigma webserver category cannot
+    express.
+references:
+    - https://lupovis.io/blog/litellm-gateways-ai-provider-keys-two-crews
+    - https://thehackernews.com/2026/12/react2shell-attacker-steals-litellm.html
+author: MILO
+date: 2026-12-28
+tags:
+    - attack.credential-access
+    - attack.t1528
+    - attack.persistence
+    - attack.t1098
+logsource:
+    category: webserver
+detection:
+    # |endswith (not |contains) - a bare substring match would also fire on
+    # an unrelated path like /admin/key/generate_backup; endswith anchors
+    # to the real LiteLLM route ending exactly in /key/generate.
+    selection_generate:
+        cs-method: 'POST'
+        cs-uri-stem|endswith: '/key/generate'
+    condition: selection_generate
+falsepositives:
+    - Legitimate LiteLLM admin/automation tooling routinely calls /key/generate during normal key lifecycle management - this rule alone only flags the endpoint call, not malicious intent; correlate with prior enumeration-endpoint hits (/key/list, /key/info, /model/info, /customer/list, /global/spend/report, /spend/logs, /config, /config/yaml) from the same source IP/session in your SIEM's correlation layer, per this rule's description, before treating a hit as suspicious
+    - Path-only matching cannot see the malicious request body (max_budget, models:[], key_alias); a true positive requires manual body inspection or, if available, a body-aware rule extension per this rule's description
+level: medium
