@@ -1,0 +1,36 @@
+title: Halo2Shell HaloPSA Exploitation - Staged Payload Files Under SentItems
+id: 27fb48d9-1b30-435a-80cf-18a6116e62e1
+status: experimental
+description: |
+    Detects files staged on disk by the Halo2Shell exploit chain under the
+    HaloPSA Attachments\SentItems directory: a planted web.config, and the
+    short hex-suffixed helper files the public exploit writes and later
+    reads back over the web (t-<hex>.rxt, p-<hex>.rxt text files; w-<hex>.js,
+    h-<hex>.exe, r-<hex>.ps1 scripts/binaries). <hex> is a sequence of four
+    or more hexadecimal characters per Halo's own published IOC list.
+references:
+    - https://thehackernews.com/2026/12/halo-confirms-hackers-are-exploiting.html
+    - https://www.usehalo.com/checking-for-a-halo2shell-exploit
+    - https://precursorsecurity.com/blog/halo2shell-critical-halopsa-rce-vulnerability
+    - https://strongthium.com/notes/halo2shell-takes-hosted-halopsa-offline-self-hosted-servers
+author: MILO
+date: 2026-12-29
+tags:
+    - attack.execution
+    - attack.persistence
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_webconfig:
+        TargetFilename|contains: '\Attachments\SentItems\'
+        TargetFilename|endswith: '\web.config'
+    selection_sentitems_dir:
+        TargetFilename|contains: '\Attachments\SentItems\'
+    selection_staged_filenames:
+        TargetFilename|re: '[\\/](r|h|w|t|p)-[0-9a-fA-F]{4,}\.(ps1|exe|js|rxt)$'
+    condition: selection_webconfig or (selection_sentitems_dir and selection_staged_filenames)
+falsepositives:
+    - None expected - this exact directory-plus-filename-pattern combination (hex-suffixed r-/h-/w-/t-/p- helper files inside a HaloPSA SentItems attachment path) does not occur in normal HaloPSA operation
+    - Filenames are attacker-controlled in the public PoC and can be trivially changed; absence does not rule out a modified exploit
+level: high

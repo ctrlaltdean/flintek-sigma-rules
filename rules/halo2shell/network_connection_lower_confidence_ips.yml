@@ -1,0 +1,33 @@
+title: Halo2Shell HaloPSA Exploitation - Lower-Confidence Source IP
+id: f89d0105-e1a0-4e63-b4bb-1e5b6a29fa3d
+status: experimental
+description: |
+    Detects inbound connections from an additional IP address Halo itself
+    listed in its published Halo2Shell IOC advisory alongside the three
+    IPs Huntress independently confirmed exploiting one customer. This
+    fourth IP (95.139.171.96) is NOT among the "three addresses" Huntress's
+    own blog says it directly observed, and no second independent vendor
+    write-up (Field Effect, SecurityWeek, Precursor Security) corroborates
+    it beyond repeating Halo's own list - treat as lower confidence than
+    network_connection_confirmed_ips.yml pending independent corroboration.
+references:
+    - https://thehackernews.com/2026/12/halo-confirms-hackers-are-exploiting.html
+    - https://www.usehalo.com/checking-for-a-halo2shell-exploit
+author: MILO
+date: 2026-12-29
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    # Initiated: 'false' restricts this to inbound connections received by
+    # the HaloPSA server from this IP, not outbound connections it made.
+    selection:
+        SourceIp: '95.139.171.96'
+        Initiated: 'false'
+    condition: selection
+falsepositives:
+    - Single-source attribution (Halo's own advisory only, not independently corroborated by Huntress's confirmed-exploitation IP set) - could be unrelated scan/recon infrastructure, verify before escalating to the same severity as the confirmed IPs
+level: medium

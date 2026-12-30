@@ -104,6 +104,31 @@ within Sigma's single-event model, and (2) an overbroad `cs-uri-stem
 |contains: '/key/generate'` match; fixed by dropping the enumeration
 selection from the condition (kept as documentation/correlation guidance
 only) and switching to `|endswith`; re-review passed clean on all 3 files.
+### Halo2Shell - HaloPSA Unauthenticated RCE Zero-Day (Dec 2026)
+
+Researcher Sean Bales published a working, unauthenticated exploit chain
+("Halo2Shell") against HaloPSA on Dec 27, 2026, chaining a forged Slack-import
+flag on an anonymous `/api/Tickets` request into SQL access, a rogue admin API
+key (`HALOPSA-OP-*`), and SYSTEM code execution via a use-after-free in the
+bundled `wkhtmltoimage` HTML-to-image renderer. VulnCheck tracks it as
+CVE-2026-160777 (no CVE confirmed by Halo). Halo patched its hosted platform
+within hours with no evidence of compromise there; Huntress confirmed active
+exploitation against one self-hosted customer (223 requests from 3 IPs)
+starting Dec 28. Fixed in HaloPSA 2.250.115 (Stable) / 2.264.9 (Beta).
+
+- `rules/halo2shell/proxy_requests.yml` - User-Agent, anonymous ticket chain, SentItems path, bulkresponse/kbarticle-vote alt entry (high)
+- `rules/halo2shell/process_creation.yml` - w3wp.exe/wkhtmltoimage.exe spawning cmd.exe/powershell.exe (critical)
+- `rules/halo2shell/file_event.yml` - staged r-/h-/w-/t-/p- helper files under Attachments\SentItems (high)
+- `rules/halo2shell/network_connection_confirmed_ips.yml` - 3 Huntress-confirmed exploitation source IPs (critical)
+- `rules/halo2shell/network_connection_lower_confidence_ips.yml` - 1 Halo-only, single-source IP, not independently corroborated (medium)
+- `rules/halo2shell/network_connection_c2_callback.yml` - outbound TCP 4444 reverse-shell callback (high)
+
+App-level IOCs (rogue API application record, inventory/custom-field markers,
+ticket-summary string, admin password changed without a reset request) have no
+clean Sigma logsource mapping and are documented as hunt queries in the vault
+note instead of forced into a weak rule.
+
+**Sources:** [Huntress](https://www.huntress.com/blog/halo2shell-halopsa), [The Hacker News](https://thehackernews.com/2026/12/halo-confirms-hackers-are-exploiting.html), [SecurityWeek](https://www.securityweek.com/halopsa-zero-day-halo2shell-exploited-one-day-after-disclosure), [Field Effect](https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers), [Precursor Security](https://precursorsecurity.com/blog/halo2shell-critical-halopsa-rce-vulnerability).
 
 ### MOTT.ADB Botnet - Android/TV Box ADB Abuse DDoS Campaign (Dec 2026)
 

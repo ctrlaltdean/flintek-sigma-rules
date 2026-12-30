@@ -1,0 +1,36 @@
+title: Halo2Shell HaloPSA Exploitation - Confirmed Exploitation Source IPs
+id: 2e6f35cf-335d-4549-9286-0baa6ae42884
+status: experimental
+description: |
+    Detects inbound connections from the three source IP addresses Huntress
+    directly observed sending 223 Halo2Shell exploitation requests against
+    one HaloPSA customer starting 2026-12-28 08:47 UTC. These three IPs are
+    cross-confirmed by Huntress's own blog and independently republished in
+    Halo's own IOC advisory (via The Hacker News) and SecurityWeek - high
+    confidence, tied to an actual observed exploitation event rather than
+    generic scan noise.
+references:
+    - https://www.huntress.com/blog/halo2shell-halopsa
+    - https://thehackernews.com/2026/12/halo-confirms-hackers-are-exploiting.html
+    - https://www.securityweek.com/halopsa-zero-day-halo2shell-exploited-one-day-after-disclosure
+author: MILO
+date: 2026-12-29
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    # Initiated: 'false' restricts this to inbound connections received by
+    # the HaloPSA server from these IPs, not outbound connections it made.
+    selection:
+        SourceIp:
+            - '213.218.161.200'
+            - '69.8.133.250'
+            - '103.77.192.145'
+        Initiated: 'false'
+    condition: selection
+falsepositives:
+    - None expected during the active campaign window (confirmed exploitation source, Dec 28 2026) - these could be reassigned/reused as unrelated infrastructure over time, re-verify before long-term blocking
+level: critical

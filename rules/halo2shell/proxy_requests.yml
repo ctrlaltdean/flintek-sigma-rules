@@ -1,0 +1,52 @@
+title: Halo2Shell HaloPSA Exploitation - Anomalous HTTP Requests
+id: 776e6eb7-a513-4166-9b93-88f96f5d0a7b
+status: experimental
+description: |
+    Detects HTTP indicators of the Halo2Shell unauthenticated RCE exploit chain
+    against HaloPSA (tracked by VulnCheck as CVE-2026-160777, not yet assigned
+    by Halo). Covers the default exploit User-Agent, the unauthenticated
+    /api/Tickets -> /api/EmailTemplate/preview -> /api/EmailStore request
+    chain, the bulkresponse=true query parameter, the SentItems attachment
+    path used to stage payloads, and an alternate /api/kbarticle/vote entry
+    point referenced in Halo's own WAF mitigation rules. cs-username: '-'
+    is the IIS W3C log convention for an unauthenticated/anonymous request.
+references:
+    - https://www.huntress.com/blog/halo2shell-halopsa
+    - https://thehackernews.com/2026/12/halo-confirms-hackers-are-exploiting.html
+    - https://www.usehalo.com/checking-for-a-halo2shell-exploit
+    - https://www.securityweek.com/halopsa-zero-day-halo2shell-exploited-one-day-after-disclosure
+    - https://precursorsecurity.com/blog/halo2shell-critical-halopsa-rce-vulnerability
+author: MILO
+date: 2026-12-29
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection_useragent:
+        cs-user-agent|contains: 'Halo2Shell/1.0'
+    selection_sentitems_path:
+        cs-uri-stem|contains: '/Attachments/SentItems/'
+    selection_bulkresponse:
+        cs-uri-query|contains: 'bulkresponse=true'
+    selection_tickets_anonymous:
+        cs-method: 'POST'
+        cs-uri-stem: '/api/Tickets'
+        cs-username: '-'
+    selection_email_endpoints:
+        cs-method: 'POST'
+        cs-uri-stem:
+            - '/api/EmailTemplate/preview'
+            - '/api/EmailStore'
+    selection_kbarticle_vote:
+        cs-method: 'POST'
+        cs-uri-stem|contains: '/api/kbarticle/vote'
+        cs-uri-query|contains:
+            - 'sqllookup'
+            - 'extra_actions'
+    condition: 1 of selection_*
+falsepositives:
+    - Legitimate automated integrations calling /api/EmailTemplate/preview or /api/EmailStore with valid authentication - confirm whether the request was anonymous/unauthenticated before escalating
+    - The bare User-Agent string and query parameters are trivially changeable by an attacker; absence does not rule out exploitation, presence is a strong positive signal
+level: high

@@ -1,0 +1,42 @@
+title: Halo2Shell HaloPSA Exploitation - Outbound Reverse Shell Callback (TCP 4444)
+id: 92e6a581-4b9f-4a9a-8da9-7311dfdf078d
+status: experimental
+description: |
+    Detects an outbound connection from the HaloPSA/IIS web server process
+    to TCP port 4444, the default reverse-shell callback port used by the
+    Halo2Shell exploit's bundled h-<hex>.exe helper binary once SYSTEM code
+    execution is reached. The port is attacker-configurable in the public
+    PoC, so absence does not rule out a modified exploit using a different
+    port. Image is widened to include the cmd.exe/powershell.exe process
+    tree descendants of w3wp.exe/wkhtmltoimage.exe, since the reverse-shell
+    helper (h-<hex>.exe) is typically launched by one of those, not
+    directly by the IIS worker process; this still won't catch a renamed
+    helper binary launched further down the tree without EDR process-tree
+    correlation.
+references:
+    - https://precursorsecurity.com/blog/halo2shell-critical-halopsa-rce-vulnerability
+    - https://strongthium.com/notes/halo2shell-takes-hosted-halopsa-offline-self-hosted-servers
+    - https://thehackernews.com/2026/12/halo-confirms-hackers-are-exploiting.html
+author: MILO
+date: 2026-12-29
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection:
+        Image|endswith:
+            - '\w3wp.exe'
+            - '\wkhtmltoimage.exe'
+            - '\cmd.exe'
+            - '\powershell.exe'
+        Initiated: 'true'
+        DestinationPort: 4444
+        Protocol: 'tcp'
+    condition: selection
+falsepositives:
+    - TCP 4444 is a well-known default for Metasploit and other legitimate pentest/red-team tooling - confirm this was not an authorized assessment before escalating
+    - Requires process-to-network correlation (e.g. Sysmon EventID 3 with Image) - not available from firewall-only telemetry without that enrichment
+level: high

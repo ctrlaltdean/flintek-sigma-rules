@@ -1,0 +1,40 @@
+title: Halo2Shell HaloPSA Exploitation - w3wp.exe/wkhtmltoimage.exe Spawning Shell
+id: 7cc8c8d2-7828-46f4-a1a6-60024b9cf002
+status: experimental
+description: |
+    Detects the process-execution stage of the Halo2Shell HaloPSA RCE chain:
+    the IIS application pool worker process (w3wp.exe) or HaloPSA's bundled
+    HTML-to-image renderer (wkhtmltoimage.exe) spawning cmd.exe or
+    powershell.exe. Huntress's reported successful process tree is
+    w3wp.exe -> wkhtmltoimage.exe -> cmd.exe -> powershell.exe, reached via a
+    use-after-free in the bundled wkhtmltoimage 0.12.5 WebKit renderer after
+    a malicious email template preview is processed.
+references:
+    - https://www.huntress.com/blog/halo2shell-halopsa
+    - https://strongthium.com/notes/halo2shell-takes-hosted-halopsa-offline-self-hosted-servers
+    - https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers
+author: MILO
+date: 2026-12-29
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.t1059.003
+    - attack.privilege-escalation
+    - attack.t1068
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith:
+            - '\w3wp.exe'
+            - '\wkhtmltoimage.exe'
+    selection_child:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+    condition: selection_parent and selection_child
+falsepositives:
+    - A healthy HaloPSA/IIS server almost never has w3wp.exe or wkhtmltoimage.exe spawn a command interpreter; investigate any hit as a likely true positive
+    - Unrelated third-party IIS modules that intentionally shell out are rare but possible - confirm against your own HaloPSA server's known baseline before escalating
+level: critical
