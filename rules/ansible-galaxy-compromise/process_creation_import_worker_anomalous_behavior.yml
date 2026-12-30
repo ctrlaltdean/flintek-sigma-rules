@@ -1,0 +1,77 @@
+title: Package Registry Import/Doc-Generation Worker Anomalous Behavior
+id: df7a4cf8-64a4-46e1-b83d-bdbe7e15c8be
+status: experimental
+description: |
+    Generic defensive rule for organizations that run a self-hosted package
+    or collection registry (e.g. galaxy_ng, Red Hat Private Automation Hub,
+    or an equivalent internal artifact registry) whose import/documentation-
+    generation worker executes code from untrusted uploaded packages. The
+    Dec 2026 Ansible Galaxy compromise worked because the import worker ran
+    `ansible-doc`, which imports a collection's Python files (including
+    doc_fragments) and executes any top-level code, with no sandboxing and
+    while holding production database/cloud/Kubernetes credentials. This rule
+    flags two generic tells of that class of abuse on a registry worker host:
+    (1) an import/doc-generation worker process spawning an unexpected child
+    shell or interpreter process, and (2) such a worker process making a
+    request to the cloud instance-metadata service (169.254.169.254), which
+    a documentation-generation step has no legitimate reason to contact.
+    Process/parent image names below are generic patterns (ansible-doc,
+    galaxy-importer, pulp worker names) - tune to your actual registry's
+    worker process names before deploying.
+references:
+    - https://stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure
+    - https://lava.security/blog/ansible-galaxy-zero-day-breach
+    - https://github.com/ansible/galaxy_ng/commit/8dc9a6bbf5febf8fc697b0b33d579ae2dc91f655
+author: MILO
+date: 2026-12-29
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.credential-access
+    - attack.t1552.005
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_worker_parent:
+        ParentImage|contains:
+            - 'ansible-doc'
+            - 'galaxy-importer'
+            - 'galaxy_importer'
+            - 'galaxy-ng'
+    selection_unexpected_child:
+        Image|endswith:
+            - '/sh'
+            - '/bash'
+            - '/curl'
+            - '/wget'
+            - '/python3'
+            - '/python'
+            - '/nc'
+            - '/ncat'
+    selection_metadata_request:
+        # Requires the child actually be a process capable of making a
+        # network/HTTP request (curl/wget/python) AND reference the cloud
+        # metadata IP in its command line - not just any child of the worker
+        # that happens to mention the IP string somewhere unrelated.
+        ParentImage|contains:
+            - 'ansible-doc'
+            - 'galaxy-importer'
+            - 'galaxy_importer'
+            - 'galaxy-ng'
+        Image|endswith:
+            - '/curl'
+            - '/wget'
+            - '/python3'
+            - '/python'
+        CommandLine|contains: '169.254.169.254'
+    condition: (selection_worker_parent and selection_unexpected_child) or selection_metadata_request
+falsepositives:
+    - Legitimate doc-generation tooling that intentionally shells out for
+      formatting (e.g. pandoc, sphinx-build) - baseline normal child processes
+      for your specific registry and exclude them before enabling at a high
+      severity in production
+    - Automated dependency-resolution steps that legitimately invoke python3
+      as a subprocess - validate against your own import-worker's normal
+      process tree first
+level: medium

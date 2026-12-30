@@ -1,0 +1,47 @@
+title: Ansible Galaxy Compromise - Malicious PoC Collection Name Install
+id: 0e966633-f49c-4194-a3a1-b532a8aa8b9e
+status: experimental
+description: |
+    Detects `ansible-galaxy collection install` (or `ansible-galaxy role
+    install`) invocations naming one of the proof-of-concept collection
+    namespaces/names StepSecurity and Lava Security attributed to the attacker
+    behind the Dec 7 2026 Ansible Galaxy import-worker RCE: exfilpoc (versions
+    1.0.1-1.0.9) and exfilprobe/exfilprobe2/exfilprobe3/exfilprobe4/exfilprobe5.
+    These were the attacker's own test uploads on Galaxy's production registry,
+    not malware shipped to end users - this rule exists for the unlikely case
+    that a copy of one of these PoC archives is installed deliberately (e.g.
+    pulled down for IR analysis) or reappears under a different registry/mirror
+    using the same package names.
+references:
+    - https://stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure
+    - https://lava.security/blog/ansible-galaxy-zero-day-breach
+author: MILO
+date: 2026-12-29
+tags:
+    - attack.initial-access
+    - attack.t1195.002
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_cmd:
+        Image|endswith:
+            - '/ansible-galaxy'
+        CommandLine|contains:
+            - 'collection install'
+            - 'role install'
+    selection_name:
+        # Boundary via character classes/anchors instead of \b: the Sigma
+        # spec's |re modifier only guarantees a PCRE subset (anchors ^ $,
+        # quantifiers, character classes, alternation, grouping) - \b is not
+        # in that list and isn't guaranteed across all backends. This matches
+        # the same word-boundary intent using only supported constructs, so
+        # 'exfilprobe50' or 'myexfilprobetool' still won't match.
+        CommandLine|re: '(^|[^A-Za-z0-9_])(exfilpoc|exfilprobe[2-5]?)($|[^A-Za-z0-9_])'
+    condition: selection_cmd and selection_name
+falsepositives:
+    - None expected - these are attacker-chosen PoC package names, not generic
+      terms a legitimate collection would plausibly use. A future, unrelated
+      third-party collection coincidentally named exactly 'exfilpoc' or
+      'exfilprobe'-'exfilprobe5' is theoretically possible but highly unlikely
+level: high

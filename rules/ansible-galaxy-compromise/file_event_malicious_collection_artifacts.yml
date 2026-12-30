@@ -1,0 +1,40 @@
+title: Ansible Galaxy Compromise - Malicious Collection Artifacts on Disk
+id: 39632e4e-e4e0-4e61-bb74-1394c33d8ddb
+status: experimental
+description: |
+    Detects presence of files/modules associated with the Dec 2026 Ansible
+    Galaxy import-worker RCE proof-of-concept collections on disk after an
+    `ansible-galaxy collection install`. The attacker's payload shipped as a
+    documentation fragment file named pwnfrag.py inside a Python module named
+    pwn, and left the marker string pwnfrag-db9-done in its output. StepSecurity
+    found no evidence any publicly-served collection was tampered with for end
+    users; this rule is a defensive tripwire in case a copy of the attacker's
+    own PoC collections (or a derivative using the same artifact names) was
+    ever pulled into an environment, e.g. during incident response testing,
+    mirroring, or if a derivative reappears elsewhere.
+references:
+    - https://stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure
+    - https://lava.security/blog/ansible-galaxy-zero-day-breach
+    - https://dev.to/axrisi/ansible-galaxy-zero-day-breach-how-ansible-doc-leaked-prod-secrets-1apc
+author: MILO
+date: 2026-12-29
+tags:
+    - attack.initial-access
+    - attack.t1195.002
+logsource:
+    category: file_event
+detection:
+    selection_filename:
+        TargetFilename|endswith|cased:
+            - '/doc_fragments/pwnfrag.py'
+            - '\doc_fragments\pwnfrag.py'
+    selection_module_dir:
+        TargetFilename|endswith|cased:
+            - '/pwn/pwnfrag.py'
+            - '\pwn\pwnfrag.py'
+    condition: selection_filename or selection_module_dir
+falsepositives:
+    - None expected - 'pwnfrag.py' and a module literally named 'pwn' in this
+      combination are not legitimate Ansible doc-fragment naming conventions;
+      a coincidental third-party file with this exact name is extremely unlikely
+level: high
