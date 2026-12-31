@@ -1,0 +1,28 @@
+title: RPG Stealer macOS - C2 Network Connection
+id: 65fdb9f2-6d42-4d74-8adc-e7f6db4ecfa7
+status: experimental
+description: |
+    Detects outbound connections to the RPG Stealer C2 server on its observed
+    port. RPG Stealer is a Developer ID-signed macOS infostealer/RAT delivered
+    via a fake Chrome updater ClickFix lure (Jamf Threat Labs, Dec 2026). The
+    agent beacons to this host for tasking (/api/agent/*) and supports
+    attacker-driven shell, SOCKS5 proxy, and HVNC channels over the same host.
+references:
+    - https://www.jamf.com/blog/rpg-stealer-signed-macos-stealer/
+    - https://thehackernews.com/2026/12/new-macos-rpg-stealer-poses-as-chrome.html
+author: MILO
+date: 2026-12-30
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    category: network_connection
+    product: macos
+detection:
+    selection:
+        DestinationIp: '196.251.107.17'
+        DestinationPort: 8443
+    condition: selection
+falsepositives:
+    - None expected - attacker-controlled infrastructure; no known legitimate use of this IP/port pairing
+level: critical

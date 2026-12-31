@@ -1,0 +1,41 @@
+title: RPG Stealer macOS - Initial Access ClickFix Command and Agent Execution
+id: 531b166e-1ef6-4b23-879c-f17eb8a15b2b
+status: experimental
+description: |
+    Detects the RPG Stealer initial-access ClickFix command (victim pastes a
+    curl-and-execute one-liner into Terminal believing it installs a Chrome
+    update) and subsequent execution of the dropped agent/watchdog binaries
+    with their observed command-line flags. Also covers the agent's HVNC
+    cleanup commands that kill hidden Chrome profile instances.
+references:
+    - https://www.jamf.com/blog/rpg-stealer-signed-macos-stealer/
+    - https://thehackernews.com/2026/12/new-macos-rpg-stealer-poses-as-chrome.html
+author: MILO
+date: 2026-12-30
+tags:
+    - attack.initial-access
+    - attack.execution
+    - attack.t1059.004
+    - attack.t1105
+logsource:
+    category: process_creation
+    product: macos
+detection:
+    selection_clickfix:
+        CommandLine|contains|all:
+            - 'curl'
+            - '196.251.107.17:8443'
+    selection_agent_flags:
+        CommandLine|contains:
+            - 'Chrome.Updater --daemon'
+            - 'Chrome.Updater --fda-probe'
+            - 'Chrome.Updater --notes-worker'
+    selection_hvnc_cleanup:
+        CommandLine|contains:
+            - 'pkill -f -- --user-data-dir=.*hvnc_'
+            - 'pkill -f -- --user-data-dir=.*(ckd|ckdlink)_'
+    condition: selection_clickfix or selection_agent_flags or selection_hvnc_cleanup
+falsepositives:
+    - None expected for selection_clickfix (specific attacker IP/port combination)
+    - selection_agent_flags/selection_hvnc_cleanup could theoretically false-positive on a legitimately named unrelated tool reusing these exact flag strings, which is very unlikely given the specificity of the flags
+level: high

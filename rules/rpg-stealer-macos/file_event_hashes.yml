@@ -1,0 +1,35 @@
+title: RPG Stealer macOS - Known Payload and Plist File Hashes
+id: dcf97072-3598-4077-8343-06a2de06fe7e
+status: experimental
+description: |
+    Detects known-bad SHA-256 hashes for RPG Stealer's loader, watchdog,
+    agent binary, LaunchAgent plists, and agent lock file. Requires hash-
+    enriched file creation telemetry (e.g. EDR); standard macOS filesystem
+    events typically do not carry a hash field, so this rule only fires
+    where the logsource actually populates one. The NotesHelper worker copy
+    is deliberately excluded here - Jamf observed its hash varies per host
+    (ad-hoc re-signed on the victim) so it is not a durable IOC; hunt that
+    component on its signing identifier/LC_UUID instead (see vault note).
+references:
+    - https://www.jamf.com/blog/rpg-stealer-signed-macos-stealer/
+author: MILO
+date: 2026-12-30
+tags:
+    - attack.execution
+    - attack.t1105
+logsource:
+    category: file_event
+    product: macos
+detection:
+    selection:
+        Hashes|contains:
+            - '7e98217bc7fa74ccfcff44d1a832b1885e6fa6dae9e619fe26bcd7e210d70ca8'
+            - 'f4186e6cfd951ca37d0395a75485ef252c7c1cb9daebe07820d2239627e06ad1'
+            - '39cc4d67ab53defefa3a2ae109142a5be0522b10f296b5f3c26b17d14e5d0955'
+            - '8242622618c5b9911f8a09fa91338bd0f17c0fc1b2291e0c23b2179b502159a3'
+            - 'd75d8e716733d21fe0b2724b1564c4bc2883c2700c21524c4578c8ff135fdedf'
+            - 'd965355b33cfbc7e22d085dfadece22da0dfc8e8c953d65ef09ef3c2eacceb0f'
+    condition: selection
+falsepositives:
+    - None expected - these are attacker-generated binaries/files
+level: critical

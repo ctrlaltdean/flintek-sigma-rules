@@ -1,0 +1,40 @@
+title: RPG Stealer macOS - Dropped Files and Apple-Impersonating LaunchAgent
+id: 2c8d5709-c24b-44b1-afcb-b86fe44ab9be
+status: experimental
+description: |
+    Detects creation of RPG Stealer's dropped application bundles, LaunchAgent
+    plists, and host-state artifacts. The LaunchAgent label
+    "com.apple.systemservices.launcher" impersonates an Apple system service
+    to blend in; its watchdog respawns the main agent if killed, so file
+    presence is a more durable indicator than process termination.
+references:
+    - https://www.jamf.com/blog/rpg-stealer-signed-macos-stealer/
+    - https://www.dugganusa.com/post/rpg-stealer-mac-fake-chrome-update-check-two-folders
+author: MILO
+date: 2026-12-30
+tags:
+    - attack.persistence
+    - attack.t1543.001
+logsource:
+    category: file_event
+    product: macos
+detection:
+    selection_bundles:
+        TargetFilename|cased|contains:
+            - '/Library/Application Support/Chrome.Updater/Chrome.Updater.app'
+            - '/Library/Application Support/com.apple.systemservices.launcher/System Services.app'
+    selection_launchagents:
+        TargetFilename|cased|contains:
+            - '/Library/LaunchAgents/com.apple.systemservices.launcher.plist'
+            - '/Library/LaunchAgents/Chrome.Updater.plist'
+    selection_state_artifacts:
+        TargetFilename|cased|contains:
+            - '/Library/Application Support/Chrome.Updater/.instance.json'
+            - '/Library/Application Support/Chrome.Updater/.agent.lock'
+            - '/Library/Application Support/Chrome.Updater/checkpoints/'
+            - '/Library/Logs/Chrome.Updater.log'
+            - '/Library/HTTPStorages/Chrome.Updater/'
+    condition: 1 of selection_*
+falsepositives:
+    - None expected - these are attacker-chosen filenames/paths not used by any legitimate Apple or Google component
+level: high
