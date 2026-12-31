@@ -1,0 +1,60 @@
+title: P7 DarkSword iOS Stealer - Malicious Cloud Storage Bucket Access
+id: ab073e7e-9ff2-447c-8ab7-1e0d0a73eca2
+status: experimental
+description: |
+  Detects HTTP(S) requests to the exact cloud storage bucket hostnames (AWS
+  S3, Alibaba OSS, Tencent COS) used by the P7 DarkSword iOS stealer to host
+  steganographic PNG images carrying its rotating C2 server list. Match the
+  exact bucket hostname only - never block  the shared amazonaws.com,
+  aliyuncs.com, or myqcloud.com parent domains, which host large amounts of
+  legitimate traffic. A match from a managed iPhone/iPad is a strong signal
+  the P7 image-drop mechanism ran, since these bucket names have no
+  legitimate use. Intended for proxy/web-gateway logs covering mobile device
+  traffic (e.g. MDM-enrolled device proxy, enterprise web gateway). A
+  supplementary image-path pattern
+  (/[0-9a-f]{16}/assets/[0-9a-f]{12}\.png, seen on these same hosts) is
+  intentionally NOT included here because it has no host constraint and
+  would false-positive on unrelated hex-named image paths on other
+  services - hunt it manually alongside this rule, do not alert on it alone.
+references:
+    - https://iverify.com/blog/iphone-stealer-hides-server-list-nike-facebook-telegram-logos
+    - https://thehackernews.com/2026/12/thousands-of-iphones-infected-with.html
+author: MILO
+date: 2026-12-30
+tags:
+    - attack.command-and-control
+logsource:
+    category: proxy
+detection:
+    selection:
+        c-uri-host:
+            - '7ozehoqxp81ktjc-1431517582.cos.ap-guangzhou.myqcloud.com'
+            - '9kqoh1fxnakt5qu-1420397253.cos.ap-singapore.myqcloud.com'
+            - 'bjboibqsdf.s3.eu-south-1.amazonaws.com'
+            - 'bmmjiw1tatr9cgggfpamzjih00k.oss-ap-northeast-2.aliyuncs.com'
+            - 'btg6rgvsux857tm-1431517582.cos.ap-chengdu.myqcloud.com'
+            - 'e0lfdbmnguqbk3o-1420397253.cos.ap-hongkong.myqcloud.com'
+            - 'editq2l2ej9i11w-1431517582.cos.ap-singapore.myqcloud.com'
+            - 'f5vfk919lbs4mxi31svpbrrtvak.oss-cn-hongkong.aliyuncs.com'
+            - 'gwdf1oh3dseittbqmdqsbeoem0i.oss-ap-southeast-1.aliyuncs.com'
+            - 'hiljbyviqo-xrrnvo74t-lzoiqv4m.s3.ap-southeast-1.amazonaws.com'
+            - 'ictjr89aq9i7ymo-1420397253.cos.ap-beijing.myqcloud.com'
+            - 'imjaab0mb3lp5sk-1431517582.cos.ap-seoul.myqcloud.com'
+            - 'kforf1a5jzevsao1sne8vstqv0.oss-ap-northeast-2.aliyuncs.com'
+            - 'mebcztv.s3.us-east-1.amazonaws.com'
+            - 'mnbreytv.s3.us-west-2.amazonaws.com'
+            - 'mnqpaf3krwyfmmo-1420397253.cos.ap-seoul.myqcloud.com'
+            - 'phpw7pwknfpfvg37mrage53gnk.oss-cn-hongkong.aliyuncs.com'
+            - 'qu8vostl17tvqmapyq7-vqmapyq7.s3.ap-east-1.amazonaws.com'
+            - 'rdeasaolrqvwigy-1431517582.cos.ap-hongkong.myqcloud.com'
+            - 'sid2s7xr6i2ciukhxnavuaoy9m.oss-ap-southeast-1.aliyuncs.com'
+            - 'tgumrnaevbpcd6o-1431517582.cos.ap-beijing.myqcloud.com'
+            - 'v3yfpkw6tgqdera-1431517582.cos.ap-shanghai.myqcloud.com'
+            - 'vwerbqjbwevt.s3.eu-central-1.amazonaws.com'
+            - 'zfsemri49wwg7by-1420397253.cos.ap-chengdu.myqcloud.com'
+            - 'zmpji4ztkk2sjt8-1420397253.cos.ap-shanghai.myqcloud.com'
+    condition: selection
+falsepositives:
+    - None expected - these are operator-controlled buckets with no legitimate
+      purpose; do not confuse with the legitimate parent cloud provider domains.
+level: high

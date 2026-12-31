@@ -1,0 +1,98 @@
+title: P7 DarkSword iOS Stealer - Malicious Domain Resolution
+id: 27521a01-c08a-45e8-ad53-617f4e327363
+status: experimental
+description: |
+  Detects DNS queries to domains used by the P7 DarkSword-derived iOS stealer
+  campaign as upload servers, kit deployment hosts, or kit loader hosts.
+  P7 steals iCloud Keychain data, crypto wallet data, Apple Notes, photo
+  thumbnails, and WeChat messages from infected iPhones, exfiltrating to
+  these domains. Intended for DNS/network telemetry from MDM or mobile EDR
+  tooling (e.g. iVerify, Jamf, enterprise DNS resolver logs), not standard
+  Windows/Linux Sigma logsources - adapt field names to your collector.
+references:
+    - https://iverify.com/blog/iphone-stealer-hides-server-list-nike-facebook-telegram-logos
+    - https://thehackernews.com/2026/12/thousands-of-iphones-infected-with.html
+author: MILO
+date: 2026-12-30
+tags:
+    - attack.command-and-control
+    - attack.exfiltration
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'boy-excess7jno.org'
+            - 'danger0fanzmo7.io'
+            - 'drastic5myth9o.net'
+            - 'fancyseed53gj2.com'
+            - 'filmstrike88xz.com'
+            - 'kq7bstractfluid.info'
+            - 'legal3djpullij.com'
+            - 'po5ntxjjrapidp.org'
+            - 'rate4base3xxf3.com'
+            - 'spiceperf9ctpxwx.net'
+            - 'eavalidaddi2te.net'
+            - 'friendt3ibeaugust.net'
+            - '3cmelodybeginy.com'
+            - 'pony47couchmso.org'
+            - 'awake1combine9q.net'
+            - 'beef-3jzairport.net'
+            - 'earlyopinion9d.net'
+            - 'glove2februaryt.com'
+            - 'goodone22mexte.com'
+            - 'gooseg0rcombine.com'
+            - 'have-exotic3zz.net'
+            - 'lj0agflagwp0ik.net'
+            - 'message-13panic.org'
+            - 'p0ovide-designi.net'
+            - 'sisterhigh28d0.com'
+            - 'connect-issue8l.com'
+            - 'rapid-approve5s.net'
+            - 'rub9ercradleslab.org'
+            - '2695ce4lgeh-ncrwdrci0.org'
+            - 'sfcpeo.cc'
+            - 'flnlwx.cc'
+            - 'hudiea.cc'
+            - 'feidud.cc'
+            - 'chlmbt.cc'
+    selection_subdomain:
+        query|endswith:
+            - '.boy-excess7jno.org'
+            - '.danger0fanzmo7.io'
+            - '.drastic5myth9o.net'
+            - '.fancyseed53gj2.com'
+            - '.filmstrike88xz.com'
+            - '.kq7bstractfluid.info'
+            - '.legal3djpullij.com'
+            - '.po5ntxjjrapidp.org'
+            - '.rate4base3xxf3.com'
+            - '.spiceperf9ctpxwx.net'
+            - '.eavalidaddi2te.net'
+            - '.friendt3ibeaugust.net'
+            - '.3cmelodybeginy.com'
+            - '.pony47couchmso.org'
+            - '.awake1combine9q.net'
+            - '.beef-3jzairport.net'
+            - '.earlyopinion9d.net'
+            - '.glove2februaryt.com'
+            - '.goodone22mexte.com'
+            - '.gooseg0rcombine.com'
+            - '.have-exotic3zz.net'
+            - '.lj0agflagwp0ik.net'
+            - '.message-13panic.org'
+            - '.p0ovide-designi.net'
+            - '.sisterhigh28d0.com'
+            - '.connect-issue8l.com'
+            - '.rapid-approve5s.net'
+            - '.rub9ercradleslab.org'
+            - '.2695ce4lgeh-ncrwdrci0.org'
+            - '.sfcpeo.cc'
+            - '.flnlwx.cc'
+            - '.hudiea.cc'
+            - '.feidud.cc'
+            - '.chlmbt.cc'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected - these are dedicated malicious domains with no legitimate use.
+level: high

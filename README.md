@@ -129,6 +129,32 @@ clean Sigma logsource mapping and are documented as hunt queries in the vault
 note instead of forced into a weak rule.
 
 **Sources:** [Huntress](https://www.huntress.com/blog/halo2shell-halopsa), [The Hacker News](https://thehackernews.com/2026/12/halo-confirms-hackers-are-exploiting.html), [SecurityWeek](https://www.securityweek.com/halopsa-zero-day-halo2shell-exploited-one-day-after-disclosure), [Field Effect](https://fieldeffect.com/blog/halo2shell-could-compromise-windows-servers), [Precursor Security](https://precursorsecurity.com/blog/halo2shell-critical-halopsa-rce-vulnerability).
+### P7 DarkSword iOS Stealer - Steganographic C2 Campaign (Dec 2026)
+
+iVerify Threat Intelligence tracked an active DarkSword-derived iOS stealer (P7) that
+has infected thousands of iPhones across 90+ countries. C2 server addresses are hidden
+in the pixel data of 512x512 PNG brand-logo images (Nike, Facebook, Telegram decoded)
+hosted on 25 cloud storage buckets across AWS, Alibaba Cloud, and Tencent Cloud -
+letting the operator rotate all C2 infrastructure by swapping the image, no new
+malware build required. Steals iCloud Keychain, crypto wallet data, Apple Notes,
+photos, and WeChat messages. AWS disabled its 6 buckets after iVerify's report; 19
+remain live on Alibaba/Tencent as of publication. A related second stealer targets
+older iPhones (iOS 13.7-17.2.1) via the Coruna exploit kit. No CVE; fixed by updating
+to iOS 27.3.1 / 18.7.13 or later.
+
+- `rules/p7-darksword-ios-stealer/dns_queries.yml` - 35 malicious domains (upload
+  servers, kit deployment, kit hosts), exact + subdomain match
+- `rules/p7-darksword-ios-stealer/proxy_requests.yml` - 25 exact cloud storage bucket
+  hostnames (AWS S3, Alibaba OSS, Tencent COS) carrying the steganographic C2 images
+- `rules/p7-darksword-ios-stealer/file_hash.yml` - 31 SHA-256 hashes (loaders, stealer
+  builds across 4+ channels, C2-carrying images)
+- `rules/p7-darksword-ios-stealer/file_event_paths.yml` - 5 case-sensitive on-device
+  artifact paths left by the stealer while running
+
+**Note:** detection surfaces target mobile EDR/MDM telemetry (e.g. iVerify, Jamf),
+not standard Windows/Linux Sigma logsources - adapt field names to your collector.
+
+**Sources:** [iVerify](https://iverify.com/blog/iphone-stealer-hides-server-list-nike-facebook-telegram-logos), [The Hacker News](https://thehackernews.com/2026/12/thousands-of-iphones-infected-with.html).
 
 ### MOTT.ADB Botnet - Android/TV Box ADB Abuse DDoS Campaign (Dec 2026)
 

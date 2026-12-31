@@ -1,0 +1,34 @@
+title: P7 DarkSword iOS Stealer - On-Device Artifact File Paths
+id: 77a99afa-af94-4623-ad20-d965926ce8f8
+status: experimental
+description: |
+  Detects creation of known on-device artifact files left by the P7
+  DarkSword iOS stealer while running inside the SpringBoard process:
+  its lock/state files, the keychain dump staging file, and the WeChat/
+  wallet-data archive staging files. Paths are case-sensitive (iOS/Unix
+  filesystem) - uses |cased to avoid case-insensitive false matches.
+  Requires device-level file monitoring (mobile EDR/MDM forensic scan,
+  e.g. iVerify Forensic Scan, or jailbroken-device file access) - standard
+  mobile telemetry rarely covers arbitrary /tmp file creation.
+references:
+    - https://iverify.com/blog/iphone-stealer-hides-server-list-nike-facebook-telegram-logos
+author: MILO
+date: 2026-12-30
+tags:
+    - attack.credential-access
+    - attack.collection
+logsource:
+    category: file_event
+detection:
+    selection:
+        TargetFilename|cased:
+            - '/tmp/.dn_c2_agent.lock'
+            - '/tmp/.dn_c2_agent.state'
+            - '/tmp/keychain_c2_dump.json'
+            - '/tmp/pe_wechat_text.tar.gz'
+            - '/tmp/pe_wallet_artifacts.tar.gz'
+    condition: selection
+falsepositives:
+    - None expected - these exact filenames are specific to this malware family
+      and not used by legitimate iOS processes or apps.
+level: critical
