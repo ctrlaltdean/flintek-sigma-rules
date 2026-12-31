@@ -1,0 +1,45 @@
+title: Citrix NetScaler Session-Hijack Usage After CVE-2026-19490 Bypass
+id: ec77d851-baa8-449b-9645-1892687baa9e
+status: experimental
+description: |
+    Candidate indicators of session-hijack usage following the
+    CVE-2026-19490 auth bypass, per SOCRadar's reconstruction of the
+    December 24, 2026 NetScaler mass-exploitation campaign - NEITHER
+    selection alone confirms hijacked-session usage from a single log line;
+    both require correlation before alerting:
+    (a) selection_anonymous_clientless: a request containing the literal
+    username "anonymous" together with a "clientless" query parameter -
+    only a lead that an anonymous/clientless VPN flow occurred, not proof it
+    followed a stolen NSC_AAAC cookie.
+    (b) selection_cvpn_path: a request to /cvpn/ - only meaningful as
+    evidence of hijack when correlated against the session's own login
+    event and shown to have NO preceding authenticated login; this
+    selection cannot evaluate that absence by itself and will match normal,
+    legitimate clientless VPN traffic from authenticated users too.
+references:
+    - https://thehackernews.com/2026/12/hacker-exploits-critical-citrix.html
+    - https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/
+author: MILO
+date: 2026-12-30
+tags:
+    - attack.stealth
+    - attack.t1550.004
+logsource:
+    category: webserver
+detection:
+    selection_anonymous_clientless:
+        cs-username: 'anonymous'
+        cs-uri-query|contains: 'clientless'
+    selection_cvpn_path:
+        cs-uri-stem|startswith: '/cvpn/'
+    condition: selection_anonymous_clientless or selection_cvpn_path
+falsepositives:
+    - Organizations that legitimately provision anonymous/clientless SSL VPN
+      access for specific use cases will generate this pattern benignly;
+      tune selection_anonymous_clientless out if that applies.
+    - The /cvpn/ selection alone cannot confirm "no corresponding login" from
+      a single log line - correlate against the session's own login event
+      before treating a /cvpn/ hit as a confirmed hijack rather than normal
+      clientless VPN use by an authenticated user. Flag for correlation, not
+      standalone high-confidence alerting.
+level: high

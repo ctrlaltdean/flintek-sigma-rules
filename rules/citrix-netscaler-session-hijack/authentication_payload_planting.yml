@@ -1,0 +1,37 @@
+title: Citrix NetScaler CVE-2026-88771 Root-Payload Planting via Login Name
+id: 67881393-e6e1-4384-9e9b-bdcd61045d80
+status: experimental
+description: |
+    Detects the login-name-field injection pattern used to plant a
+    (non-functional, per SOCRadar) root payload via CVE-2026-88771 during
+    the December 24, 2026 NetScaler mass-exploitation campaign: either a
+    forged crash line containing both "pitboss" and "NSPPE" in the failed
+    login name, or a login name matching 4 alphanumeric characters followed
+    by 5 hexadecimal characters followed by "@b=" or "@echo".
+references:
+    - https://thehackernews.com/2026/12/hacker-exploits-critical-citrix.html
+    - https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/
+author: MILO
+date: 2026-12-30
+tags:
+    - attack.execution
+    - attack.t1059.004
+logsource:
+    category: authentication
+    product: netscaler
+detection:
+    selection_crash_line:
+        FailedLoginName|contains|all:
+            - 'pitboss'
+            - 'NSPPE'
+    selection_injection_pattern:
+        FailedLoginName|re: '^[A-Za-z0-9]{4}[0-9a-f]{5}(@b=|@echo)'
+    condition: selection_crash_line or selection_injection_pattern
+falsepositives:
+    - A genuine NetScaler packet-engine (nsppe) crash can legitimately log a
+      "pitboss" line; a match on selection_crash_line against an
+      already-patched build means "an attempt was made", per SOCRadar, not
+      necessarily a successful compromise.
+    - None expected for selection_injection_pattern - this exact format is
+      not a normal username structure.
+level: high

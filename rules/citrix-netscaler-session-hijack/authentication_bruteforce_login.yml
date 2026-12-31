@@ -1,0 +1,36 @@
+title: Citrix NetScaler Automated Login Scanning - Bare User-Agent
+id: 38f285ef-513e-4354-8db2-f493a123820d
+status: experimental
+description: |
+    Detects requests to /cgi/login carrying a bare "Mozilla/5.0" user-agent
+    string with no browser/OS details appended - the automated tooling
+    signature SOCRadar observed accompanying the December 24, 2026
+    CVE-2026-19490 NetScaler mass-exploitation campaign. This rule checks
+    path + user-agent only; it does NOT independently verify "failed login",
+    "concentrated attempts", or a code-like username - those require log
+    fields (auth result, username, request rate) not reliably present in
+    generic webserver access logs. Escalate on volume/correlation, not this
+    signal alone.
+references:
+    - https://thehackernews.com/2026/12/hacker-exploits-critical-citrix.html
+    - https://socradar.io/blog/cve-2026-19490-netscaler-mass-exploitation/
+author: MILO
+date: 2026-12-30
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    category: webserver
+    product: netscaler
+detection:
+    selection:
+        cs-uri-stem: '/cgi/login'
+        c-useragent: 'Mozilla/5.0'
+    condition: selection
+falsepositives:
+    - A bare "Mozilla/5.0" user-agent alone is a weak, widely-reused
+      signature (many legitimate scripts/health-checks also send it);
+      SOCRadar itself flags this as a lead, not proof. Only escalate when
+      combined with a code-like/high-entropy username or a high request
+      volume from one source in a short window.
+level: medium
