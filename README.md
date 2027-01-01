@@ -2165,3 +2165,19 @@ possible link to LofyGang.
 **Sources:** [SafeDep (primary)](https://safedep.io/blog/raster-svg-npm-svg-dropper), [SafeDep Threat Intel tracker](https://safedep.io/ti/campaigns/cryraster), [The Hacker News](https://thehackernews.com/2026/12/cryraster-hides-64-mb-windows-installer.html), [cyber.hendryadrian.com](https://cyber.hendryadrian.com/article/22701/cryraster-uses-three-npm-packages-to-deliver-crybound-rat).
 
 **Caveat:** All technical IOCs trace to one primary source (SafeDep); the other two outlets republish without adding independent indicators. No IP addresses were published (both C2 domains are Cloudflare-fronted) - do not substitute Cloudflare edge IPs as IOCs. LofyGang attribution is explicitly unconfirmed by SafeDep itself. `raster-run`'s staged contents were never publicly readable, so its behavior is inferred from the other two packages' documentation, not direct inspection. Codex review flagged and corrected two real issues before publish: `proxy_requests.yml`'s `x-blob-tier` selection used the request-side `cs-headers` field for what SafeDep's own analysis showed was a server *response* header (fixed to `sc-headers`), and `registry_event.yml`'s hive-scoping used `|contains: '\Users\'` which could also match an HKLM path (fixed to `|startswith` on `HKU\`/`HKCU\`). Re-review passed clean on all 5 files.
+### Foxit Admin Console Entra App-Secret Abuse (Dec 2026)
+
+Foxit disclosed a cross-tenant authorization flaw in Foxit Admin Console that
+let attackers steal customer Microsoft Entra ID directory-sync client secrets
+and SAML SSO credentials. On Dec 31, 2026 (~07:00-07:35 UTC) an attacker used
+the stolen secrets to sign in to Foxit SSO/directory-sync apps across multiple
+tenants via the OAuth client-credentials grant - app-only sign-ins, not user
+sign-ins. Huntress's first sweep found 100 tenants targeted with 75 successful
+sign-ins; later review found more. No CVE assigned.
+
+- `rules/foxit-admin-console-entra-abuse/network_connection_attacker_ip.yml` - exact match on the reported attacker IP `149.88.98.71` (critical)
+- `rules/foxit-admin-console-entra-abuse/network_connection_nonegress_signin.yml` - Foxit-named app client-secret sign-in from outside Foxit's own published egress IPs (high)
+
+**Sources:** [Foxit Security Advisories](https://www.foxit.com/support/security-advisories/) (primary), [Huntress](https://support.huntress.io/hc/en-us/articles/59151618217235-2026-December-Foxit) (primary, independent), [eSentire](https://www.esentire.com/security-advisories/foxit-application-secrets-used-to-access-microsoft-cloud-environments) (primary, independent).
+
+**Caveat:** No malware/hash IOCs - valid-credential cloud abuse only. The attacker IP/UA will likely rotate; Foxit itself warns not to limit review to the one published IP. A secondary aggregator (Threadlinqs/EpiFive) additionally reports a PTR domain for the attacker IP (`unn-149-88-98-71.datapacket.com`) not confirmed by Foxit/Huntress/eSentire directly - omitted from rules as single-sourced, noted in the vault reference only. Codex review passed clean on both files (valid UUIDv4, exact IP/contains modifiers, condition references, field choices matched each rule's stated detection).

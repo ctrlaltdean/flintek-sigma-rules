@@ -1,0 +1,47 @@
+title: Foxit-Named Application Client Secret Sign-In From Non-Foxit Egress Address
+id: 2fdde491-ba00-4745-b4ad-8e6ce964b286
+status: experimental
+description: |
+    Flags Entra ID service principal (app-only) sign-ins for applications whose
+    name references Foxit (SSO, directory sync, Admin Console integrations)
+    authenticating with a client secret from an IP address outside Foxit's
+    own published normal egress addresses. Intended as a detection aid for the
+    Dec 2026 Foxit Admin Console breach, where stolen client secrets were used
+    to sign in to customer Entra tenants from attacker-controlled infrastructure
+    that will likely rotate past the single IOC IP already published.
+references:
+    - https://www.foxit.com/support/security-advisories/
+    - https://support.huntress.io/hc/en-us/articles/59151618217235-2026-December-Foxit
+    - https://www.esentire.com/security-advisories/foxit-application-secrets-used-to-access-microsoft-cloud-environments
+author: MILO
+date: 2027-01-01
+tags:
+    - attack.initial-access
+    - attack.t1078.004
+    - attack.t1550.001
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection_category:
+        Category: 'ServicePrincipalSignInLogs'
+    selection_foxit_app:
+        ServicePrincipalName|contains: 'foxit'
+    selection_client_secret:
+        ClientCredentialType: 'clientSecret'
+    filter_known_egress:
+        IPAddress:
+            - '52.6.134.71'
+            - '35.183.242.200'
+            - '52.65.244.216'
+            - '3.64.29.211'
+    condition: selection_category and selection_foxit_app and selection_client_secret and not filter_known_egress
+falsepositives:
+    - Foxit adding or changing its published egress IP list without this rule
+      being updated
+    - A customer-built application that happens to have "foxit" in its display
+      name, authenticating normally from customer-owned infrastructure
+    - Tenants can rename the integration app away from a Foxit-referencing
+      name, which this rule will miss - pair with the attacker-IP rule and add
+      tenant-specific AppIds for full coverage
+level: high

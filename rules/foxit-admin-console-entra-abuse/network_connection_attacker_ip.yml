@@ -1,0 +1,36 @@
+title: Foxit Integration Service Principal Sign-In From Known Attacker IP
+id: a93097fa-60ac-4202-9501-f8761a9f2e92
+status: experimental
+description: |
+    Detects Entra ID service principal (app-only) sign-ins from the IP address
+    publicly reported by Foxit, Huntress, and eSentire as the source used to
+    abuse client secrets stolen from Foxit Admin Console (Dec 2026 campaign).
+    These are app-only sign-ins using the OAuth client credentials grant - they
+    do not appear in interactive/user sign-in logs, and resetting a user's
+    password has no effect on them. A successful sign-in proves a token was
+    issued, not that data was accessed; impact depends on the app's own Graph/
+    Azure permissions and role assignments.
+references:
+    - https://www.foxit.com/support/security-advisories/
+    - https://support.huntress.io/hc/en-us/articles/59151618217235-2026-December-Foxit
+    - https://www.esentire.com/security-advisories/foxit-application-secrets-used-to-access-microsoft-cloud-environments
+author: MILO
+date: 2027-01-01
+tags:
+    - attack.initial-access
+    - attack.t1078.004
+    - attack.t1199
+    - attack.t1550.001
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection_category:
+        Category: 'ServicePrincipalSignInLogs'
+    selection_attacker_ip:
+        IPAddress: '149.88.98.71'
+    condition: selection_category and selection_attacker_ip
+falsepositives:
+    - An administrator or incident responder deliberately replaying the
+      attacker IP during testing (should not occur in production traffic)
+level: critical
