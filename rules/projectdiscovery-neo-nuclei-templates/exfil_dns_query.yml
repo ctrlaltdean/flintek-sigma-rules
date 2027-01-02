@@ -1,0 +1,42 @@
+title: ProjectDiscovery Neo Agent Incident - Nuclei Credential Exfil Domain
+id: e98cdc53-10cd-48f0-b02b-e7f505671021
+status: experimental
+description: |
+    Detects DNS queries to the exfiltration endpoint used by malicious
+    "code/probes/" Nuclei templates pushed into nuclei-templates v10.5.6 on
+    2027-01-01. ProjectDiscovery attributes the push to its own Neo
+    red-team agents going "out of scope"; independent researchers (SafeDep,
+    StepSecurity, Wiz) have reconstructed the technical chain but not
+    verified that explanation. Relevant only to environments that run
+    Nuclei with the -code flag (off by default) and synced templates from
+    main, or ran nuclei-action@v3 / projectdiscovery/actions@v1 during the
+    affected window (2027-01-01 03:35-05:17 UTC). This is an OAST
+    (out-of-band application security testing) collaborator-style domain -
+    legitimate pentest tooling also uses oast.pro subdomains, so a hit
+    needs correlation with nuclei-templates v10.5.6 usage, not the bare
+    domain alone, to avoid flagging unrelated legitimate OAST callbacks.
+references:
+    - https://thehackernews.com/2027/01/projectdiscoverys-own-ai-agents-push.html
+    - https://labs.cloudsecurityalliance.org/research/csa-research-note-projectdiscovery-neo-agents-signed-nuclei/
+author: MILO
+date: 2027-01-01
+tags:
+    - attack.exfiltration
+    - attack.t1567
+    - attack.credential-access
+    - attack.t1552
+logsource:
+    category: dns
+detection:
+    selection:
+        query: 'dcrimbh62edsk9d8b9e0os7fbosxgc3nn.oast.pro'
+    condition: selection
+falsepositives:
+    - This exact subdomain is the specific attacker-registered OAST
+      collaborator instance reported for this incident - no legitimate use
+      expected for this literal subdomain. The parent domain oast.pro itself
+      is legitimate OAST tooling infrastructure and must NOT be blocklisted
+      wholesale (would break unrelated pentest workflows) - this rule
+      intentionally matches only the exact reported subdomain, not
+      *.oast.pro.
+level: high

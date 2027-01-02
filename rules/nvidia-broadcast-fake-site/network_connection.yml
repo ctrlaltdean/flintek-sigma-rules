@@ -1,0 +1,33 @@
+title: Fake NVIDIA Broadcast Site Campaign - Non-Standard Port C2 Connection
+id: d75c1133-31cf-4aaa-a8d6-fe4b8b96e980
+status: experimental
+description: |
+    Detects outbound connections to the confirmed secondary C2 IP/port pair
+    (hostanalytics.cc, 31.7.63.250:3333/3334) used by the fake NVIDIA
+    Broadcast installer campaign. This channel is non-TLS encoded/encrypted
+    traffic on non-standard ports (observed distinct from the initial
+    HTTPS/443 beacon to furni-works.cc, covered by the companion dns rule in
+    this folder since TLS SNI/domain observation is the more reliable
+    detection point for that stage). Single-source (SANS ISC, 2026-12-31).
+references:
+    - https://isc.sans.edu/diary/33666
+    - https://dfirwire.com/articles/fake-nvidia-broadcast-site-pushes-100-mb-malware-archive-with-dual-c2-channels
+author: MILO
+date: 2027-01-01
+tags:
+    - attack.command-and-control
+    - attack.t1571
+logsource:
+    category: network_connection
+detection:
+    selection:
+        DestinationIp: '31.7.63.250'
+        DestinationPort:
+            - 3333
+            - 3334
+    condition: selection
+falsepositives:
+    - None expected - non-standard port pair to a single attacker-controlled
+      IP. Verify the IP is still attacker-held before alerting on historical
+      matches; hosting IPs can be reassigned.
+level: critical

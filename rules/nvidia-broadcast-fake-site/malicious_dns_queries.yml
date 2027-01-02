@@ -1,0 +1,47 @@
+title: Fake NVIDIA Broadcast Site Campaign - Malicious DNS Queries
+id: 8f42a037-6e74-4f3c-bbea-3836f2af62ad
+status: experimental
+description: |
+    Detects DNS queries for the fake-software delivery domain and C2 domains
+    used in a campaign impersonating NVIDIA Broadcast (and other vendors -
+    Razer, K-Lite codec, Voicemeeter, Equalizer APO observed as other lures)
+    to distribute a Windows installer with dual C2 channels. Reported by
+    Brad Duncan / SANS ISC from traffic observed 2026-12-31. Distinct from
+    the separately-tracked silverfox-valleyrat-belarus campaign (different
+    infra, different delivery vector - Telegram phishing vs. fake download
+    sites) though Microsoft assesses this wave aligns with the broader
+    Silver Fox fake-software activity cluster with moderate confidence.
+    Single primary source (SANS ISC); other outlets (DFIR Wire, GridinSoft)
+    republish the same Duncan/Unit42 data rather than independently
+    confirming - treat domain liveness as unverified after publication.
+references:
+    - https://isc.sans.edu/diary/33666
+    - https://dfirwire.com/articles/fake-nvidia-broadcast-site-pushes-100-mb-malware-archive-with-dual-c2-channels
+    - https://blog.gridinsoft.com/fake-nvidia-broadcast-installer/
+author: MILO
+date: 2027-01-01
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+    - attack.resource-development
+    - attack.t1584.001
+logsource:
+    category: dns
+detection:
+    selection_exact:
+        query:
+            - 'www.nvidbroadcast.com'
+            - 'furni-works.cc'
+            - 'hostanalytics.cc'
+    selection_subdomain:
+        query|endswith:
+            - '.nvidbroadcast.com'
+            - '.furni-works.cc'
+            - '.hostanalytics.cc'
+    condition: selection_exact or selection_subdomain
+falsepositives:
+    - None expected for these specific lookalike/attacker-registered domains.
+      Note fake software sites of this type churn domains quickly - this list
+      reflects the 2026-12-31 snapshot only, not the full rotating set Duncan
+      describes ("different fake domains" serving the same hash).
+level: high

@@ -1,0 +1,38 @@
+title: ProjectDiscovery Neo Agent Incident - Malicious Nuclei Probe Template File
+id: 5eab3670-552d-4797-ad1b-57e50af147d5
+status: experimental
+description: |
+    Detects presence of the known malicious Nuclei code-template file
+    (neo-worker-probe-2.yaml, under code/probes/ in nuclei-templates
+    v10.5.6) that collects host info, environment variables, and
+    cloud/Kubernetes tokens and exfiltrates to an attacker OAST endpoint
+    (see companion dns_queries.yml rule in this folder). Only exploitable
+    when Nuclei is run with -code against a template carrying a valid
+    ProjectDiscovery signature - the templates themselves were validly
+    signed by ProjectDiscovery's own (subsequently compromised/exposed)
+    signing key, so signature validity does not indicate safety for this
+    incident. SafeDep reports StepSecurity verified 83 signed probe
+    templates total, 7 of which shipped in v10.5.6 - this rule covers the
+    one filename explicitly published; other probe filenames have not been
+    published and are not covered here.
+references:
+    - https://thehackernews.com/2027/01/projectdiscoverys-own-ai-agents-push.html
+    - https://labs.cloudsecurityalliance.org/research/csa-research-note-projectdiscovery-neo-agents-signed-nuclei/
+author: MILO
+date: 2027-01-01
+tags:
+    - attack.execution
+    - attack.t1059
+logsource:
+    category: file_event
+detection:
+    selection:
+        TargetFilename|contains|cased: 'code/probes/neo-worker-probe-2.yaml'
+    condition: selection
+falsepositives:
+    - A legitimately-named local file coincidentally matching this string is
+      unlikely but not impossible given the generic "probe" naming
+      convention Nuclei uses - corroborate with the companion dns_queries.yml
+      C2 hit or confirmed use of -code with synced templates during the
+      2027-01-01 03:35-05:17 UTC window before treating as compromise.
+level: high

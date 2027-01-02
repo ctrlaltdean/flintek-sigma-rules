@@ -1,0 +1,43 @@
+title: Fake NVIDIA Broadcast Site Campaign - Malicious Archive and Installer Hashes
+id: b21ef0a6-577a-40b4-8349-6263d2829dd2
+status: experimental
+description: |
+    Detects the malicious zip archive and extracted Windows installer used
+    in the fake NVIDIA Broadcast download-site campaign. Duncan confirmed
+    the same SHA-256 archive hash served from multiple different
+    impersonation domains, and GridinSoft separately found the identical
+    installer distributed under K-Lite codec pack / Voicemeeter / Equalizer
+    APO lures - so this hash is a stable pivot across renamed archives even
+    as delivery domains rotate. File names below are as published; per
+    GridinSoft the installer creates a startup entry masquerading as
+    draw.io (electron.app.draw.io -> draw.io.exe in
+    %LocalAppData%\HyperUtilliteProPluser) and a second persistence path
+    via NetworkNode.lnk -> Sys-Switch.exe loading an unsigned Qt5Network.dll
+    from C:\ProgramData\system_dbg - not included as a detection field here
+    since Duncan's own diary did not confirm these paths for this specific
+    capture, flagged for awareness only.
+references:
+    - https://isc.sans.edu/diary/33666
+    - https://blog.gridinsoft.com/fake-nvidia-broadcast-installer/
+author: MILO
+date: 2027-01-01
+tags:
+    - attack.stealth
+    - attack.t1036.005
+logsource:
+    category: file_event
+detection:
+    selection_hash:
+        Hashes|contains:
+            - 'aa48bbdf71e194322d220bc6631964c2278a9c345785d9687a2ae59bdbe31642'
+            - '134c5c2a557ca9a59377b9a64fe2e74a41d9a60ae6168c75a92c64a2e5b5d6e9'
+    selection_name:
+        TargetFilename|contains:
+            - 'nvidia_broadcast_4.05.12.zip'
+            - 'versio_standart_4.12.04.exe'
+    condition: selection_hash or selection_name
+falsepositives:
+    - TargetFilename matches alone are weak (attacker can rename); the hash
+      selection is the reliable half of this rule. None expected for the
+      hashes - confirmed malicious by multiple independent researchers.
+level: critical
