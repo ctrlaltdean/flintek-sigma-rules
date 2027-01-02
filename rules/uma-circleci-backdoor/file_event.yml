@@ -1,0 +1,36 @@
+title: UMA Protocol CircleCI Backdoor Probe File Hashes
+id: b3c537c0-b6bb-4880-90e4-d97ae017d348
+status: experimental
+description: |
+  Detects the probe file and modified entrypoint script planted in the three
+  backdoored umaprotocol/protocol Docker images (January 2027 CircleCI
+  fork-PR attack). Requires hash-enriched file-creation telemetry (standard
+  Windows/Linux file-creation events usually lack hashes) - EDR or a file
+  integrity monitoring agent inside the container/host filesystem, not bare
+  auditd/inotify logs.
+references:
+    - https://corgea.com/research/uma-protocol-docker-image-circleci-fork-pr-backdoor-january-2027
+author: MILO
+date: 2027-01-02
+tags:
+    - attack.persistence
+    - attack.t1554
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection_probe_js:
+        TargetFilename|endswith: '/scripts/.probe.js'
+        Hashes|contains:
+            - '67277D0F9B6FB116D693A6D2CE42E4F7E39411BC4AC4890A8B455438E638D6A9'
+            - '260EF91BCD0710F17D5B3473A79BDA1C7B726F5657D21298802ABF69D5B42A32'
+    selection_runcommand:
+        TargetFilename|cased: '/protocol/scripts/runCommand.sh'
+        Hashes|contains: '96CD77F8280B12C014D9557AFC6AA8DEE72D64531D1DC75B082B2633A939D1D6'
+    condition: 1 of selection_*
+falsepositives:
+    - None expected for the exact hash matches. The filename-only portion of
+      selection_probe_js (if a backend lacks hash enrichment and this is
+      manually relaxed to filename alone) would false-positive on any
+      legitimately named .probe.js - do not deploy without hash enforcement.
+level: critical

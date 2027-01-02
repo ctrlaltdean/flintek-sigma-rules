@@ -2217,3 +2217,24 @@ sign-ins; later review found more. No CVE assigned.
 **Sources:** [Foxit Security Advisories](https://www.foxit.com/support/security-advisories/) (primary), [Huntress](https://support.huntress.io/hc/en-us/articles/59151618217235-2026-December-Foxit) (primary, independent), [eSentire](https://www.esentire.com/security-advisories/foxit-application-secrets-used-to-access-microsoft-cloud-environments) (primary, independent).
 
 **Caveat:** No malware/hash IOCs - valid-credential cloud abuse only. The attacker IP/UA will likely rotate; Foxit itself warns not to limit review to the one published IP. A secondary aggregator (Threadlinqs/EpiFive) additionally reports a PTR domain for the attacker IP (`unn-149-88-98-71.datapacket.com`) not confirmed by Foxit/Huntress/eSentire directly - omitted from rules as single-sourced, noted in the vault reference only. Codex review passed clean on both files (valid UUIDv4, exact IP/contains modifiers, condition references, field choices matched each rule's stated detection).
+
+### UMA Protocol Docker Image Backdoor via CircleCI Fork PR (Jan 2027)
+
+On 1 Jan 2027, GitHub account `lzlrss` opened a fork PR against
+`UMAprotocol/protocol` that abused CircleCI's "pass secrets to forked PR
+builds" setting to exfiltrate CI secrets and the project's Docker Hub login.
+The stolen login was used to push three backdoored `umaprotocol/protocol:latest`
+images (UMA's own bot image, ~2.9M pulls) whose entrypoint silently launches a
+probe that steals all container environment variables (wallet keys/mnemonics
+for UMA's bots), GCP service-account credential files, and bot-config bucket
+listings, over HTTP/UDP-53 to a collector IP. SafeDep discovered and captured
+two of the three images before Docker Hub pulled the tags; the same actor is
+separately linked to an earlier, unrelated-campaign attempt against
+`bob-collective/risc0` using a second collector.
+
+- `rules/uma-circleci-backdoor/network_connection.yml` - exact-match outbound connections to both collector IPs across the observed ports (critical)
+- `rules/uma-circleci-backdoor/file_event.yml` - SHA-256 hashes for the probe script and the modified entrypoint wrapper (critical)
+
+**Sources:** [Corgea Security Research](https://corgea.com/research/uma-protocol-docker-image-circleci-fork-pr-backdoor-january-2027) (primary writeup, confirms SafeDep's findings independently).
+
+**Caveat:** Technical depth (hashes, image layer content) traces to SafeDep as sole capturer of images v1/v2; Corgea independently confirmed the PRs, commits, collector address, and Docker Hub takedown. The third image's contents were never captured - no hash exists for it; treat any host that ran that digest as compromised regardless. UMA had not confirmed secret rotation as of the source's last check, so the stolen CI secrets should be treated as still live. Codex review passed clean on both files (valid UUIDv4, correct SHA-256 lengths, condition references, field/direction choices matched each rule's description).

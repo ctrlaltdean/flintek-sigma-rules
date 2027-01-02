@@ -1,0 +1,42 @@
+title: UMA Protocol CircleCI Backdoor Collector Connection
+id: fec2bf8d-e61e-423d-873c-3acb5110b276
+status: experimental
+description: |
+  Detects outbound connections to the collector infrastructure used in the
+  January 2027 UMA Protocol CircleCI fork-PR attack. The attacker's stolen-
+  secret probe, injected into three backdoored umaprotocol/protocol Docker
+  images (and into the malicious CircleCI job itself), exfiltrated CI
+  secrets and container environment variables over HTTP (TCP 80/443/8123/
+  8124/8443) and fragmented UDP/53 to 45.77.18.181, and a related but
+  separate incident (bob-collective/risc0, 13 Dec 2026, same threat actor)
+  used 45.77.68.105:9444.
+references:
+    - https://corgea.com/research/uma-protocol-docker-image-circleci-fork-pr-backdoor-january-2027
+author: MILO
+date: 2027-01-02
+tags:
+    - attack.exfiltration
+    - attack.t1041
+    - attack.t1048.003
+logsource:
+    category: network_connection
+    product: linux
+detection:
+    selection_primary_ip:
+        DestinationIp: '45.77.18.181'
+        DestinationPort:
+            - 80
+            - 443
+            - 8123
+            - 8124
+            - 8443
+            - 53
+    selection_secondary_ip:
+        DestinationIp: '45.77.68.105'
+        DestinationPort: 9444
+    condition: 1 of selection_*
+falsepositives:
+    - None expected - these are attacker-controlled collector IPs with no
+      known legitimate use. UDP/53 to 45.77.18.181 is inherently suspicious
+      since that host is not a DNS resolver.
+level: critical
